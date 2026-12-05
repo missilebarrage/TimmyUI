@@ -30,9 +30,9 @@ test("window: /timmy opens it on the first page, sized as EllesmereUI's, a pixel
 		expected = expected + 28 + #group.pages * 28 + 6
 	end
 	eq(list.contentHeight, expected, "a row for each group and page")
-	-- Longer than the sidebar since the Trinkets page: the list scrolls, and a page opened
-	-- shows its row.
-	local view = frame.h - top - bottom
+	-- Longer than the sidebar (here a shorter one, as on a small screen): the list scrolls, and a
+	-- page opened shows its row.
+	local view = frame.h - top - bottom - 200
 	list.h = view
 	list:Update()
 	ok(list.contentHeight > view and list.range > 0, "the list scrolls")

@@ -9,8 +9,8 @@ TimmyUI needs nothing but the game. These addons are optional; when one is insta
 makes use of it:
 
 - **EllesmereUI**: the settings window and TimmyUI's panels take its accent colour and Expressway
-  font, its font and alert sounds join TimmyUI's lists, the auction sales icon joins its row of
-  minimap icons, and the loot filter says so if its Quick Loot would pick up excluded items.
+  font, its font and alert sounds join TimmyUI's lists, and the auction sales icon joins its row of
+  minimap icons.
 - **SharedMedia** packs (LibSharedMedia-3.0): their fonts and sounds join TimmyUI's lists.
 - **Auctionator**: prices on loot roll popups and in the loot history, and the Professions part's
   profits and Prices tab.
@@ -21,7 +21,7 @@ makes use of it:
 
 `/timmy` opens TimmyUI's settings window, in a clean, flat look modeled on EllesmereUI's options
 (square corners, thin borders; with EllesmereUI loaded, its accent colour and Expressway font). The sidebar lists the pages by group (Alerts & Combat, Travel, Questing, Dungeons &
-Raids, Economy, Social, Interface) under three shortcuts, **Setup Wizard**, **Move Frames** and
+Raids, Economy, Interface) under three shortcuts, **Setup Wizard**, **Move Frames** and
 **Profiles**; the list scrolls when it is longer than the window. A page's
 settings sit two to a row; point at one for what it does. Pages with an editor have tabs: Alerts
 (**Messages**), Flight Path (**Labels**), Buffs (**Lists**). Every change applies at once;
@@ -420,29 +420,6 @@ again: later loots and rolls of the same item are confirmed for you (on all your
 and chat says when an item is remembered. Disenchant rolls always ask. Cancel, and it keeps asking.
 **Forget all** makes every item ask again; `/tui status` shows what happened to the last prompt.
 
-**Loot filter** (off): items you never want stay behind when you loot everything at once (Shift +
-right-click a corpse, or with the game's Auto Loot on). Clicking an item in the loot window still
-takes it, and money is always taken. Once only the items on your list are left, the loot window
-closes; what couldn't be taken (your bags are full, an item someone is rolling on) keeps it open.
-**Pass on their rolls** (on): in a group, a roll on an item on your list is passed for you, and
-chat says so. **Edit list** opens the **Excluded Items** tab, the list for all your characters:
-drag an item from your bags onto its slot, Shift-click one while its box is active, or type an
-item ID, for that one item; type words to leave every item whose name has them, in any case
-(`Waylaid Crate` covers every kind of crate). Each has an X to take it off. `/tui loot add|remove
-<item link, ID or words>` changes the list from chat.
-
-The game's auto loot can't skip items, so while the filter is on and has something in it, TimmyUI
-does that looting itself: for the session, the game's own is switched off (its Auto Loot Key, Shift
-unless you changed it, becomes none, and Auto Loot, if on, goes off) and TimmyUI reads your key
-instead. A key let go just before the loot window opens still counts. Your saved game settings
-don't change: whenever the game saves key bindings, it saves your own key; while the game's menu
-(Esc) or Options are open they show your own settings, and what you change there is taken up;
-switching the filter off, emptying the list or logging out gives the game its auto loot back.
-Meanwhile Shift + right-click on a container in your bags (a clam, a crate) doesn't loot it all:
-right-click opens it. EllesmereUI's Quick Loot (Quality of Life) takes everything you loot without
-Shift, excluded items too: chat says so if it is on. `/tui status` shows how loot all works now and
-how many items were left behind this session.
-
 ## Mail
 
 **Open All skips mail from players** (off): the inbox's Open All button takes gold and items only
@@ -462,15 +439,6 @@ house showed it (when you or Auctionator looked at your auctions, or right after
 auction house's mail of the sale then gives its exact price, read at the mailbox without opening the
 mail. Sales made while you were offline are added from that mail. A sale whose price isn't known
 yet shows "?". Each character keeps its own week of sales.
-
-## Guild
-
-**Invite to Guild in the chat menu** (off): right-click a player's name in chat and the menu ends
-with **Invite to Guild**, which sends them your guild's invite; the game says in chat that it
-went, or why not. It shows while you are in a guild, greyed out when your rank can't invite, and
-not on your own name, on names from your guild's chat, or while the game hides chat names from
-addons. On WoW Forever the invite goes to the player's full name (first name and surname), as the
-game's own group invite does.
 
 ## Professions
 
@@ -564,8 +532,7 @@ with Shift + drag.
 message, `/tui add item <item IDs> [message]` an item-ready one. `/way` sets a waypoint (Waypoints).
 `/tui trinkets` opens the Trinkets page; `/tui trinkets pause|resume [top|bottom]` pauses or resumes
 the trinket rotation (until a reload), `/tui trinkets load <queue> top|bottom` loads a saved queue,
-`/tui trinkets test` shows a ready alert. `/tui loot` opens the loot filter's list;
-`/tui loot add|remove <item link, item ID or words>` changes it.
+`/tui trinkets test` shows a ready alert.
 
 ## Development
 

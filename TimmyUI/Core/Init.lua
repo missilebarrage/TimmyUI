@@ -26,6 +26,7 @@ ns.RegisterEvent("PLAYER_LOGIN", function()
 	end
 	-- Before the parts start: this character's profile.
 	securecallfunction(ns.Profiles.Login)
+	securecallfunction(ns.RestoreAutoLoot)
 	Start("Commands")
 	Start("Feed")
 	if ns.Feed.Root() then
@@ -42,10 +43,8 @@ ns.RegisterEvent("PLAYER_LOGIN", function()
 	Start("LootHistory")
 	Start("BindConfirm")
 	Start("RollPrice")
-	Start("LootFilter")
 	Start("Mail")
 	Start("SalesIcon")
-	Start("GuildInvite")
 	Start("TooltipIDs")
 	Start("FlightLabels")
 	Start("Departures")

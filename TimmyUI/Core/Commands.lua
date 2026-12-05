@@ -144,10 +144,6 @@ function Commands.Run(input)
 		if ns.Trinkets then
 			ns.Trinkets.Command(rest)
 		end
-	elseif command == "loot" or command == "filter" then
-		if ns.LootFilter then
-			ns.LootFilter.Command(rest)
-		end
 	elseif command == "list" then
 		ListRules()
 	elseif command == "status" then
@@ -166,9 +162,6 @@ function Commands.Run(input)
 		if ns.BindConfirm then
 			local remember = ns.db.rememberBinds and L.YES or L.NO
 			ns.Print(L.STATUS_BINDS:format(remember, ns.BindConfirm.Count(), ns.BindConfirm.Status()))
-		end
-		if ns.LootFilter then
-			ns.Print(ns.LootFilter.Status())
 		end
 	elseif command == "add" then
 		local event, spells, text = ParseAdd(rest)

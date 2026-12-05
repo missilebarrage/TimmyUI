@@ -84,12 +84,6 @@ First version of TimmyUI (it began as StatusText Forever). Licensed GPL-3.0.
   rolling Need/Greed in a group) is looted or rolled on without asking after that. The game's loot
   roll popup shows what the item is worth under its name: its Auctionator price, or a vendor's
   (marked) when that is more, for bind-on-pickup items, or without an auction price.
-- Loot filter: items on your list stay behind when you loot everything at once (Shift +
-  right-click, or Auto Loot), and their group rolls are passed for you. The list (Loot > Excluded
-  Items, for all your characters) takes single items (dragged in, Shift-clicked or typed as an ID)
-  and words that cover every item whose name has them, such as Waylaid Crate. TimmyUI does that
-  looting itself while the filter is on, the game's own auto loot off for the session; your saved
-  game settings stay as they are. `/tui loot add|remove`.
 - Move the feeds in Blizzard's Edit Mode or with /tui move; arrow keys nudge. A line down the
   middle of the screen shows meanwhile, and a frame dropped near it snaps onto it, centred.
 - Mail: the inbox's Open All takes only mail the game sent (auction house, NPCs); mail from
@@ -97,8 +91,6 @@ First version of TimmyUI (it began as StatusText Forever). Licensed GPL-3.0.
   auctions have sold since your last mailbox visit, listing the week's sales with their prices
   (exact once the sale's mail arrives) and their total; in EllesmereUI's row of minimap icons
   after the calendar, or before the game's mail icon.
-- Guild: Invite to Guild in the menu of a player's name in chat (greyed out when your rank can't
-  invite).
 - Trinkets: the core of Forever Trinket Menu in TimmyUI's look (off while that addon is enabled).
   A bar with your two trinkets: click or a key (Key Bindings > TimmyUI) to use one, cooldowns,
   keys, ready flash; layout, size, opacity in and out of combat, always or only in or out of
@@ -111,7 +103,7 @@ First version of TimmyUI (it began as StatusText Forever). Licensed GPL-3.0.
   characters. Ready alerts: an icon in the middle, a sound, a flash, a chat line, a "soon"
   warning.
 - Settings window: the sidebar's list scrolls once it is longer than the window, and the page
-  opened shows its row; the setup wizard's Social card moved to its second page.
+  opened shows its row.
 - Professions (formerly the Craft Forever addon): a compact recipe list with every craft's profit,
   clickable reagents and a reagent cost panel with Auctionator search, for every profession.
   A Prices tab at the bottom of the window's right-side tabs: search any tradeable item for

@@ -116,15 +116,6 @@ local function Cards()
 	buffs.available = function()
 		return ns.Buffs ~= nil
 	end
-	local guild = Setting("guildInvite", L.OPTION_GUILD_INVITE_TOOLTIP)
-	guild.available = function()
-		return ns.GuildInvite ~= nil
-	end
-	-- The loot filter, when its part loaded.
-	local lootFilter = Setting("lootFilter", L.OPTION_LOOT_FILTER_TOOLTIP)
-	lootFilter.available = function()
-		return ns.LootFilter ~= nil
-	end
 	-- The trinket bar, unless Forever Trinket Menu (the same job) is loaded.
 	local trinkets = Setting("trinkets", L.OPTION_TRINKETS_TOOLTIP)
 	trinkets.available = function()
@@ -180,7 +171,6 @@ local function Cards()
 				Setting("lootRolls", L.OPTION_LOOT_ROLLS_TOOLTIP),
 				Setting("lootPrice", L.OPTION_LOOT_PRICE_TOOLTIP),
 				Setting("rememberBinds", L.OPTION_REMEMBER_BINDS_TOOLTIP),
-				lootFilter,
 			},
 		},
 		{
@@ -196,12 +186,6 @@ local function Cards()
 				Setting("mailSkipPlayers", L.OPTION_MAIL_SKIP_PLAYERS_TOOLTIP),
 				Setting("ahSales", L.OPTION_AH_SALES_TOOLTIP),
 			},
-		},
-		{
-			step = 3,
-			column = 2,
-			name = L.GROUP_SOCIAL,
-			features = { guild },
 		},
 	}
 end

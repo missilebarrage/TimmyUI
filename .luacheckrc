@@ -35,14 +35,6 @@ files["TimmyUI/**/*.lua"] = {
 		-- just the instance; Profiles: the list of characters).
 		"GetRealmName",
 		"RegionalUniqueNamesEnabled",
-		-- Guild: the game's menus (Menu.ModifyMenu), its unit menus' name helper, guild invites.
-		"Menu",
-		"UnitPopupSharedUtil",
-		"IsInGuild",
-		"CanGuildInvite",
-		"C_GuildInfo",
-		"GameTooltip_SetTitle",
-		"GameTooltip_AddErrorLine",
 		-- The game's options window (its TimmyUI page opens TimmyUI's own) and reloading.
 		"SettingsPanel",
 		"HideUIPanel",
@@ -126,19 +118,10 @@ files["TimmyUI/**/*.lua"] = {
 		"GetLootRollItemInfo",
 		"ConfirmLootRoll",
 		"ConfirmLootRollDialog_Show",
-		-- The loot filter: looting, rolls, and the game's auto loot key and setting.
-		"GetNumLootItems",
-		"GetLootSlotType",
-		"LootSlot",
-		"CloseLoot",
-		"RollOnLoot",
+		-- The game's auto loot key and setting, given back once if the removed loot filter couldn't.
 		"GetModifiedClick",
 		"SetModifiedClick",
-		"SaveBindings",
-		"GetCurrentBindingSet",
 		"SetCVar",
-		"EllesmereUIDB",
-		"GameMenuFrame",
 		-- Mail.
 		"OpenAllMail",
 		"GetInboxHeaderInfo",

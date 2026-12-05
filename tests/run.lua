@@ -134,11 +134,9 @@ local files = {
 	"widgets_test.lua",
 	"wizard_test.lua",
 	"profiles_test.lua",
-	"guild_test.lua",
 	"trinkets_test.lua",
 	"trinketsui_test.lua",
 	"sales_test.lua",
-	"lootfilter_test.lua",
 	"standalone_test.lua",
 }
 for _, file in ipairs(files) do

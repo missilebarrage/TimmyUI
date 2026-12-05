@@ -239,22 +239,6 @@ local function Loot()
 		Button(L.OPTION_FORGET_BINDS, L.BUTTON_FORGET_BINDS, L.OPTION_FORGET_BINDS_TOOLTIP, function()
 			ns.Print(L.BINDS_FORGOTTEN:format(ns.BindConfirm.Forget()))
 		end),
-		Header(L.HEADER_LOOT_FILTER),
-		Toggle("lootFilter", L.OPTION_LOOT_FILTER, L.OPTION_LOOT_FILTER_TOOLTIP),
-		Toggle("lootFilterRolls", L.OPTION_LOOT_FILTER_ROLLS, L.OPTION_LOOT_FILTER_ROLLS_TOOLTIP),
-		Button(
-			L.OPTION_LOOT_FILTER_LIST,
-			L.BUTTON_LOOT_FILTER_LIST,
-			L.OPTION_LOOT_FILTER_LIST_TOOLTIP,
-			OpenTab("loot", "filter")
-		),
-	}
-end
-
-local function Guild()
-	return {
-		Header(L.HEADER_GUILD_INVITES),
-		Toggle("guildInvite", L.OPTION_GUILD_INVITE, L.OPTION_GUILD_INVITE_TOOLTIP),
 	}
 end
 
@@ -512,24 +496,7 @@ Pages.LIST = {
 			},
 		},
 	},
-	{
-		key = "loot",
-		name = L.SECTION_LOOT,
-		description = L.PAGE_LOOT,
-		rows = Loot,
-		tabs = {
-			{
-				key = "filter",
-				name = L.LOOT_FILTER_TAB,
-				attach = function(host)
-					-- Not there when an update added its file mid-session (it loads after a restart).
-					if ns.LootFilterPage then
-						ns.LootFilterPage.Attach(host)
-					end
-				end,
-			},
-		},
-	},
+	{ key = "loot", name = L.SECTION_LOOT, description = L.PAGE_LOOT, rows = Loot },
 	{
 		key = "professions",
 		name = L.SECTION_PROFESSIONS,
@@ -540,13 +507,6 @@ Pages.LIST = {
 		end,
 	},
 	{ key = "mail", name = L.SECTION_MAIL, description = L.PAGE_MAIL, rows = Mail },
-	{
-		key = "guild",
-		name = L.SECTION_GUILD,
-		description = L.PAGE_GUILD,
-		rows = Guild,
-		available = Has("GuildInvite"),
-	},
 	{ key = "tooltips", name = L.SECTION_TOOLTIPS, description = L.PAGE_TOOLTIPS, rows = Tooltips },
 	{ key = "misc", name = L.SECTION_MISC, description = L.PAGE_MISC, rows = Misc },
 	{
@@ -577,7 +537,6 @@ Pages.GROUPS = {
 	{ name = L.GROUP_QUESTING, pages = { "quests", "xpBar" } },
 	{ name = L.GROUP_DUNGEONS, pages = { "dungeons", "buffs", "loot" } },
 	{ name = L.GROUP_ECONOMY, pages = { "professions", "mail" } },
-	{ name = L.GROUP_SOCIAL, pages = { "guild" } },
 	{ name = L.GROUP_INTERFACE, pages = { "general", "tooltips", "misc", "performance" } },
 }
 

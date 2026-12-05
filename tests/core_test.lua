@@ -181,3 +181,36 @@ test("the removed shop and flight map automation settings are cleared; quest aut
 	eq(ns.db.questComplete, false)
 	eq(ns.db.questShare, true, "other settings stay")
 end)
+
+test("removed features: their settings and the loot filter's list leave the saved variables", function()
+	local w, ns = load(nil, {
+		lootFilter = true,
+		lootFilterRolls = true,
+		guildInvite = true,
+		lootToast = true,
+		lootFilterItems = { [248685] = "Waylaid Crate: Apprentice Curiosities" },
+		lootFilterWords = { "Waylaid Crate" },
+	})
+	local db = w.env.TimmyUIDB
+	for _, key in ipairs({ "lootFilter", "lootFilterRolls", "guildInvite", "lootToast" }) do
+		eq(ns.db[key], nil, key)
+		for name, profile in pairs(db.profiles) do
+			eq(profile[key], nil, name .. " " .. key)
+		end
+	end
+	eq(db.lootFilterItems, nil)
+	eq(db.lootFilterWords, nil)
+	ok(ns.LootFilter == nil and ns.GuildInvite == nil, "the parts are gone")
+end)
+
+test("removed loot filter: a game auto loot key it never gave back comes back at login, once", function()
+	-- The filter had set the key to none and remembered Shift (and Auto Loot on) when the game shut down.
+	local w, ns = load({ autoLootKey = "NONE" }, { lootFilterYours = { key = "SHIFT", auto = true } })
+	eq(w.modifiedClicks.AUTOLOOTTOGGLE, "SHIFT", "yours again")
+	eq(w.cvars.autoLootDefault, true, "Auto Loot on again")
+	eq(w.env.TimmyUIDB.lootFilterYours, nil, "forgotten")
+	-- Nothing left over: your key stays as it is, even none.
+	w = load({ autoLootKey = "NONE" })
+	eq(w.modifiedClicks.AUTOLOOTTOGGLE, "NONE")
+	eq(ns.leftoverAutoLoot, nil)
+end)

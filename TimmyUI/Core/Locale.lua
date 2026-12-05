@@ -22,7 +22,6 @@ L.SECTION_LOOT = "Loot"
 L.SECTION_MAIL = "Mail"
 L.SECTION_PERFORMANCE = "Performance"
 L.SECTION_PROFESSIONS = "Professions"
-L.SECTION_GUILD = "Guild"
 L.SECTION_TRINKETS = "Trinkets"
 
 -- The settings window (Settings/Window.lua): the sidebar's groups, the pages' section titles
@@ -41,7 +40,6 @@ L.GROUP_TRAVEL = "Travel"
 L.GROUP_QUESTING = "Questing"
 L.GROUP_DUNGEONS = "Dungeons & Raids"
 L.GROUP_ECONOMY = "Economy"
-L.GROUP_SOCIAL = "Social"
 L.GROUP_INTERFACE = "Interface"
 L.HEADER_FONT = "Font"
 L.HEADER_TIMING = "Timing"
@@ -53,7 +51,6 @@ L.HEADER_RESETS = "Instance Resets"
 L.HEADER_BUFF_COUNTER = "Buff Counter"
 L.HEADER_ERRORS = "Errors"
 L.HEADER_TOOLTIP_IDS = "Tooltip IDs"
-L.HEADER_GUILD_INVITES = "Invites"
 L.PAGE_GENERAL = "Settings for all of TimmyUI."
 L.PAGE_ALERTS =
 	"Your messages in the middle of the screen: combat starting and ending, buffs gained and lost, spells and items ready, casts out of range."
@@ -64,12 +61,10 @@ L.PAGE_QUESTS = "Quests accepted, handed in and shared for you."
 L.PAGE_XP_BAR = "A bar of your experience: time played, XP per hour and the time to your next level."
 L.PAGE_DUNGEONS = "Instance resets told to your group, and a modern look for DungeonJournal's Dungeon Tracker."
 L.PAGE_BUFFS = "A counter of the buffs you could have in dungeons and raids, with your lists of consumables."
-L.PAGE_LOOT =
-	"A panel of your group's loot rolls, prices on roll popups, bind confirmations remembered, and a loot filter that leaves the items you never want behind."
+L.PAGE_LOOT = "A panel of your group's loot rolls, prices on roll popups, and bind confirmations remembered."
 L.PAGE_PROFESSIONS =
 	"The Professions window: a compact recipe list with profits, reagent costs, auction prices and cooldowns."
 L.PAGE_MAIL = "The inbox's Open All button, and your auction sales on the minimap."
-L.PAGE_GUILD = "Your guild: inviting players from chat."
 L.PAGE_TRINKETS =
 	"A bar with your two trinkets: click to use one, point at it to swap, swaps queued for after combat, a rotation and ready alerts."
 L.PAGE_TOOLTIPS = "The game's IDs at the bottom of tooltips."
@@ -181,7 +176,6 @@ L.WIZARD_FEATURES = {
 	lootRolls = { "Loot roll panel", "Who rolled what on group loot, and who won." },
 	lootPrice = { "Prices on roll popups", "What an item is worth, on the Need/Greed popup." },
 	rememberBinds = { "Remember bind confirmations", "An item asks once before binding to you." },
-	lootFilter = { "Loot filter", "Loot all leaves the items you list behind." },
 	listOverlay = { "Recipe list with profits", "A compact recipe list with each craft's profit." },
 	showCosts = { "Reagent costs", "What a recipe's reagents cost, on the recipe." },
 	pricesTab = { "Prices tab", "Auction prices of your favorite items, with history." },
@@ -189,7 +183,6 @@ L.WIZARD_FEATURES = {
 	cooldownAlerts = { "Cooldown alerts", "A chat line when a profession cooldown is ready." },
 	mailSkipPlayers = { "Open All skips players' mail", "Open All takes only mail the game sent." },
 	ahSales = { "Auction sales on the minimap", "An icon when your auctions sell, listing them with prices." },
-	guildInvite = { "Invite to Guild from chat", "Right-click a name in chat to invite them." },
 	trinkets = { "Trinket bar", "Your two trinkets: use, swap, queue and rotate them." },
 }
 
@@ -336,13 +329,6 @@ L.OPTION_QUEST_SHARE_TOOLTIP =
 	"Shares each quest you accept with your party (not in raids), one at a time. A quest a party member shared with you isn't shared back."
 
 L.QUEST_SHARE_BLOCKED = "The game blocked quest sharing. Auto share is paused until you /reload."
-
--- Guild
-L.GUILD_INVITE = "Invite to Guild"
-L.GUILD_INVITE_RANK = "Your guild rank can't invite players."
-L.OPTION_GUILD_INVITE = "Invite to Guild in the chat menu"
-L.OPTION_GUILD_INVITE_TOOLTIP =
-	"Right-click a player's name in chat: the menu ends with Invite to Guild, which sends them your guild's invite; the game says in chat that it went, or why not. It shows while you are in a guild (greyed out when your rank can't invite), not on your own name or on names from your guild's chat, and not while the game hides chat names from addons."
 
 -- Mail
 L.OPTION_MAIL_SKIP_PLAYERS = "Open All skips mail from players"
@@ -545,53 +531,6 @@ L.STATUS_BINDS = "bind confirmations: remember %s, %d items remembered; last pro
 L.BIND_STATUS_NONE = "none yet"
 L.BIND_STATUS_ASKED = "%s, asked you"
 L.BIND_STATUS_CONFIRMED = "%s, confirmed for you"
--- Loot > Loot filter (Loot/LootFilter.lua, Loot/FilterPage.lua)
-L.HEADER_LOOT_FILTER = "Loot Filter"
-L.OPTION_LOOT_FILTER = "Loot filter"
-L.OPTION_LOOT_FILTER_TOOLTIP =
-	"When you loot everything at once (Shift + right-click, or the game's Auto Loot), the items on your list stay behind and the loot window closes. Clicking an item in the loot window still takes it, and money is always taken. The game's auto loot can't skip items, so TimmyUI does that looting itself: while the filter is on, the game's own is off for the session and TimmyUI reads your Auto Loot Key (Options > Controls). Your saved game settings don't change. Shift + right-click on a container in your bags doesn't loot it all meanwhile: right-click opens it."
-L.OPTION_LOOT_FILTER_ROLLS = "Pass on their rolls"
-L.OPTION_LOOT_FILTER_ROLLS_TOOLTIP =
-	"In a group, when a roll starts on an item on your list, TimmyUI passes on it for you, and chat says so."
-L.OPTION_LOOT_FILTER_LIST = "Excluded items"
-L.BUTTON_LOOT_FILTER_LIST = "Edit list"
-L.OPTION_LOOT_FILTER_LIST_TOOLTIP =
-	"The items loot all leaves behind: single items, and words that cover every item whose name has them."
-L.LOOT_FILTER_TAB = "Excluded Items"
-L.LOOT_FILTER_HELP =
-	"These stay behind when you loot everything at once (Shift + right-click), and their group rolls are passed. For one item, drag it from your bags onto the slot, Shift-click it while the box is active, or type its item ID. Type words to leave every item whose name has them: Waylaid Crate covers every kind of crate. Changes save as you make them, for all your characters."
-L.LOOT_FILTER_PLACEHOLDER = "Words, such as Waylaid Crate, or an item ID"
-L.LOOT_FILTER_ADD = "Add"
-L.LOOT_FILTER_DROP = "Drop an item here"
-L.LOOT_FILTER_DROP_TIP = "Drag an item from your bags and let go over this slot: that item goes on the list."
-L.LOOT_FILTER_LIST = "On the list"
-L.LOOT_FILTER_EMPTY = "Nothing on the list yet."
-L.LOOT_FILTER_WORDS_BADGE = "Aa"
-L.LOOT_FILTER_KIND_ITEM = "This item"
-L.LOOT_FILTER_KIND_WORDS = "Any item whose name has these words"
-L.LOOT_FILTER_REMOVE = "Take it off the list"
-L.LOOT_FILTER_ITEM_N = "Item %d"
-L.LOOT_FILTER_ADDED_ITEM = "%s is on your loot filter: loot all leaves it behind."
-L.LOOT_FILTER_ADDED_WORDS = 'Items whose name has "%s" are on your loot filter: loot all leaves them behind.'
-L.LOOT_FILTER_KNOWN = "That's on your loot filter already."
-L.LOOT_FILTER_NO_ITEM = "No item has the ID %s."
-L.LOOT_FILTER_TYPE_FIRST = "Type words or an item ID first, or drop an item on the slot."
-L.LOOT_FILTER_REMOVED_ITEM = "%s is off your loot filter."
-L.LOOT_FILTER_REMOVED_WORDS = '"%s" is off your loot filter.'
-L.LOOT_FILTER_NOT_ON = '"%s" isn\'t on your loot filter.'
-L.LOOT_FILTER_PASSED = "Passed on %s (loot filter)."
-L.LOOT_FILTER_QUICK_LOOT =
-	"EllesmereUI's Quick Loot is on: it takes everything you loot without Shift, items on your loot filter too. Switch it off in /eui > Quality of Life > Quick Loot to use the filter there."
-L.STATUS_LOOT_FILTER = "loot filter: %s; %d on the list; %d left behind this session"
-L.LOOT_FILTER_STATUS_OFF = "off"
-L.LOOT_FILTER_STATUS_EMPTY = "on, nothing on the list"
-L.LOOT_FILTER_STATUS_KEY = "on, TimmyUI loots everything when %s is held"
-L.LOOT_FILTER_STATUS_AUTO = "on, TimmyUI loots everything unless %s is held (Auto Loot)"
-L.LOOT_FILTER_STATUS_ALWAYS = "on, TimmyUI loots everything (Auto Loot, no key)"
-L.LOOT_FILTER_STATUS_NEVER = "on, but you never loot everything at once (no Auto Loot Key, Auto Loot off)"
-L.LOOT_FILTER_STATUS_REFUSED =
-	"on, but the game kept its own auto loot: TimmyUI closes the window as soon as only excluded items are left"
-L.LOOT_FILTER_STATUS_WAITING = "on, waiting for combat to end"
 L.BIND_STATUS_FAILED = "%s, confirming failed: %s"
 L.LOOT_HINT = "Click: who rolled what. Shift-drag: move the panel."
 L.LOOT_HISTORY = "Loot rolls"
@@ -752,7 +691,6 @@ L.HELP = {
 	"/tui status - what the game lets the addon do right now",
 	"/tui trinkets pause|resume [top|bottom] - pause or resume the trinket rotation (for macros)",
 	"/tui trinkets load <queue> top|bottom - load a saved trinket queue, /tui trinkets test - a ready alert",
-	"/tui loot - the loot filter's list, /tui loot add|remove <item link, ID or words> - change it",
 }
 L.BUFFS_HEADER = "Your buffs (spell ID - name):"
 L.BUFFS_NONE = "You have no buffs."

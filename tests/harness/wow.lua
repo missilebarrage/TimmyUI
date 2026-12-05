@@ -1635,13 +1635,6 @@ World.SPELL_RANGES = SPELL_RANGES
 -- `spell`: the item's own spell (C_Item.GetItemSpell); `class`/`subclass`: its item class
 -- (Consumable/Potion unless given: 2 is a weapon, 4 armour).
 local ITEMS = {
-	-- Loot (the loot filter): Forever's Waylaid Crates, cloth.
-	[248685] = { name = "Waylaid Crate: Apprentice Curiosities" },
-	[248693] = { name = "Waylaid Crate: Expert Textiles" },
-	[248698] = { name = "Waylaid Crate: Artisan Textiles", uncached = true },
-	[2589] = { name = "Linen Cloth" },
-	[4306] = { name = "Silk Cloth" },
-	[7686] = { name = "Ironspine's Eye", quality = 3 },
 	[13446] = { name = "Major Healing Potion", category = "potion" },
 	[3928] = { name = "Superior Healing Potion", category = "potion" },
 	[18820] = { name = "Talisman of Ephemeral Power", gcd = true },
@@ -2906,7 +2899,6 @@ local FEATURES = {
 	"rememberBinds",
 	"waypoints",
 	"mailSkipPlayers",
-	"guildInvite",
 	"buffs",
 	"xpBar",
 }
@@ -3744,46 +3736,6 @@ function World:BuildGroupContent()
 		end
 		return level
 	end
-	-- The game's menus as addons change them (Menu.ModifyMenu): w:OpenGameMenu(tag, contextData)
-	-- runs what each addon added to menu `tag` on an empty menu and returns it.
-	w.menuChanges = {}
-	env.Menu = {
-		ModifyMenu = function(tag, callback)
-			assert(type(tag) == "string" and type(callback) == "function")
-			w.menuChanges[tag] = w.menuChanges[tag] or {}
-			table.insert(w.menuChanges[tag], callback)
-			return { tag = tag }
-		end,
-	}
-	function w.OpenGameMenu(_, tag, contextData)
-		local root = MenuLevel({ tag = tag })
-		for _, callback in ipairs(w.menuChanges[tag] or {}) do
-			callback({}, root, contextData)
-		end
-		return root
-	end
-	env.GameTooltip_SetTitle = function(tooltip, text)
-		tooltip.lines = { text }
-	end
-	env.GameTooltip_AddErrorLine = function(tooltip, text)
-		table.insert(tooltip.lines, text)
-	end
-	-- The player's guild: w.guild = { canInvite } while in one (options.guild); invites sent go to
-	-- w.guildInvites.
-	w.guild = w.options.guild
-	w.guildInvites = {}
-	env.IsInGuild = function()
-		return w.guild ~= nil
-	end
-	env.CanGuildInvite = function()
-		return w.guild ~= nil and w.guild.canInvite == true
-	end
-	env.C_GuildInfo = {
-		Invite = function(name)
-			assert(type(name) == "string" and not env.issecretvalue(name), "a name addons may use")
-			table.insert(w.guildInvites, name)
-		end,
-	}
 	env.MenuUtil = {
 		CreateContextMenu = function(owner, generator)
 			local menu = MenuLevel({ owner = owner })
@@ -3875,15 +3827,6 @@ function World:BuildItems()
 	end
 	env.C_Item.IsItemDataCachedByID = function(id)
 		return not (ITEMS[id] and not w.itemCache[id])
-	end
-	-- Quality: ITEMS[id].quality (Common, 1, unless given), and its colour as the game's.
-	env.C_Item.GetItemQualityByID = function(id)
-		return ITEMS[id] and (ITEMS[id].quality or 1) or nil
-	end
-	local QUALITY_COLORS = { [0] = { 0.62, 0.62, 0.62 }, { 1, 1, 1 }, { 0.12, 1, 0 }, { 0, 0.44, 0.87 } }
-	env.C_Item.GetItemQualityColor = function(quality)
-		local color = QUALITY_COLORS[quality] or QUALITY_COLORS[1]
-		return color[1], color[2], color[3]
 	end
 	env.C_Item.GetItemInfoInstant = function(id)
 		assert(type(id) == "number", "item ID expected")
@@ -5951,246 +5894,20 @@ World.SECRET = SECRET
 World.SECRET_VALUE = SECRET
 
 ------------------------------------------------------------------------------
--- The loot window. w:OpenLoot(slots) opens one, as right-clicking a corpse does (hold Shift
--- first with w:Shift(true)): slots are item links, or { link, name, count, locked } or
--- { money = true }. The game decides whether it auto loots as it does: its Auto Loot setting
--- (w.cvars.autoLootDefault), switched by holding the auto loot key (GetModifiedClick
--- "AUTOLOOTTOGGLE", Shift unless changed). LOOT_READY(autoloot) and LOOT_OPENED(autoloot) fire;
--- auto looting, the game then asks for one slot every w.autoLootRate seconds (0.15) from then on,
--- unless the window closed. LootSlot(slot) asks the server: w.lootLatency (0.1) later the slot
--- empties (LOOT_SLOT_CLEARED) and what it held is in w.looted ("money" for money), or with
--- w.bagsFull the game says your bags are full and it stays. A request the server has is answered
--- even when the window closes meanwhile. The window closes once it is empty (LOOT_CLOSED).
--- w.lootCloses counts CloseLoot calls.
---
--- Key bindings: w.modifiedClicks (as set now) and w.savedBindings (as SaveBindings saved them;
--- w.bindingSaves counts the saves); w.modifiedClickRefused: SetModifiedClick does nothing.
--- The game's options window: w:OpenOptions() and w:CloseOptions(), which saves key bindings as
--- the game's does when it closes.
+-- Key bindings: the auto loot key (GetModifiedClick "AUTOLOOTTOGGLE", options.autoLootKey or Shift)
+-- in w.modifiedClicks, and the console's SetCVar.
 function World:BuildLoot()
 	local env, w = self.env, self
-	for _, event in ipairs({ "LOOT_READY", "LOOT_OPENED", "LOOT_SLOT_CLEARED", "START_LOOT_ROLL", "PLAYER_LOGOUT" }) do
-		self.knownEvents[event] = true
-	end
-	self.lootOpen, self.lootSession, self.lootCount, self.lootCloses = false, 0, 0, 0
-	self.lootKinds, self.lootLocked, self.lootCounts, self.lootPending = {}, {}, {}, {}
-	self.looted, self.lootAsked, self.lootCalls = {}, {}, {} -- taken; asked (and accepted); every call
-	self.lootLatency, self.autoLootRate = 0.1, 0.15
 	self.modifiedClicks = { AUTOLOOTTOGGLE = self.options.autoLootKey or "SHIFT" }
-	self.savedBindings = copy(self.modifiedClicks)
-	self.bindingSaves = 0
-	self.modifiedClickRefused = self.options.modifiedClickRefused == true
-	self.rolled = {}
-	local function Has(slot)
-		return w.lootKinds[slot] == "money" or w.lootSlots[slot] ~= nil or w.lootNames[slot] ~= nil
-	end
-	env.GetNumLootItems = function()
-		return w.lootOpen and w.lootCount or 0
-	end
-	env.GetLootSlotType = function(slot)
-		if not (w.lootOpen and Has(slot)) then
-			return 0
-		end
-		return w.lootKinds[slot] == "money" and 2 or 1
-	end
-	-- texture, name, quantity, currencyID, quality, locked, isQuestItem, questID, isActive, isCoin
-	env.GetLootSlotInfo = function(slot)
-		if w.lootKinds[slot] == "money" then
-			return 133784, "12 Copper", 0, nil, 0, false, false, nil, false, true
-		end
-		local link = w.lootSlots[slot]
-		local name = w.lootNames[slot] or (link and link:match("%[(.-)%]"))
-		if not name then
-			return nil
-		end
-		return 134400, name, w.lootCounts[slot] or 1, nil, 2, w.lootLocked[slot] == true, false, nil, false, false
-	end
-	local function Empty()
-		for slot = 1, w.lootCount do
-			if Has(slot) then
-				return false
-			end
-		end
-		return true
-	end
-	env.LootSlot = function(slot)
-		table.insert(w.lootCalls, slot)
-		if not (w.lootOpen and Has(slot)) or w.lootPending[slot] or w.lootLocked[slot] then
-			return
-		end
-		w.lootPending[slot] = true
-		table.insert(w.lootAsked, slot)
-		local session = w.lootSession
-		local what = w.lootKinds[slot] == "money" and "money" or w.lootSlots[slot] or w.lootNames[slot]
-		env.C_Timer.After(w.lootLatency, function()
-			if w.lootSession ~= session then
-				table.insert(w.looted, what) -- asked before the window closed: the server gives it
-				return
-			end
-			w.lootPending[slot] = nil
-			if w.bagsFull and what ~= "money" then
-				w:Fire("UI_ERROR_MESSAGE", 3, "Inventory is full.")
-				return
-			end
-			table.insert(w.looted, what)
-			w.lootSlots[slot], w.lootNames[slot], w.lootKinds[slot] = nil, nil, nil
-			w:Fire("LOOT_SLOT_CLEARED", slot)
-			if w.lootOpen and w.lootSession == session and Empty() then
-				w:CloseLoot()
-			end
-		end)
-	end
-	env.CloseLoot = function()
-		w.lootCloses = w.lootCloses + 1
-		if w.lootOpen then
-			w.lootSession = w.lootSession + 1
-			w:CloseLoot()
-		end
-	end
-	-- The game's own auto loot: a slot every w.autoLootRate seconds.
-	self.AutoLootTick = function(session)
-		if not w.lootOpen or w.lootSession ~= session then
-			return
-		end
-		for slot = 1, w.lootCount do
-			if Has(slot) and not w.lootPending[slot] and not w.lootLocked[slot] then
-				w.gameLooted = w.gameLooted or {}
-				table.insert(w.gameLooted, slot)
-				env.LootSlot(slot)
-				env.C_Timer.After(w.autoLootRate, function()
-					w.AutoLootTick(session)
-				end)
-				return
-			end
-		end
-	end
-	-- Group rolls: a roll answered (w.rolled[rollID] = rollType) closes your popup for it.
-	env.RollOnLoot = function(rollID, rollType)
-		w.rolled[rollID] = rollType
-		for i = 1, 4 do
-			local popup = env["GroupLootFrame" .. i]
-			if popup.rollID == rollID and popup:IsShown() then
-				popup:Hide()
-			end
-		end
-		w:Fire("CANCEL_LOOT_ROLL", rollID)
-	end
-	-- Key bindings and the console.
-	local function Held(key)
-		return (key == "SHIFT" and w.shift == true)
-			or (key == "CTRL" and w.ctrl == true)
-			or (key == "ALT" and w.alt == true)
-	end
 	env.GetModifiedClick = function(action)
 		return w.modifiedClicks[action]
 	end
 	env.SetModifiedClick = function(action, key)
-		if not w.modifiedClickRefused then
-			w.modifiedClicks[action] = key
-		end
-	end
-	env.IsModifiedClick = function(action)
-		local key = w.modifiedClicks[action]
-		return key ~= nil and key ~= "NONE" and Held(key)
-	end
-	env.GetCurrentBindingSet = function()
-		return 1
-	end
-	env.SaveBindings = function()
-		w.bindingSaves = w.bindingSaves + 1
-		w.savedBindings = copy(w.modifiedClicks)
-	end
-	env.LoadBindings = function()
-		w.modifiedClicks = copy(w.savedBindings)
-		w:Fire("UPDATE_BINDINGS")
+		w.modifiedClicks[action] = key
 	end
 	env.SetCVar = function(name, value)
 		w.cvars[name] = value == "1" or value == 1 or value == true
 	end
-	-- The game's options window: a frame now, its hooks run as it shows and hides; closing saves
-	-- key bindings (Blizzard's OnHide does) before the hooks run. w.settingsPanelShown still says
-	-- whether it is open.
-	local hooks = { OnShow = {}, OnHide = {} }
-	env.SettingsPanel.HookScript = function(_, script, fn)
-		table.insert(hooks[script], fn)
-	end
-	self.RunOptionsHooks = function(script)
-		for _, fn in ipairs(hooks[script]) do
-			fn(env.SettingsPanel)
-		end
-	end
-	-- The game's menu (Esc): a plain frame, hidden.
-	self:CreateFrame("Frame", "GameMenuFrame", env.UIParent):Hide()
-end
-
--- Opens or closes the game's options window (Esc > Options).
-function World:OpenOptions()
-	self.settingsPanelShown = true
-	self.RunOptionsHooks("OnShow")
-end
-
-function World:CloseOptions()
-	self.settingsPanelShown = false
-	self.env.SaveBindings(self.env.GetCurrentBindingSet())
-	self.RunOptionsHooks("OnHide")
-end
-
--- Opens a loot window (see BuildLoot). Returns whether the game auto loots it.
-function World:OpenLoot(slots, fromItem)
-	local env = self.env
-	if self.lootOpen then
-		env.CloseLoot()
-	end
-	self.lootSession = self.lootSession + 1
-	local session = self.lootSession
-	self.lootOpen = true
-	self.lootSlots, self.lootNames, self.lootKinds = {}, {}, {}
-	self.lootLocked, self.lootCounts, self.lootPending = {}, {}, {}
-	self.gameLooted = {}
-	self.lootCount = #slots
-	for index, slot in ipairs(slots) do
-		if type(slot) == "string" then
-			self.lootSlots[index], self.lootKinds[index] = slot, "item"
-		elseif slot.money then
-			self.lootKinds[index] = "money"
-		else
-			self.lootSlots[index], self.lootNames[index], self.lootKinds[index] = slot.link, slot.name, "item"
-			self.lootLocked[index], self.lootCounts[index] = slot.locked, slot.count
-		end
-	end
-	local autoloot = env.GetCVarBool("autoLootDefault") ~= env.IsModifiedClick("AUTOLOOTTOGGLE")
-	self:Fire("LOOT_READY", autoloot)
-	if self.lootOpen and self.lootSession == session then
-		self:Fire("LOOT_OPENED", autoloot, fromItem == true)
-	end
-	if autoloot then
-		env.C_Timer.After(self.autoLootRate, function()
-			self.AutoLootTick(session)
-		end)
-	end
-	return autoloot
-end
-
--- What is left in the open loot window: its item links (and "money").
-function World:LootLeft()
-	local list = {}
-	if not self.lootOpen then
-		return list
-	end
-	for slot = 1, self.lootCount do
-		if self.lootKinds[slot] == "money" then
-			list[#list + 1] = "money"
-		elseif self.lootSlots[slot] or self.lootNames[slot] then
-			list[#list + 1] = self.lootSlots[slot] or self.lootNames[slot]
-		end
-	end
-	return list
-end
-
--- Holds Ctrl down (true) or lets go.
-function World:Ctrl(down)
-	self.ctrl = down
-	self:Fire("MODIFIER_STATE_CHANGED", "LCTRL", down and 1 or 0)
 end
 
 return World

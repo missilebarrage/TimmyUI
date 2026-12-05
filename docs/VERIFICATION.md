@@ -583,19 +583,6 @@ can't be recovered: Auctionator's public API gives only its last price.
       also after logging in again (another realm instance).
 - [ ] Profiles: the list of characters names them with their surname ("Tim Ashvale"), with no realm.
 
-## 30. Guild: Invite to Guild
-
-- [ ] /reload is not enough for a new file: restart the game fully. `/timmy`: a Social group in the
-      sidebar with a Guild page; switch on "Invite to Guild in the chat menu".
-- [ ] Right-click another player's name in chat (say, general, whisper): the menu ends with Invite
-      to Guild under a line. Click it: chat says the invite went (or why not, e.g. already in a
-      guild), and they get the invite with your guild's name.
-- [ ] A player whose first name another character shares (on Forever): the invite reaches the one
-      you clicked (their full name).
-- [ ] Not shown on your own name, on names in guild or officer chat, or with the setting off.
-      On a character whose rank can't invite, it is greyed out and says why.
-- [ ] No errors in BugSack.
-
 ## 31. XP bar: the done quests' tooltip
 
 - [ ] /reload. With quests ready to turn in, point at the orange part of the XP bar: a tooltip
@@ -645,8 +632,8 @@ New files and a Bindings.xml: restart the game fully (not just /reload).
       Show: In combat / Out of combat; opacity out of and in combat (full while pointed at);
       Vertical layout; Size.
 - [ ] A bind-on-equip trinket picked from the list: the game asks before equipping it.
-- [ ] The settings window's sidebar now scrolls a little; opening Performance scrolls its row
-      into view. The wizard's Social card is on its second page.
+- [ ] On a small screen the settings window's sidebar scrolls; opening Performance scrolls its
+      row into view.
 - [ ] No errors in BugSack.
 
 ## 33. Auction sales on the minimap
@@ -669,32 +656,4 @@ New files: restart the game fully (not just /reload).
       itself stays unread.
 - [ ] EllesmereUI moving its icons (a new mail arriving, its settings changed): the coin keeps its
       place after the calendar.
-- [ ] No errors in BugSack.
-
-## 34. Loot filter
-
-New files: restart the game fully (not just /reload).
-
-- [ ] `/timmy` > Dungeons & Raids > Loot: switch on "Loot filter" (no chat line unless EllesmereUI's
-      Quick Loot is on). "Edit list" opens the Excluded Items tab.
-- [ ] Type `Waylaid Crate` and press Enter: chat says items whose name has it are on the filter; the
-      row shows "Aa" and "Any item whose name has these words". Drag an item from your bags onto the
-      slot: it is listed as "This item" in its quality colour. Click the box, then Shift-click an item
-      in your bags: it goes on the list too. The X takes one off.
-- [ ] `/tui status`: "loot filter: on, TimmyUI loots everything when SHIFT is held".
-- [ ] In a dungeon, Shift + right-click a corpse with a Waylaid Crate and other loot: everything but
-      the crate is taken and the loot window closes (it may flash for a moment). The corpse still
-      has the crate: a right-click without Shift shows it, and clicking it takes it.
-- [ ] Shift + right-click done quickly (Shift let go as you click): still loots everything.
-- [ ] A corpse with only a crate: the window closes at once, nothing taken.
-- [ ] Bags full: what couldn't be taken keeps the window open.
-- [ ] In a group, a roll on an item on the list: passed for you, chat says "Passed on ... (loot
-      filter)", its popup gone.
-- [ ] Esc > Options > Controls: Auto Loot Key still shows Shift (your own). Close Options and the
-      menu, then Shift + right-click again: still filtered.
-- [ ] Switch the filter off: Shift + right-click is the game's own auto loot again (it takes the
-      crate). Switch it back on.
-- [ ] Log out and back in (or /reload) with the filter on: it keeps working. With TimmyUI disabled
-      in the AddOns list, Shift + right-click is the game's own auto loot (your setting never
-      changed).
 - [ ] No errors in BugSack.

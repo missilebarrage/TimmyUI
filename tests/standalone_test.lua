@@ -2,11 +2,11 @@
 -- feature works with TimmyUI's own look, the game's fonts and the game's sounds; EllesmereUI is
 -- only ever used where TimmyUI offers something extra with it, and never required.
 
--- A world with every feature and option on (as Check All in the wizard, and more), a word on the
--- loot filter's list, and no optional addon.
+-- A world with every feature and option on (as Check All in the wizard, and more), and no
+-- optional addon.
 local function AllOn()
 	local _, probe = load({ fresh = true })
-	local sv = { lootFilterWords = { "Waylaid Crate" } }
+	local sv = {}
 	for key, value in pairs(probe.DEFAULTS) do
 		if value == false then
 			sv[key] = true
@@ -19,7 +19,7 @@ test("standalone: everything on, no optional addon: every page and tab opens, sa
 	local w, ns = AllOn()
 	ok(w.env.EllesmereUI == nil and w.env.EllesmereUIDB == nil, "no EllesmereUI")
 	ok(w.env.LibStub == nil, "no SharedMedia")
-	eq(ns.db.lootFilter, true)
+	eq(ns.db.trinkets, true)
 	local opened = 0
 	for _, page in ipairs(ns.SettingsPages.Ordered()) do
 		ok(ns.Window.Open(page.key), "page " .. page.key)
@@ -90,7 +90,6 @@ test("standalone: EllesmereUI is used only at its optional integration points; t
 		"Core/Fonts.lua", -- "EllesmereUI font"
 		"Core/Popover.lua", -- its accent colour
 		"Dungeons/JournalTracker.lua", -- its accent colour, followed live
-		"Loot/LootFilter.lua", -- reads whether its Quick Loot is on
 		"Settings/Theme.lua", -- follows its accent colour
 	}
 	local toc = assert(io.open(ROOT .. "/TimmyUI/TimmyUI.toc"))

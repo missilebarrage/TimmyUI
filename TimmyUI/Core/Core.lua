@@ -125,9 +125,6 @@ ns.DEFAULTS = {
 	lootTextSize = 14,
 	lootWidth = 340, -- pixels: an item, its winner and its counts side by side
 	lootHistoryButton = true, -- the dice button above the panel's rows: this instance's rolls
-	-- Loot filter: loot all leaves the items on your list behind (and passes on their rolls).
-	lootFilter = false,
-	lootFilterRolls = true,
 	-- Waypoints (/way): the arrow low under the middle of the screen (where TomTom's was).
 	waypoints = false,
 	wayShiftClick = true,
@@ -138,8 +135,6 @@ ns.DEFAULTS = {
 	mailSkipPlayers = false,
 	-- Mail > the Auction House icon on the minimap while your auctions have sold.
 	ahSales = false,
-	-- Guild: Invite to Guild in the menu of a player's name in chat.
-	guildInvite = false,
 	lootHide = 20,
 	lootX = 360,
 	lootY = 120,
@@ -223,13 +218,10 @@ local BOOLEANS = {
 	lootPrice = true,
 	lootDetails = true,
 	lootHistoryButton = true,
-	lootFilter = true,
-	lootFilterRolls = true,
 	announceFlights = true,
 	rememberBinds = true,
 	mailSkipPlayers = true,
 	ahSales = true,
-	guildInvite = true,
 	buffs = true,
 	buffsEverywhere = true,
 	xpBar = true,
@@ -566,10 +558,13 @@ function ns.InitDB()
 	if ns.AuctionSales then
 		ns.AuctionSales.Load(db)
 	end
-	-- The loot filter's items and words (Loot/LootFilter.lua cleans them).
-	if ns.LootFilter then
-		ns.LootFilter.Load(db)
+	-- The loot filter and Invite to Guild, since removed: the filter's list, and the game's auto loot
+	-- key if the filter never could give it back (put back at login, ns.RestoreAutoLoot).
+	local mine = db.lootFilterYours
+	if type(mine) == "table" and type(mine.key) == "string" and mine.key ~= "" then
+		ns.leftoverAutoLoot = { key = mine.key, auto = mine.auto == true }
 	end
+	db.lootFilterItems, db.lootFilterWords, db.lootFilterYours = nil, nil, nil
 	-- Schema 3: the trinket bar's first build saved its item tooltips' default (next to the button)
 	-- in every profile, and those tooltips covered the trinket list: they go off.
 	if db.schema == 2 and type(db.profiles) == "table" then
@@ -579,18 +574,42 @@ function ns.InitDB()
 			end
 		end
 	end
-	-- Loot shown at the cursor, since removed: its two settings, in every profile.
+	-- Settings of removed features (loot shown at the cursor, the loot filter, Invite to Guild), in
+	-- every profile and from before profiles.
+	local holders = { db }
 	if type(db.profiles) == "table" then
 		for _, profile in pairs(db.profiles) do
 			if type(profile) == "table" then
-				profile.lootToast, profile.lootToastTime = nil, nil
+				holders[#holders + 1] = profile
 			end
 		end
 	end
-	db.lootToast, db.lootToastTime = nil, nil
+	for _, holder in ipairs(holders) do
+		for _, key in ipairs({ "lootToast", "lootToastTime", "lootFilter", "lootFilterRolls", "guildInvite" }) do
+			holder[key] = nil
+		end
+	end
 	-- The settings and messages: this character's profile, as ns.db (Core/Profiles.lua).
 	ns.Profiles.Init(db)
 	db.schema = SCHEMA
+end
+
+--- The removed loot filter switched the game's auto loot off while it was on, and gave it back as
+--- you logged out. If it never could (the game shut down first), your auto loot key (and Auto Loot,
+--- if it was on) come back now, at login, once.
+function ns.RestoreAutoLoot()
+	local mine = ns.leftoverAutoLoot
+	ns.leftoverAutoLoot = nil
+	if not (mine and GetModifiedClick and SetModifiedClick) then
+		return
+	end
+	local ok, key = pcall(GetModifiedClick, "AUTOLOOTTOGGLE")
+	if ok and key == "NONE" and mine.key ~= "NONE" then
+		pcall(SetModifiedClick, "AUTOLOOTTOGGLE", mine.key)
+	end
+	if mine.auto and not GetCVarBool("autoLootDefault") and SetCVar then
+		pcall(SetCVar, "autoLootDefault", "1")
+	end
 end
 
 function ns.Get(key)

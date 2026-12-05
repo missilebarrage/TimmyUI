@@ -130,9 +130,8 @@ test("wizard: welcome, two pages of feature cards, then a summary; Back and Next
 		"Travel 0 / 3",
 		"Questing 0 / 4",
 		"Interface 0 / 4",
-		"Dungeons & Raids 0 / 6",
+		"Dungeons & Raids 0 / 5",
 		"Economy 0 / 7",
-		"Social 0 / 1",
 	}, "no Dungeon Tracker row without DungeonJournal")
 	-- Every card fits on its page (754 high, less the 150 of the header and the 96 of the footer).
 	for _, card in ipairs(state.cards) do
@@ -153,17 +152,16 @@ test("wizard: Check All and Uncheck All a card; a click on a feature's name tick
 	local w, ns = Fresh({ dungeonJournal = true })
 	w:Advance(1)
 	local card = Card(ns, "Dungeons & Raids")
-	eq(card.count:GetText(), "0 / 7", "with DungeonJournal, its tracker too")
+	eq(card.count:GetText(), "0 / 6", "with DungeonJournal, its tracker too")
 	card.all:Click()
-	eq(card.count:GetText(), "7 / 7")
+	eq(card.count:GetText(), "6 / 6")
 	ok(Box(ns, "buffs"):GetChecked())
-	ok(Box(ns, "lootFilter"):GetChecked(), "the loot filter is on the card")
 	card.none:Click()
-	eq(card.count:GetText(), "0 / 7")
+	eq(card.count:GetText(), "0 / 6")
 	local row = Box(ns, "lootRolls"):GetParent()
 	row.scripts.OnMouseUp(row, "LeftButton")
 	ok(Box(ns, "lootRolls"):GetChecked())
-	eq(card.count:GetText(), "1 / 7")
+	eq(card.count:GetText(), "1 / 6")
 	w:Hover(row)
 	local title, body = ns.Widgets.TipShown()
 	eq(title, "Loot roll panel")
