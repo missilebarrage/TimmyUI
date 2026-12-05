@@ -74,6 +74,7 @@ Professions\Data\Vendors.lua
 Professions\Data\Items.lua
 Professions\Model\Pricing.lua
 Professions\Model\PriceHistory.lua
+Professions\Model\AuctionFavorites.lua
 Professions\Model\Recipes.lua
 Professions\Model\Economics.lua
 Professions\Model\RecipeSet.lua

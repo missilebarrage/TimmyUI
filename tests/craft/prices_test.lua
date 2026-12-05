@@ -853,3 +853,142 @@ describe("Unstarring", function()
 		expect(world.env.TimmyUIDB.craft.prices.history).toEqual({})
 	end)
 end)
+
+describe("Auction house favorites", function()
+	local function Said(world, text)
+		for _, line in ipairs(world.printed) do
+			if line:find(text, 1, true) then
+				return true
+			end
+		end
+		return false
+	end
+
+	local function AH(world)
+		local ids = {}
+		for id in pairs(world.ahFavorites) do
+			ids[#ids + 1] = id
+		end
+		table.sort(ids)
+		return ids
+	end
+
+	local function Mine(ns)
+		local ids = {}
+		for id in pairs(ns.Database.Section("prices").favorites or {}) do
+			ids[#ids + 1] = id
+		end
+		table.sort(ids)
+		return ids
+	end
+
+	it("the first time the auction house opens, the two lists merge", function()
+		local world, ns = Open()
+		ns.Prices.SetFavorite(LINEN, true)
+		world.ahFavorites[WOOL] = true
+		world.ahListed[WOOL] = 20
+		world:OpenAuctionHouse()
+		expect(Mine(ns)).toEqual({ LINEN, WOOL })
+		expect(AH(world)).toEqual({ LINEN, WOOL })
+		expect(Saved(world, WOOL)).toEqual({ [Day(ns, -3)] = 125 }, "a new favorite's price is kept at once")
+	end)
+
+	it(
+		"a star clicked in the auction house stars the item on the Prices tab at once; unstarred keeps its days",
+		function()
+			local world, ns = Open()
+			world:OpenAuctionHouse()
+			world:StarInAuctionHouse(BOLT, true)
+			expect(ns.Prices.IsFavorite(BOLT)).toBe(true)
+			expect(world.ahCalls).toBe(1, "your click only: nothing told back")
+			ns.Prices.SetFavorite(WOOL, true) -- and a star on the Prices tab still goes there
+			world:Advance(0.2)
+			expect(world.ahFavorites[WOOL]).toBe(true)
+			ns.Prices.SetFavorite(WOOL, false)
+			expect(Saved(world, BOLT)).toEqual({ [Day(ns, -1)] = 200 })
+			world:StarInAuctionHouse(BOLT, false)
+			expect(ns.Prices.IsFavorite(BOLT)).toBe(false)
+			expect(Saved(world, BOLT)).toEqual({ [Day(ns, -1)] = 200 }, "the auction house can't ask: the days stay")
+		end
+	)
+
+	it("a star on the Prices tab reaches the auction house at once while it is open, else as it opens", function()
+		local world, ns = Open()
+		ns.Prices.SetFavorite(BOLT, true) -- closed: the game isn't listening
+		expect(AH(world)).toEqual({})
+		world:OpenAuctionHouse()
+		expect(AH(world)).toEqual({ BOLT })
+		ns.Prices.SetFavorite(WOOL, true)
+		world:Advance(0.2)
+		expect(AH(world)).toEqual({ WOOL, BOLT }, "at once while open")
+		world:CloseAuctionHouse()
+		ns.Prices.SetFavorite(BOLT, false)
+		expect(AH(world)).toEqual({ WOOL, BOLT }, "not yet")
+		world:OpenAuctionHouse()
+		expect(AH(world)).toEqual({ WOOL }, "unstarred there too")
+		expect(Mine(ns)).toEqual({ WOOL })
+	end)
+
+	it("unstarred in the auction house while TimmyUI wasn't there: the Prices tab follows as it opens", function()
+		local world, ns = Open()
+		ns.Prices.SetFavorite(LINEN, true)
+		world:OpenAuctionHouse()
+		world:CloseAuctionHouse()
+		world.ahFavorites[LINEN] = nil -- another time, without TimmyUI
+		world:OpenAuctionHouse()
+		expect(Mine(ns)).toEqual({})
+		expect(Saved(world, LINEN)).toEqual({ [Day(ns)] = 50 }, "its days stay")
+	end)
+
+	it("a starred item the favorites search doesn't list (none on sale) joins once another search shows it", function()
+		local world, ns = Open()
+		world.ahFavorites[RUNECLOTH] = true -- starred, none on sale
+		world:OpenAuctionHouse()
+		expect(Mine(ns)).toEqual({})
+		world.ahBrowse = { WOOL, RUNECLOTH }
+		world.env.C_AuctionHouse.SendBrowseQuery({})
+		world:Advance(0.2)
+		expect(Mine(ns)).toEqual({ RUNECLOTH }, "only the starred one")
+	end)
+
+	it("the auction house's favorites full: the Prices tab keeps its own star and says so once", function()
+		local world, ns = Open()
+		world.ahMax = 1
+		world.ahFavorites[WOOL] = true
+		world.ahListed[WOOL] = 5
+		ns.Prices.SetFavorite(LINEN, true)
+		ns.Prices.SetFavorite(BOLT, true)
+		world:OpenAuctionHouse()
+		expect(Mine(ns)).toEqual({ LINEN, WOOL, BOLT })
+		expect(AH(world)).toEqual({ WOOL })
+		expect(Said(world, "The auction house's favorites are full")).toBe(true)
+		local count = #world.printed
+		world:CloseAuctionHouse()
+		world:OpenAuctionHouse()
+		expect(#world.printed).toBe(count, "once")
+		expect(Mine(ns)).toEqual({ LINEN, WOOL, BOLT }, "still starred on the tab")
+		world.ahMax = 10 -- room made
+		world:CloseAuctionHouse()
+		world:OpenAuctionHouse()
+		expect(AH(world)).toEqual({ LINEN, WOOL, BOLT }, "they go there once there's room")
+	end)
+
+	it("with the Prices tab off, nothing is synced; switched on in the auction house, they merge", function()
+		local world, ns = Open()
+		ns.Database.Set("pricesTab", false)
+		ns.Prices.SetFavorite(LINEN, true)
+		world.ahFavorites[WOOL] = true
+		world.ahListed[WOOL] = 5
+		world:OpenAuctionHouse()
+		world:StarInAuctionHouse(BOLT, true)
+		expect(Mine(ns)).toEqual({ LINEN })
+		expect(AH(world)).toEqual({ WOOL, BOLT })
+		ns.Database.Set("pricesTab", true)
+		world:Advance(0.2)
+		expect(AH(world)).toEqual({ LINEN, WOOL, BOLT })
+		expect(Mine(ns)).toEqual({ LINEN }, "the search had come already: the rest joins at the next one")
+		world.env.C_AuctionHouse.SearchForFavorites({})
+		world:Advance(0.2)
+		expect(Mine(ns)).toEqual({ LINEN, WOOL }, "listed ones")
+	end)
+end)

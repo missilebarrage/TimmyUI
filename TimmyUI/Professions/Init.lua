@@ -49,6 +49,7 @@ for _, module in ipairs({
 	ns.Integration,
 	ns.Costs,
 	ns.Prices,
+	ns.AuctionFavorites,
 	ns.CooldownTab,
 	ns.SideTabs,
 	ns.Cooldowns,

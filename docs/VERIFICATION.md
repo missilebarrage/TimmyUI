@@ -657,3 +657,17 @@ New files: restart the game fully (not just /reload).
 - [ ] EllesmereUI moving its icons (a new mail arriving, its settings changed): the coin keeps its
       place after the calendar.
 - [ ] No errors in BugSack.
+
+## 35. Prices tab favorites = the auction house's favorites
+
+- [ ] With the Prices tab on, open the auction house: everything starred on the Prices tab is now
+      starred in the auction house (the star on an item's Buy page), and items starred there (on
+      sale) show among the Prices tab's favorites.
+- [ ] In the auction house, star an item: it is on the Prices tab's favorites at once (`/reload`
+      not needed). Unstar it there: off the tab, its price history kept (its page still shows it).
+- [ ] With the auction house open, star an item on the Prices tab (Professions window): its Buy
+      page in the auction house shows the star.
+- [ ] Away from the auction house, star or unstar an item on the Prices tab; open the auction
+      house: it follows.
+- [ ] No errors in BugSack.
+

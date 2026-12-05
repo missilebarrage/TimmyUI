@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.1] - 2026-12-05
+
+- Professions > Prices: your favorites are the auction house's own favorites (the star on an item
+  there), kept the same whenever the auction house is open. Starring or unstarring in either place
+  does both; a star on the Prices tab while it's closed reaches it the next time you open it, and
+  items starred there join the tab. An item unstarred in the auction house keeps its price history.
+- Profession cooldowns: characters are named with their first name and surname on WoW Forever
+  (the Cooldowns tab, `/cf cd` and the ready lines), alts saved before included.
+  `/cf cd forget <name>` takes the full name; a first name alone still drops everyone who has it.
+
 ## [0.1.0] - 2026-12-05
 
 First version of TimmyUI (it began as StatusText Forever). Licensed GPL-3.0.

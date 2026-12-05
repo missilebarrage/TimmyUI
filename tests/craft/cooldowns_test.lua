@@ -188,6 +188,35 @@ describe("Cooldowns", function()
 		expect(Said(world)).toEqual({ "Ready on Tester: Mooncloth." }, "switched on: what is ready")
 	end)
 
+	it("names characters with their surname where the game gives one (WoW Forever); forget takes it", function()
+		local world = Harness.Boot({
+			player = { surname = "Ashvale" },
+			saved = Saved({
+				["Player-1-0000BBBB"] = Alt("Alchy Stone", "PRIEST", { transmute = NOW + HOUR }),
+				["Player-1-0000CCCC"] = Alt("Alchy Reed", "PRIEST", { mooncloth = NOW + HOUR }),
+				["Player-1-0000DDDD"] = Alt("Alchy Fern", "PRIEST", { mooncloth = NOW + HOUR }),
+			}),
+		})
+		world.cooldowns[AIR_TO_FIRE] = { start = world.clock.uptime, duration = 23 * HOUR }
+		world:Cast(AIR_TO_FIRE)
+		world:Advance(3)
+		expect(world.env.TimmyUIDB.craft.cooldowns["Player-1-0000AAAA"].name).toBe("Tester Ashvale")
+		Slash(world, "cd forget alchy stone")
+		Slash(world, "cd")
+		local said = Said(world)
+		expect(said[1]).toBe("Forgot alchy stone's cooldowns.")
+		local names = {}
+		for _, line in ipairs(said) do
+			names[#names + 1] = line:match("^    ([^:]+):")
+		end
+		expect(names).toEqual({ "Alchy Fern", "Alchy Reed", "Tester Ashvale" }, "the one named, only")
+		world.printed = {}
+		Slash(world, "cd forget alchy") -- a first name alone: everyone who has it
+		local cooldowns = world.env.TimmyUIDB.craft.cooldowns
+		expect(cooldowns["Player-1-0000CCCC"] == nil and cooldowns["Player-1-0000DDDD"] == nil).toBe(true)
+		expect(cooldowns["Player-1-0000AAAA"] ~= nil).toBe(true)
+	end)
+
 	it("/cf cd forget drops a character; with none saved the list says how to fill it", function()
 		local world = Harness.Boot({
 			saved = Saved({

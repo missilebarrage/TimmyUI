@@ -402,3 +402,21 @@ test("profiles page: the other characters, each with its profile; new characters
 	ok(not rows[1]:IsShown(), "forgotten")
 	eq(#w2.errors, 0)
 end)
+
+test("profiles: an alt's profession cooldowns saved with a first name take the full name the profiles know", function()
+	local alt = "Player-1-0000BBBB"
+	local _, ns = load({ surname = "Ashvale" }, {
+		characters = { [alt] = { name = "Ana Brindle", class = "PRIEST" } },
+		craft = {
+			schema = 2,
+			cooldowns = {
+				[alt] = { name = "Ana", realm = "Realm", class = "PRIEST", ready = { transmute = 1 }, told = {} },
+			},
+		},
+	})
+	local names = {}
+	for _, entry in ipairs(ns.Craft.Cooldowns.Characters()) do
+		names[#names + 1] = entry.name
+	end
+	same(names, { "Ana Brindle" })
+end)

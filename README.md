@@ -463,7 +463,10 @@ below is off until switched on there (or in the setup wizard).
   can be traded: each item Auctionator has a price for shows that price from its last scan and how
   old it is (grey once older than the stale days setting), items whose name starts with what you
   typed first. Click an item's star (or right-click it) to keep it among your **favorites**, which
-  the tab shows while the search is empty. Hover an item for its tooltip; Shift-click links it in
+  the tab shows while the search is empty. They are the auction house's own favorites (the star on
+  an item there), kept the same while the auction house is open: starring or unstarring in either
+  place does both (a star on the tab while it's closed reaches it the next time you open it), and
+  items starred there join the tab. One unstarred in the auction house keeps its price history. Hover an item for its tooltip; Shift-click links it in
   chat. Each favorite's price is kept for **30 days**: the price Auctionator saw, under the day
   it saw it (a day keeps its last price), for each auction house apart (your realm and faction).
   The item's tooltip on the tab then shows the last 30 days' lowest, average and highest price.
@@ -493,10 +496,12 @@ and Essence of Innovation (23 hours, any crafting profession at 300). The game o
 cooldowns of the character you're on, so each character's are saved whenever it is online: at
 login, after one of these crafts, and when a profession window opens (a character that has never
 made one shows up once it does, or once its profession window has been open). **Say when
-cooldowns are ready** (off): a chat line such as `Ready on Tim: Mooncloth.` once each time one is
+cooldowns are ready** (off): a chat line such as `Ready on Tim Ashvale: Mooncloth.` once each time one is
 ready, also for your other characters, and at login for those that came ready while you were
 away. `/cf cd` (or **Your characters' cooldowns > Show**) lists them all with the time left;
-`/cf cd forget <name>` drops a character you deleted. The **Cooldowns tab** (a pocket watch, under
+`/cf cd forget <name>` drops a character you deleted (its first name and surname; a first name
+alone drops everyone who has it). Characters are named with their surname on WoW Forever, where
+first names repeat. The **Cooldowns tab** (a pocket watch, under
 the Prices tab on the Professions window's right side) shows the same as a page: each character in
 their class colour, then each of their cooldowns with the time left and the day and time it's
 ready (24-hour when the game's clock is), or **Ready**, and at the top which one is next. It keeps

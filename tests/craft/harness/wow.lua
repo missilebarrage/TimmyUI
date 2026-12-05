@@ -449,7 +449,7 @@ function Wow.CreateEnvironment(world)
 	end
 	env.UnitName = function(unit)
 		if unit == "player" then
-			return world.player.name
+			return world.player.name, world.player.surname -- WoW Forever: the surname second
 		end
 		local data = world.units[unit]
 		return data and data.name
@@ -720,11 +720,105 @@ function Wow.CreateEnvironment(world)
 		end,
 	}
 
+	-- The game's Auction House favorites (its own, the star on an item there), shared with addons
+	-- only while it is open (world.auctionHouseOpen): world.ahFavorites[item ID] = true, at most
+	-- world.ahMax (100) of them; world.ahListed[item ID] = quantity on sale (its favorites search
+	-- lists only those); world.ahBrowse = item IDs another search finds. The server answers a
+	-- moment later (0.05 s), as the game does.
+	world.ahFavorites, world.ahListed, world.ahBrowse, world.ahResults = {}, {}, {}, {}
+	world.ahCalls = 0 -- SetFavoriteItem calls the game got
+	local function ItemKey(itemID)
+		return { itemID = itemID, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 }
+	end
+	local function Results(ids)
+		local results = {}
+		for _, id in ipairs(ids) do
+			results[#results + 1] = { itemKey = ItemKey(id), totalQuantity = world.ahListed[id] or 1, minPrice = 100 }
+		end
+		env.C_Timer.After(0.05, function()
+			world.ahResults = results
+			world:Fire("AUCTION_HOUSE_BROWSE_RESULTS_UPDATED")
+		end)
+	end
+	env.C_AuctionHouse = {
+		MakeItemKey = function(itemID)
+			assert(type(itemID) == "number", "an item ID")
+			return ItemKey(itemID)
+		end,
+		FavoritesAreAvailable = function()
+			return world.auctionHouseOpen == true
+		end,
+		HasFavorites = function()
+			return next(world.ahFavorites) ~= nil
+		end,
+		HasMaxFavorites = function()
+			local count = 0
+			for _ in pairs(world.ahFavorites) do
+				count = count + 1
+			end
+			return count >= (world.ahMax or 100)
+		end,
+		IsFavoriteItem = function(itemKey)
+			assert(type(itemKey) == "table" and type(itemKey.itemID) == "number", "an item key")
+			return world.ahFavorites[itemKey.itemID] == true
+		end,
+		SetFavoriteItem = function(itemKey, on)
+			assert(type(itemKey) == "table" and type(itemKey.itemID) == "number", "an item key")
+			assert(type(on) == "boolean", "true or false")
+			world.ahCalls = world.ahCalls + 1
+			if not world.auctionHouseOpen then
+				return -- nothing to talk to
+			end
+			world.ahFavorites[itemKey.itemID] = on or nil
+			env.C_Timer.After(0.05, function()
+				world:Fire("AUCTION_HOUSE_FAVORITES_UPDATED")
+			end)
+		end,
+		SearchForFavorites = function()
+			local ids = {}
+			for id in pairs(world.ahFavorites) do
+				if world.ahListed[id] then
+					ids[#ids + 1] = id
+				end
+			end
+			table.sort(ids)
+			Results(ids)
+		end,
+		SendBrowseQuery = function()
+			Results(world.ahBrowse)
+		end,
+		GetBrowseResults = function()
+			return world.ahResults
+		end,
+	}
+
 	world.baselineGlobals = {}
 	for key in pairs(env) do
 		world.baselineGlobals[key] = true
 	end
 	return env
+end
+
+--- The auction house opens: the game shares its favorites, and its window (with any starred)
+--- runs its favorites search as it shows.
+function World:OpenAuctionHouse()
+	self.auctionHouseOpen = true
+	self:Fire("AUCTION_HOUSE_SHOW")
+	if self.env.C_AuctionHouse.HasFavorites() then
+		self.env.C_AuctionHouse.SearchForFavorites({})
+	end
+	self:Advance(0.2)
+end
+
+function World:CloseAuctionHouse()
+	self.auctionHouseOpen = false
+	self:Fire("AUCTION_HOUSE_CLOSED")
+end
+
+--- You click item `itemID`'s star in the auction house (its window calls the game).
+function World:StarInAuctionHouse(itemID, on)
+	self.env.C_AuctionHouse.SetFavoriteItem(self.env.C_AuctionHouse.MakeItemKey(itemID), on)
+	self:Advance(0.2)
 end
 
 --- Remembers every global that exists before the addon loads (after all fakes are installed).

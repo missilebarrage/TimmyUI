@@ -18,6 +18,7 @@ ns.Compat = {}
 ns.Format = {}
 ns.Pricing = {}
 ns.PriceHistory = {}
+ns.AuctionFavorites = {}
 ns.Recipes = {}
 ns.Economics = {}
 ns.RecipeSet = {}

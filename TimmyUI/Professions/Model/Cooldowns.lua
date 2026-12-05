@@ -10,7 +10,9 @@ local ns = timmyUI.Craft
 --- the character carries the item; it then stays listed.
 ---
 --- Each character's entry: { name, realm, class, ready = { [key] = time() the cooldown is
---- ready (0: ready when first seen) }, told = { [key] = the ready time last said in chat } }.
+--- ready (0: ready when first seen) }, told = { [key] = the ready time last said in chat } }. The
+--- name has the surname where the game gives one (WoW Forever, where first names repeat): "Tim
+--- Ashvale". One saved before (a first name alone) takes the full name TimmyUI's profiles know.
 ---@class CraftCooldowns
 local Cooldowns = ns.Cooldowns
 local Events = ns.Events
@@ -81,6 +83,39 @@ local function Valid(entry)
 	return true
 end
 
+-- This character's name, with its surname where the game gives one: as TimmyUI's profiles name it,
+-- or (this part alone) from the game.
+local function PlayerName()
+	local Profiles = timmyUI.Profiles
+	if Profiles and Profiles.PlayerName then
+		local ok, name = pcall(Profiles.PlayerName)
+		if ok and ns.Str(name) and name ~= "" then
+			return name
+		end
+	end
+	local name, surname = UnitName("player")
+	name, surname = ns.Str(name), ns.Str(surname)
+	if name and surname and surname ~= "" then
+		return name .. " " .. surname
+	end
+	return name
+end
+
+-- The names TimmyUI's profiles know, by character GUID (with surnames).
+local function KnownNames()
+	local names = {}
+	local Profiles = timmyUI.Profiles
+	if Profiles and Profiles.Characters then
+		local ok, list = pcall(Profiles.Characters)
+		for _, info in ipairs(ok and type(list) == "table" and list or {}) do
+			if type(info) == "table" and type(info.guid) == "string" and ns.Str(info.name) and info.name ~= "" then
+				names[info.guid] = info.name
+			end
+		end
+	end
+	return names
+end
+
 -- The logged-in character's entry with its name, realm and class; nil until it has a cooldown
 -- (`create` makes it).
 local function Mine(create)
@@ -97,7 +132,7 @@ local function Mine(create)
 		entry = { ready = {}, told = {} }
 		characters[guid] = entry
 	end
-	entry.name = ns.Str(UnitName("player")) or entry.name
+	entry.name = PlayerName() or entry.name
 	entry.realm = ns.Str(GetRealmName and GetRealmName()) or entry.realm
 	local _, class = UnitClass("player")
 	entry.class = ns.Str(class) or entry.class
@@ -268,12 +303,15 @@ function Cooldowns.List(now)
 	return out
 end
 
---- The saved characters, by name (broken entries are dropped).
+--- The saved characters, by name (broken entries are dropped). A name the profiles know better (with
+--- its surname) replaces the saved one.
 function Cooldowns.Characters()
 	local list = {}
 	local saved = Saved()
+	local known = KnownNames()
 	for guid, entry in pairs(saved) do
 		if type(guid) == "string" and Valid(entry) and type(entry.name) == "string" then
+			entry.name = known[guid] or entry.name
 			list[#list + 1] = entry
 		else
 			saved[guid] = nil
@@ -288,14 +326,27 @@ function Cooldowns.Characters()
 	return list
 end
 
---- Forgets every character named `name` (any realm, any case). Returns how many.
+--- Forgets the character named `name` (any realm, any case): its first name and surname ("Tim
+--- Ashvale"), or a first name alone, which forgets everyone who has it. Returns how many.
 ---@param name string
 ---@return integer
 function Cooldowns.Forget(name)
 	local wanted, count = name:lower(), 0
 	local characters = Saved()
+	Cooldowns.Characters() -- names known better first
+	local function Named(entry, full)
+		local saved = type(entry) == "table" and type(entry.name) == "string" and entry.name:lower()
+		if not saved then
+			return false
+		end
+		return full and saved == wanted or (not full and saved:match("^%S+") == wanted)
+	end
+	local full = false
+	for _, entry in pairs(characters) do
+		full = full or Named(entry, true)
+	end
 	for guid, entry in pairs(characters) do
-		if type(entry) == "table" and type(entry.name) == "string" and entry.name:lower() == wanted then
+		if Named(entry, full) then
 			characters[guid] = nil
 			count = count + 1
 		end

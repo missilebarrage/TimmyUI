@@ -79,12 +79,14 @@ L.OPTION_IGNORE_STALE = "Ignore old auction prices"
 L.OPTION_IGNORE_STALE_TOOLTIP = "Treat auction prices older than that as unknown."
 L.OPTION_PRICES_TAB = "Prices tab"
 L.OPTION_PRICES_TAB_TOOLTIP =
-	"Adds a Prices tab under the tabs on the Professions window's right side. It searches any item that can be traded for the last price Auctionator's scans found, and how old it is. Click an item's star to keep it on the tab's first page."
+	"Adds a Prices tab under the tabs on the Professions window's right side. It searches any item that can be traded for the last price Auctionator's scans found, and how old it is. Click an item's star to keep it on the tab's first page. These favorites are the auction house's own (the star on an item there): starring or unstarring in either place does both, synced whenever the auction house is open."
 
 -- The Prices tab.
 L.TAB_PRICES = "Prices"
 L.PRICES_SEARCH = "Search items"
 L.PRICES_FAVORITES = "Favorites"
+L.PRICES_AH_FULL =
+	"The auction house's favorites are full: items you star on the Prices tab stay favorites on the tab only. Unstar some in the auction house to make room."
 L.PRICES_RESULTS = "%d items"
 L.PRICES_MORE = "%d of %d items: type more to narrow it down"
 L.PRICES_NO_FAVORITES = "Search for an item, then click its star to keep it here."
@@ -129,7 +131,7 @@ L.OPTION_COOLDOWNS_TAB_TOOLTIP =
 L.OPTION_COOLDOWN_LIST = "Your characters' cooldowns"
 L.BUTTON_COOLDOWN_LIST = "Show"
 L.OPTION_COOLDOWN_LIST_TOOLTIP =
-	"Lists every character's profession cooldowns in chat, with the time left (also /cf cd). /cf cd forget <name> drops a character you deleted."
+	"Lists every character's profession cooldowns in chat, with the time left (also /cf cd). /cf cd forget <name> drops a character you deleted (its first name and surname, or a first name for everyone who has it)."
 
 -- Cooldowns.
 L.CD_MOONCLOTH = "Mooncloth"

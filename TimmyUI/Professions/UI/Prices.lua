@@ -5,7 +5,8 @@ local ns = timmyUI.Craft
 --- overview's and the professions'). It opens a page over the window with a search box for any
 --- item that can be traded. Each match shows the last price Auctionator's scans found for it and
 --- how long ago (grey once older than the "stale" days setting), and a star that keeps it among
---- your favorites, which the page lists while the search is empty. Hover a row for the item's
+--- your favorites, which the page lists while the search is empty. They are the game's own
+--- Auction House favorites, kept the same (Model/AuctionFavorites.lua). Hover a row for the item's
 --- tooltip; click it for its page with its price history (PriceDetail.lua); Shift-click links it
 --- in chat; right-click to add or remove it as a favorite. Any of
 --- Blizzard's tabs goes back, as does opening a profession; the window opens on its own pages.
@@ -55,15 +56,18 @@ end
 
 --- Keeps item `itemID` among the favorites (or not), and shows it. A new favorite's price goes
 --- into its history at once (Model/PriceHistory.lua); one that stops being a favorite loses its
---- history. Clicks go through Prices.ToggleFavorite and Prices.Unfavorite, which ask first.
-function Prices.SetFavorite(itemID, on)
+--- history, unless `keepHistory` (unstarred in the auction house). Clicks go through
+--- Prices.ToggleFavorite and Prices.Unfavorite, which ask first. The auction house's favorites
+--- follow (Model/AuctionFavorites.lua).
+function Prices.SetFavorite(itemID, on, keepHistory)
 	Favorites()[itemID] = on and true or nil
 	if on then
 		ns.PriceHistory.Record()
-	else
+	elseif not keepHistory then
 		ns.PriceHistory.Forget(itemID)
 	end
 	Prices.Refresh(true)
+	ns.AuctionFavorites.Changed(itemID, on)
 end
 
 local function Index()
