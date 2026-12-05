@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.1.0] - unreleased
+## [0.1.0] - 2026-12-05
 
 First version of TimmyUI (it began as StatusText Forever). Licensed GPL-3.0.
 

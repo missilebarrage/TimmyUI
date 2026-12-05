@@ -7,6 +7,7 @@
 ## SavedVariables: TimmyUIDB
 ## OptionalDeps: EllesmereUI, EllesmereUIBlizzardSkin, SharedMedia, LibSharedMedia-3.0, Auctionator, ForeverDungeonJournal
 ## X-License: GPL-3.0
+## X-Curse-Project-ID: 1852802
 
 Core\Locale.lua
 Core\Core.lua
