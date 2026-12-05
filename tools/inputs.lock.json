@@ -1,0 +1,137 @@
+{
+  "github/att/LICENSE": {
+    "bytes": 1079,
+    "sha256": "955281b9174e0f66b08c8e83d31e0f38b2fcaa247ca3af92d1723d81a13cddfb",
+    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/75ce2eeee95a29c14b7a2538f8001d9e63d6850e/LICENSE"
+  },
+  "github/att/db/Camelot/Categories/Character.lua": {
+    "bytes": 16105,
+    "sha256": "99bc1e02586d64a09c11cb922e8e75110cc61e640fc4b120ce9a92c431a212e1",
+    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/75ce2eeee95a29c14b7a2538f8001d9e63d6850e/db/Camelot/Categories/Character.lua"
+  },
+  "github/att/db/Camelot/Categories/Craftables.lua": {
+    "bytes": 100787,
+    "sha256": "ebe5ecbaf1fc74bfd6ebd9cff667f1d61c45b3e2078bac6cfa228e5f045c6522",
+    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/75ce2eeee95a29c14b7a2538f8001d9e63d6850e/db/Camelot/Categories/Craftables.lua"
+  },
+  "github/att/db/Camelot/Categories/ExpansionFeatures.lua": {
+    "bytes": 2713,
+    "sha256": "8bfb3689f703593083a83141e83bcb72899426726ba0324cb387106673172058",
+    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/75ce2eeee95a29c14b7a2538f8001d9e63d6850e/db/Camelot/Categories/ExpansionFeatures.lua"
+  },
+  "github/att/db/Camelot/Categories/Holidays.lua": {
+    "bytes": 57753,
+    "sha256": "d2eb851ad93313d9c2882dd5e82e738db064c5c6be2938416913e95cdbf1924b",
+    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/75ce2eeee95a29c14b7a2538f8001d9e63d6850e/db/Camelot/Categories/Holidays.lua"
+  },
+  "github/att/db/Camelot/Categories/Instances.lua": {
+    "bytes": 217179,
+    "sha256": "589b9fd67ee0fdf77d6fd72ae9ecdd6c42d3a79f4adc0526b1dbc7749850fcb7",
+    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/75ce2eeee95a29c14b7a2538f8001d9e63d6850e/db/Camelot/Categories/Instances.lua"
+  },
+  "github/att/db/Camelot/Categories/PVP.lua": {
+    "bytes": 63842,
+    "sha256": "a3cf20ca7d34d72d1b83ca4adc8966a02e9964a12fece9883b0a92307aee5a26",
+    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/75ce2eeee95a29c14b7a2538f8001d9e63d6850e/db/Camelot/Categories/PVP.lua"
+  },
+  "github/att/db/Camelot/Categories/Professions.lua": {
+    "bytes": 4395,
+    "sha256": "bcbaacc88d911d314c2788df63b0129635404c77ac12ce3e93b3a89b27354bd9",
+    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/75ce2eeee95a29c14b7a2538f8001d9e63d6850e/db/Camelot/Categories/Professions.lua"
+  },
+  "github/att/db/Camelot/Categories/WorldDrops.lua": {
+    "bytes": 139479,
+    "sha256": "e9a4224a939be69fd06f9c6a73f4eff701c69e02ee122e59e951037fe447b209",
+    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/75ce2eeee95a29c14b7a2538f8001d9e63d6850e/db/Camelot/Categories/WorldDrops.lua"
+  },
+  "github/att/db/Camelot/Categories/Zones.lua": {
+    "bytes": 953173,
+    "sha256": "740068a531c5913c56e8df64f4fe6d54c2c77ed655757997a86a592df8bde153",
+    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/75ce2eeee95a29c14b7a2538f8001d9e63d6850e/db/Camelot/Categories/Zones.lua"
+  },
+  "github/att/db/Camelot/LocalizationDB.lua": {
+    "bytes": 951146,
+    "sha256": "4fa39c93370e21c3c29b14ade8b3affea5696203bbf135833940dd3603085f34",
+    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/75ce2eeee95a29c14b7a2538f8001d9e63d6850e/db/Camelot/LocalizationDB.lua"
+  },
+  "github/cmangos/Full_DB/ClassicDB_1_12_1_z2815.sql.gz": {
+    "bytes": 12959882,
+    "sha256": "4f92db520868ab4e566726f68b5b2e380ae781209beaf22237b4f7f04600d0c0",
+    "url": "https://raw.githubusercontent.com/cmangos/classic-db/ec4f596146be6467ea93c57397858e329e2db852/Full_DB/ClassicDB_1_12_1_z2815.sql.gz"
+  },
+  "github/questie/data/Forever/foreverItemDB.lua": {
+    "bytes": 2181706,
+    "sha256": "987d037b6df94d5b0b1dc326a1670581e3abb952736a4ae055fd9f161328b71c",
+    "url": "https://raw.githubusercontent.com/Questie/QuestieDB/9bc909a464ce0af80af83ce8a4f959b5f911fe88/data/Forever/foreverItemDB.lua"
+  },
+  "wago/buffs/Item.csv": {
+    "bytes": 1443825,
+    "sha256": "dd6a8dc667309e2c2e40283f3cf3cefc69d67d37a46b15a5326b8cbec29e2f02",
+    "url": "https://wago.tools/db2/Item/csv?build=1.60.1.71091"
+  },
+  "wago/buffs/ItemEffect.csv": {
+    "bytes": 412711,
+    "sha256": "747b12acb7c422445815b9395becbbe3ac2d7310c95017a10ef9d4a7cfe98ec8",
+    "url": "https://wago.tools/db2/ItemEffect/csv?build=1.60.1.71091"
+  },
+  "wago/buffs/ItemSparse.csv": {
+    "bytes": 5366990,
+    "sha256": "043099a6671c070242f141ffbbd2b8334bc4ff0bbff781ac495da496673adbfc",
+    "url": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71091"
+  },
+  "wago/buffs/ItemXItemEffect.csv": {
+    "bytes": 254349,
+    "sha256": "34545365043a710f0fc9a312fc547dec0162ac5b9ee97d5c58be1ff918bb7fd8",
+    "url": "https://wago.tools/db2/ItemXItemEffect/csv?build=1.60.1.71091"
+  },
+  "wago/buffs/SkillLineAbility.csv": {
+    "bytes": 407525,
+    "sha256": "6696abd03ef90ad250a12ac23778616c292c46f6a0082130fbe187c96ead0aa0",
+    "url": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.71091"
+  },
+  "wago/buffs/SpellEffect.csv": {
+    "bytes": 3928382,
+    "sha256": "7a612a50e224769604d0e57968fd51c70f287e2d20646e0e2e8bf2548b0ebfd9",
+    "url": "https://wago.tools/db2/SpellEffect/csv?build=1.60.1.71091"
+  },
+  "wago/buffs/SpellEquippedItems.csv": {
+    "bytes": 43384,
+    "sha256": "58ab02a681f54ca671c3c68868d9c91fa9e1c3818e4cb8f05736b1ad671a9077",
+    "url": "https://wago.tools/db2/SpellEquippedItems/csv?build=1.60.1.71091"
+  },
+  "wago/buffs/SpellName.csv": {
+    "bytes": 851602,
+    "sha256": "6137e524d12db9fabe790e72b3699f3bc7c9d4749bff2880f8db9af2071b56c4",
+    "url": "https://wago.tools/db2/SpellName/csv?build=1.60.1.71091"
+  },
+  "wago/forever/FactionTemplate.csv": {
+    "bytes": 23334,
+    "sha256": "665307a5ff3625380f37c9d42753002d630b414d142e8c61780ff7e8849a6d9a",
+    "url": "https://wago.tools/db2/FactionTemplate/csv?build=1.60.1.70374"
+  },
+  "wago/forever/ItemSparse.csv": {
+    "bytes": 5330692,
+    "sha256": "c4910b0ca68f886b3745be0a54cba4e1400240c618f99af05cd569a4da72c861",
+    "url": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.70374"
+  },
+  "wago/forever/SkillLine.csv": {
+    "bytes": 14259,
+    "sha256": "72715f0f750d222f5e907e84b91dd81f85999a2e901489946b8db1e4adfaaae7",
+    "url": "https://wago.tools/db2/SkillLine/csv?build=1.60.1.70374"
+  },
+  "wago/forever/SkillLineAbility.csv": {
+    "bytes": 406461,
+    "sha256": "05c88213477aae7b8e3fed9c710d61ead0b6a6011e76499f576acdb2b398fe9b",
+    "url": "https://wago.tools/db2/SkillLineAbility/csv?build=1.60.1.70374"
+  },
+  "wago/forever/SpellReagents.csv": {
+    "bytes": 289845,
+    "sha256": "39701c21d42d7b2c7a9be6d94deef98d859a8e30c7bc8fd6b06b7aa660b84378",
+    "url": "https://wago.tools/db2/SpellReagents/csv?build=1.60.1.70374"
+  },
+  "wago/forever/TradeSkillCategory.csv": {
+    "bytes": 7960,
+    "sha256": "96d291070c6e099a16e5251fcf511cdfe0fef700a7dc1d691d8839c8633699c8",
+    "url": "https://wago.tools/db2/TradeSkillCategory/csv?build=1.60.1.70374"
+  }
+}

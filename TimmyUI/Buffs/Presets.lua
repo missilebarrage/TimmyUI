@@ -1,0 +1,592 @@
+-- Buff presets: named lists of what you want on you for a kind of run ("Arcane Dungeon",
+-- "Arcane Fire Raid"), shared by every character on the account. A preset holds:
+--   party      the class buffs it expects or not, only where that differs from the class
+--              defaults (Data.lua): the same preset suits whoever uses it
+--   blessings  the paladin blessings it wants, the most wanted first (nil: the defaults)
+--   entries    items (elixirs, flasks, food: their buff counts), weapon enhancements (oils,
+--              stones: a temporary enchant on that weapon counts) and other buffs (by spell)
+-- Each character picks one for dungeons and one for raids (TimmyUIDB.buffPresetFor[GUID]).
+-- A preset travels as an export string: "!TUIB1!" and the game's own encoding (CBOR,
+-- compressed, base64), read back through the same checks as saved data.
+local _, ns = ...
+local L = ns.L
+local Data = ns.BuffData
+
+local Presets = {}
+ns.BuffPresets = Presets
+
+local MAX_PRESETS = 50
+local MAX_ENTRIES = 40
+local MAX_NAME_LETTERS = 32
+local MAX_BLESSINGS = 3
+local MAX_STRING = 20000 -- letters in a pasted export string
+local MAX_DATA = 65536 -- bytes it may unpack to
+local MAX_ID = 2 ^ 31 - 1
+local PREFIX = "!TUIB1!"
+local VERSION = 1
+
+local KINDS = { item = true, weapon = true, spell = true }
+local SLOTS = { main = true, off = true }
+local CONTEXTS = { dungeon = true, raid = true }
+
+local function Changed()
+	ns.Fire("BUFF_PRESETS_CHANGED")
+end
+
+local function Plain(value, kind)
+	if issecretvalue and issecretvalue(value) or type(value) ~= kind then
+		return nil
+	end
+	return value
+end
+
+local function ValidID(id)
+	return type(id) == "number" and id >= 1 and id <= MAX_ID and id == math.floor(id)
+end
+
+------------------------------------------------------------------------------
+-- Cleaning (saved data and imports alike)
+
+-- `text` cut to at most `max` letters (UTF-8), without trailing spaces.
+local function Letters(text, max)
+	local letters = {}
+	for char in text:gmatch("[%z\1-\127\194-\244][\128-\191]*") do
+		if #letters == max then
+			break
+		end
+		letters[#letters + 1] = char
+	end
+	return (table.concat(letters):gsub("%s+$", ""))
+end
+
+-- A name as typed: no escape sequences or control characters, trimmed, at most
+-- MAX_NAME_LETTERS letters; nil when nothing is left.
+local function CleanName(text)
+	if type(text) ~= "string" then
+		return nil
+	end
+	text = Letters(text:gsub("[|%c]", ""):gsub("^%s+", ""), MAX_NAME_LETTERS)
+	return text ~= "" and text or nil
+end
+Presets.CleanName = CleanName
+
+-- A clean entry, or nil.
+local function SanitizeEntry(raw)
+	if type(raw) ~= "table" or not KINDS[raw.kind] then
+		return nil
+	end
+	local entry = { kind = raw.kind, ids = ns.ParseSpellIDs(type(raw.ids) == "table" and raw.ids or {}) }
+	if raw.kind == "weapon" then
+		entry.slot = SLOTS[raw.slot] and raw.slot or "main"
+	end
+	return entry
+end
+
+--- A clean copy of a preset (without its ID), or nil when it can't be used.
+function Presets.Sanitize(raw)
+	if type(raw) ~= "table" then
+		return nil
+	end
+	local clean = { name = CleanName(raw.name) or L.BUFFS_PRESET_NAME, party = {}, entries = {} }
+	if type(raw.party) == "table" then
+		for key, on in pairs(raw.party) do
+			if Data.BY_KEY[key] and type(on) == "boolean" then
+				clean.party[key] = on
+			end
+		end
+	end
+	if type(raw.blessings) == "table" then
+		local list, seen = {}, {}
+		for _, kind in ipairs(raw.blessings) do
+			if Data.BLESSINGS[kind] and not seen[kind] and #list < MAX_BLESSINGS then
+				seen[kind] = true
+				list[#list + 1] = kind
+			end
+		end
+		clean.blessings = list
+	end
+	if type(raw.entries) == "table" then
+		for _, rawEntry in ipairs(raw.entries) do
+			if #clean.entries == MAX_ENTRIES then
+				break
+			end
+			clean.entries[#clean.entries + 1] = SanitizeEntry(rawEntry)
+		end
+	end
+	return clean
+end
+
+-- `name`, or "name (2)", "name (3)"... whichever no other preset has (case aside).
+local function UniqueName(list, name, except)
+	local taken = {}
+	for _, preset in ipairs(list) do
+		if preset ~= except then
+			taken[preset.name:lower()] = true
+		end
+	end
+	if not taken[name:lower()] then
+		return name
+	end
+	for n = 2, MAX_PRESETS + 1 do
+		local suffix = " (" .. n .. ")"
+		local candidate = Letters(name, MAX_NAME_LETTERS - #suffix) .. suffix
+		if not taken[candidate:lower()] then
+			return candidate
+		end
+	end
+	return name
+end
+
+--- Cleans the saved presets and picks (at ADDON_LOADED): broken entries go, IDs are made
+--- unique, names too, and picks of presets that are gone are dropped.
+function Presets.Load(db)
+	local list, used, highest = {}, {}, 0
+	local saved = type(db.buffPresets) == "table" and db.buffPresets or {}
+	for _, raw in ipairs(saved) do
+		if #list == MAX_PRESETS then
+			break
+		end
+		local clean = Presets.Sanitize(raw)
+		if clean then
+			local id = type(raw) == "table" and raw.id
+			if ValidID(id) and not used[id] then
+				used[id] = true
+				highest = math.max(highest, id)
+				clean.id = id
+			end
+			list[#list + 1] = clean
+		end
+	end
+	local nextID = ValidID(db.buffPresetNext) and db.buffPresetNext or 1
+	nextID = math.max(nextID, highest + 1)
+	for _, preset in ipairs(list) do
+		if not preset.id then
+			preset.id = nextID
+			nextID = nextID + 1
+		end
+	end
+	local named = {}
+	for _, preset in ipairs(list) do
+		preset.name = UniqueName(named, preset.name)
+		named[#named + 1] = preset
+	end
+	db.buffPresets = list
+	db.buffPresetNext = nextID
+
+	local picks = {}
+	if type(db.buffPresetFor) == "table" then
+		for guid, pick in pairs(db.buffPresetFor) do
+			if type(guid) == "string" and guid ~= "" and type(pick) == "table" then
+				local kept = {}
+				for context in pairs(CONTEXTS) do
+					if used[pick[context]] then
+						kept[context] = pick[context]
+					end
+				end
+				if next(kept) then
+					picks[guid] = kept
+				end
+			end
+		end
+	end
+	db.buffPresetFor = picks
+end
+
+------------------------------------------------------------------------------
+-- Presets
+
+--- Every preset, in the order they were made.
+function Presets.All()
+	return ns.db.buffPresets
+end
+
+local function Find(id)
+	for index, preset in ipairs(ns.db.buffPresets) do
+		if preset.id == id then
+			return preset, index
+		end
+	end
+	return nil
+end
+
+--- The preset with ID `id`, or nil.
+function Presets.Get(id)
+	return (Find(id))
+end
+
+--- Adds a preset (cleaned first; its name made unique). Returns its ID, or nil and why not
+--- ("FULL": 50 presets already).
+function Presets.Add(raw)
+	local list = ns.db.buffPresets
+	if #list >= MAX_PRESETS then
+		return nil, "FULL"
+	end
+	local clean = Presets.Sanitize(raw)
+	if not clean then
+		return nil, "BROKEN"
+	end
+	clean.name = UniqueName(list, clean.name)
+	clean.id = ns.db.buffPresetNext
+	ns.db.buffPresetNext = clean.id + 1
+	list[#list + 1] = clean
+	Changed()
+	return clean.id
+end
+
+--- A copy of preset `id` under a free name. Returns the copy's ID.
+function Presets.Copy(id)
+	local preset = Find(id)
+	if not preset then
+		return nil
+	end
+	return Presets.Add(preset)
+end
+
+--- Renames preset `id` (cleaned, made unique). Returns whether it took a name.
+function Presets.Rename(id, text)
+	local preset = Find(id)
+	local name = CleanName(text)
+	if not (preset and name) then
+		return false
+	end
+	name = UniqueName(ns.db.buffPresets, name, preset)
+	if preset.name ~= name then
+		preset.name = name
+		Changed()
+	end
+	return true
+end
+
+--- Removes preset `id`; every character's pick of it goes too.
+function Presets.Remove(id)
+	local preset, index = Find(id)
+	if not preset then
+		return false
+	end
+	table.remove(ns.db.buffPresets, index)
+	for guid, pick in pairs(ns.db.buffPresetFor) do
+		for context in pairs(CONTEXTS) do
+			if pick[context] == id then
+				pick[context] = nil
+			end
+		end
+		if not next(pick) then
+			ns.db.buffPresetFor[guid] = nil
+		end
+	end
+	Changed()
+	return true
+end
+
+------------------------------------------------------------------------------
+-- Class buffs and blessings in a preset
+
+--- Whether `preset` (nil: none) expects class buff `key` of a player of class `class`.
+function Presets.Party(preset, key, class)
+	local on = preset and preset.party[key]
+	if on ~= nil then
+		return on
+	end
+	return Data.Default(key, class)
+end
+
+--- Makes preset `id` expect class buff `key` or not; kept only when it differs from what
+--- class `class` expects by default.
+function Presets.SetParty(id, key, on, class)
+	local preset = Find(id)
+	if not (preset and Data.BY_KEY[key]) then
+		return false
+	end
+	local value = on and true or false
+	if value == Data.Default(key, class) then
+		value = nil
+	end
+	if preset.party[key] ~= value then
+		preset.party[key] = value
+		Changed()
+	end
+	return true
+end
+
+local function SameList(a, b)
+	if #a ~= #b then
+		return false
+	end
+	for i = 1, #a do
+		if a[i] ~= b[i] then
+			return false
+		end
+	end
+	return true
+end
+
+--- The blessings `preset` (nil: none) wants for class `class`, the most wanted first.
+function Presets.WantedBlessings(preset, class)
+	return preset and preset.blessings or Data.DefaultBlessings(class)
+end
+
+--- Makes preset `id` want blessing `kind` or not (in Data.BLESSING_ORDER).
+function Presets.SetBlessing(id, kind, on, class)
+	local preset = Find(id)
+	if not (preset and Data.BLESSINGS[kind]) then
+		return false
+	end
+	local wanted = {}
+	for _, each in ipairs(Presets.WantedBlessings(preset, class)) do
+		wanted[each] = true
+	end
+	wanted[kind] = on and true or nil
+	local list = {}
+	for _, each in ipairs(Data.BLESSING_ORDER) do
+		if wanted[each] then
+			list[#list + 1] = each
+		end
+	end
+	if SameList(list, Data.DefaultBlessings(class)) then
+		list = nil
+	end
+	local before = preset.blessings
+	if not (before == nil and list == nil) and not (before and list and SameList(before, list)) then
+		preset.blessings = list
+		Changed()
+	end
+	return true
+end
+
+--- Back to the class defaults for class buffs and blessings.
+function Presets.ResetParty(id)
+	local preset = Find(id)
+	if not preset then
+		return false
+	end
+	if next(preset.party) or preset.blessings then
+		preset.party, preset.blessings = {}, nil
+		Changed()
+	end
+	return true
+end
+
+------------------------------------------------------------------------------
+-- Entries
+
+--- Adds an entry to preset `id`. Returns its index, or nil.
+function Presets.AddEntry(id, raw)
+	local preset = Find(id)
+	local entry = SanitizeEntry(raw)
+	if not (preset and entry) or #preset.entries >= MAX_ENTRIES then
+		return nil
+	end
+	preset.entries[#preset.entries + 1] = entry
+	Changed()
+	return #preset.entries
+end
+
+--- Changes some fields of entry `index` of preset `id` (kind, ids, slot).
+function Presets.UpdateEntry(id, index, fields)
+	local preset = Find(id)
+	local entry = preset and preset.entries[index]
+	if not entry then
+		return false
+	end
+	local merged = { kind = entry.kind, ids = entry.ids, slot = entry.slot }
+	for key, value in pairs(fields) do
+		merged[key] = value
+	end
+	local clean = SanitizeEntry(merged)
+	if not clean then
+		return false
+	end
+	-- The same table: the page's rows may still hold it.
+	entry.kind, entry.ids, entry.slot = clean.kind, clean.ids, clean.slot
+	Changed()
+	return true
+end
+
+--- Moves entry `index` one place up (-1) or down (+1).
+function Presets.MoveEntry(id, index, offset)
+	local preset = Find(id)
+	local entries = preset and preset.entries
+	local target = index + offset
+	if not (entries and entries[index] and entries[target]) then
+		return false
+	end
+	entries[index], entries[target] = entries[target], entries[index]
+	Changed()
+	return true
+end
+
+function Presets.RemoveEntry(id, index)
+	local preset = Find(id)
+	if not (preset and preset.entries[index]) then
+		return false
+	end
+	table.remove(preset.entries, index)
+	Changed()
+	return true
+end
+
+--- Whether item `itemID` is in any preset (its data arriving matters then).
+function Presets.HasItem(itemID)
+	for _, preset in ipairs(ns.db.buffPresets) do
+		for _, entry in ipairs(preset.entries) do
+			if entry.kind ~= "spell" then
+				for _, id in ipairs(entry.ids) do
+					if id == itemID then
+						return true
+					end
+				end
+			end
+		end
+	end
+	return false
+end
+
+------------------------------------------------------------------------------
+-- Each character's picks
+
+local function Guid()
+	return Plain(UnitGUID("player"), "string")
+end
+
+--- Which pick applies now: "raid" in a raid instance, "dungeon" in a dungeon; elsewhere by
+--- the group ("raid" in a raid group, else "dungeon").
+function Presets.Context()
+	local kind = ns.GroupInstance()
+	if kind == "raid" then
+		return "raid"
+	elseif kind == "party" then
+		return "dungeon"
+	end
+	return IsInRaid and IsInRaid() and "raid" or "dungeon"
+end
+
+--- This character's preset ID for `context` ("dungeon" or "raid"), or nil.
+function Presets.Assigned(context)
+	local guid = Guid()
+	local pick = guid and ns.db.buffPresetFor[guid]
+	local id = pick and pick[context]
+	return id and Find(id) and id or nil
+end
+
+--- Makes preset `id` (nil: none) this character's pick for `context`.
+function Presets.Assign(context, id)
+	local guid = Guid()
+	if not (guid and CONTEXTS[context]) or (id ~= nil and not Find(id)) then
+		return false
+	end
+	local picks = ns.db.buffPresetFor
+	local pick = picks[guid] or {}
+	if pick[context] ~= id then
+		pick[context] = id
+		picks[guid] = next(pick) and pick or nil
+		Changed()
+	end
+	return true
+end
+
+--- The preset that applies now (nil: none picked) and the context it is for.
+function Presets.Active()
+	local context = Presets.Context()
+	local id = Presets.Assigned(context)
+	return id and Find(id) or nil, context
+end
+
+------------------------------------------------------------------------------
+-- Export strings
+
+local function Encoding()
+	local E = C_EncodingUtil
+	if
+		type(E) == "table"
+		and E.SerializeCBOR
+		and E.DeserializeCBOR
+		and E.CompressString
+		and E.DecompressString
+		and E.EncodeBase64
+		and E.DecodeBase64
+	then
+		return E
+	end
+	return nil
+end
+
+local function Deflate()
+	return Enum and Enum.CompressionMethod and Enum.CompressionMethod.Deflate or 0
+end
+
+--- Whether this client can make and read export strings.
+function Presets.CanShare()
+	return Encoding() ~= nil
+end
+
+--- Preset `id` as an export string, or nil.
+function Presets.Export(id)
+	local preset, E = Find(id), Encoding()
+	if not (preset and E) then
+		return nil
+	end
+	local data = { v = VERSION, name = preset.name, party = preset.party, entries = preset.entries }
+	data.blessings = preset.blessings
+	local ok, text = pcall(function()
+		return PREFIX .. E.EncodeBase64(E.CompressString(E.SerializeCBOR(data), Deflate()))
+	end)
+	return ok and type(text) == "string" and text or nil
+end
+
+--- Reads an export string: a clean preset, or nil and why not ("EMPTY", "TOO_LONG",
+--- "NOT_OURS", "BROKEN", "NEWER", "UNSUPPORTED").
+function Presets.Decode(text)
+	local E = Encoding()
+	if not E then
+		return nil, "UNSUPPORTED"
+	end
+	if type(text) ~= "string" then
+		return nil, "EMPTY"
+	end
+	text = text:gsub("%s+", "")
+	if text == "" then
+		return nil, "EMPTY"
+	elseif #text > MAX_STRING then
+		return nil, "TOO_LONG"
+	elseif text:sub(1, #PREFIX) ~= PREFIX then
+		return nil, "NOT_OURS"
+	end
+	local ok, packed = pcall(E.DecodeBase64, text:sub(#PREFIX + 1))
+	if not ok or type(packed) ~= "string" or packed == "" then
+		return nil, "BROKEN"
+	end
+	local data
+	ok, data = pcall(E.DecompressString, packed, Deflate())
+	if not ok or type(data) ~= "string" or data == "" or #data > MAX_DATA then
+		return nil, "BROKEN"
+	end
+	local value
+	ok, value = pcall(E.DeserializeCBOR, data)
+	if not ok or type(value) ~= "table" or type(value.v) ~= "number" then
+		return nil, "BROKEN"
+	end
+	if value.v > VERSION then
+		return nil, "NEWER"
+	elseif value.v ~= VERSION then
+		return nil, "BROKEN"
+	end
+	local clean = Presets.Sanitize(value)
+	if not clean then
+		return nil, "BROKEN"
+	end
+	return clean
+end
+
+--- The name a preset would get if added now.
+function Presets.FreeName(name)
+	return UniqueName(ns.db.buffPresets, name)
+end
+
+--- Adds the preset in export string `text`. Returns its ID, or nil and why not.
+function Presets.Import(text)
+	local clean, reason = Presets.Decode(text)
+	if not clean then
+		return nil, reason
+	end
+	return Presets.Add(clean)
+end

@@ -1,0 +1,17 @@
+# Local toolchain, privacy denylist and machine-specific paths
+.tools/
+
+# Data tool inputs (downloaded by tools/fetch.py) and Python caches
+.cache/
+__pycache__/
+
+# Build output
+*.zip
+.release/
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

@@ -1,0 +1,128 @@
+# Changelog
+
+## [0.1.0] - unreleased
+
+First version of TimmyUI (it began as StatusText Forever). Licensed GPL-3.0.
+
+- Settings: a window of its own (`/timmy`) in EllesmereUI's options look (its Clean style, its
+  accent and Expressway font while EllesmereUI is loaded): the pages by group in a sidebar, two
+  settings to a row with help on each, tabs for the Messages, Labels and Lists editors, Reload UI
+  and Close. It won't open in combat and closes when a fight starts. Esc > Options > AddOns >
+  TimmyUI has a button that opens it; `/tui` and `/cf` open it too.
+- Profiles: the settings, frame positions, alert messages and Professions settings saved by name,
+  one per character (several can share one), switched at once from the settings window or with
+  `/tui profile <name>`. New profile (a copy of the one in use), Copy from, Reset, Delete, the
+  profile for new characters, and every known character's profile in one list. Settings from
+  before are the Default profile.
+- Every feature starts off on a new install, and a setup wizard (after the first loading screen,
+  out of combat) lists them on cards to pick from; Finish switches the picked ones on at once.
+  `/timmy setup` brings it back. Installs from before keep their settings.
+- General: one font (the game's, SharedMedia or EllesmereUI) for all of TimmyUI's text.
+- Alerts: a movable feed of alerts: +Combat/-Combat, and your own messages when chosen
+  buffs are gained (works in combat) or expire (a buff that expires during combat is
+  announced when combat ends), and when a spell or item (potion, trinket) comes off cooldown
+  (works in combat). A sound per message (EllesmereUI's or SharedMedia's), in combat too: buff
+  messages' sounds are played by the game itself when the buff lands or leaves. Range
+  messages: when a spell fails out of range, one line with the spell's icon and how far too
+  far you are ("3 yd"), kept up to date as you move until the spell reaches, when it goes: worked out from the game's range checks and
+  your movement (about half a yard off in the open world; 5-yard steps in dungeons and raids,
+  where the game hides your position). Timing, size, outline,
+  icons and layout settings.
+- PvP: kill feed in its own movable frame.
+- Flight Path: labels on the flight master's map: what players call each flight point
+  (WPL, EPL, STV, SW...), the one you are at in green, kept apart in crowded spots; size
+  setting; your own label for any flight point (Flight Path's Labels tab). Flight departures
+  announced in party chat with the flight time and arrival.
+- Waypoints: /way (TomTom's syntax and more) or Shift+click on the world map (an icon or a spot)
+  puts a marker on the world map and an arrow on the screen that leads you there with the
+  distance; it follows the game's own map pin and answers TomTom's waypoint call for Questie and
+  TimmyTools while TomTom isn't loaded. As a ghost it leads you to your corpse, and goes once you
+  are alive again.
+- Misc: mute Lua errors, warnings and "AddOn blocked" messages. A Sit button
+  (the same as /sit) while you have the Campfire Nearby buff and stand still, out of combat: it counts down the
+  minute of sitting, and lists the campfire's buffs once you have sat there. A daily reset
+  countdown in chat: an hour before the reset, then 30, 10, 5 and 1 minute before, and when it
+  happens.
+- Tooltips: the game's ID on tooltips (items, spells and buffs, NPCs, quests, currencies,
+  achievements, mounts, objects and the rest), each kind with its own switch.
+- Quests (Shift while talking to an NPC to do it yourself): auto accept
+  quests from NPCs and party members, auto complete finished quests (reward choices and quests
+  that cost money are left to you), auto share each quest you accept with your party, one at a
+  time.
+- XP Bar: below the level cap, a bar of your XP with the done quests' XP (orange) and rested
+  XP (blue) after it; your level, XP, what the level still needs and how far you are (and
+  where handing in the done quests would take you) on it; the time at this level and this
+  session above it; when you'll level at this session's XP per hour, and the done quests' and
+  rested XP as shares of the level, below it. Pointing at the orange part lists the done quests
+  with their XP and the total. Movable, with a width setting (the texts keep to its corners). While it's on, the game's own XP bar
+  is out of sight (the reputation bar isn't touched), and back when it's off.
+- Dungeons: announce your instance resets in party (or raid) chat. DungeonJournal's Dungeon
+  Tracker in a modern, EllesmereUI-style look: see-through (background opacity setting), TimmyUI's
+  font, accent-colored title, plain close and reset buttons, a green tick on killed bosses.
+- Buffs: a counter of the buffs on you out of those you could have (such as 6/8) in dungeons and
+  raids: class buffs someone in the group can give you (by class, level, party), one blessing
+  per paladin, and your list's items, weapon oils and buffs. Click it for what's missing and who
+  gives it; click a row to use the item, oil the weapon or cast your own buff. Lists (one for
+  dungeons, one for raids, per character) with their own party buff choices; export and import
+  as text; built-in Dungeon and Raid presets for every class and spec from Wowhead's Forever
+  consumable guides, checked against Method's and Warcraft Tavern's (a mage's with the mage
+  scrolls). Oils and stones are told apart from Forever's imbues (poisons, Spellstones, a
+  shaman's Windfury Weapon) on the same hand, and an entry counts only what fits the weapon in
+  hand (a staff's imbue scroll, a weightstone on a blunt weapon). Scrolls of Intellect, Spirit
+  and Stamina are left out while the stronger class buff of their stat is on you or someone in
+  the group can give it (a Scroll of Spirit with a priest's Divine Spirit). Hidden in combat and
+  boss encounters.
+- Loot: a compact see-through loot roll panel, a row per item with its choice counts (1x Need, 3x
+  Greed, 1x Pass), and its winner beside them once the roll is over; click a row for who rolled
+  what, or switch on Show all rolls. Grows down or up; text size and width settings. Rows leave a
+  set time after their roll ends (20 s by default); Shift + drag moves the panel. A dice button
+  sits above the rows, with or without rolls: click it for this instance's loot in a popover in
+  EllesmereUI's look, the gold each player earned from what they won (most first, with a reset
+  button), then every roll; it opens towards the side of the screen with room. Right-click the
+  dice to hide it until the next dungeon or raid. Remember bind
+  confirmations: an item you confirmed once ("Looting this item will bind it to you", looting or
+  rolling Need/Greed in a group) is looted or rolled on without asking after that. The game's loot
+  roll popup shows what the item is worth under its name: its Auctionator price, or a vendor's
+  (marked) when that is more, for bind-on-pickup items, or without an auction price.
+- Loot filter: items on your list stay behind when you loot everything at once (Shift +
+  right-click, or Auto Loot), and their group rolls are passed for you. The list (Loot > Excluded
+  Items, for all your characters) takes single items (dragged in, Shift-clicked or typed as an ID)
+  and words that cover every item whose name has them, such as Waylaid Crate. TimmyUI does that
+  looting itself while the filter is on, the game's own auto loot off for the session; your saved
+  game settings stay as they are. `/tui loot add|remove`.
+- Move the feeds in Blizzard's Edit Mode or with /tui move; arrow keys nudge. A line down the
+  middle of the screen shows meanwhile, and a frame dropped near it snaps onto it, centred.
+- Mail: the inbox's Open All takes only mail the game sent (auction house, NPCs); mail from
+  players stays for you to open. Auction sales on the minimap: an Auction House icon while your
+  auctions have sold since your last mailbox visit, listing the week's sales with their prices
+  (exact once the sale's mail arrives) and their total; in EllesmereUI's row of minimap icons
+  after the calendar, or before the game's mail icon.
+- Guild: Invite to Guild in the menu of a player's name in chat (greyed out when your rank can't
+  invite).
+- Trinkets: the core of Forever Trinket Menu in TimmyUI's look (off while that addon is enabled).
+  A bar with your two trinkets: click or a key (Key Bindings > TimmyUI) to use one, cooldowns,
+  keys, ready flash; layout, size, opacity in and out of combat, always or only in or out of
+  combat, Shift+drag. A list of your trinkets on hover (or with Shift, or on right-click): click
+  to put one on, classic clicks, Alt+click for the rotation, Shift+click to link or hide, keep
+  places; item tooltips off unless picked (they covered the list). Swaps wait for the end of a fight, a cast or death (shown on the slot; right-click
+  cancels), refused ones are retried, bind-on-equip ones go through the game's question. A
+  rotation per slot and character (Priority, Keep until used, its own delay, waiting for the
+  effect, the other slot, pause and resume, Alt+right-click) with saved queues shared by all
+  characters. Ready alerts: an icon in the middle, a sound, a flash, a chat line, a "soon"
+  warning.
+- Settings window: the sidebar's list scrolls once it is longer than the window, and the page
+  opened shows its row; the setup wizard's Social card moved to its second page.
+- Professions (formerly the Craft Forever addon): a compact recipe list with every craft's profit,
+  clickable reagents and a reagent cost panel with Auctionator search, for every profession.
+  A Prices tab at the bottom of the window's right-side tabs: search any tradeable item for
+  Auctionator's last price and its age, and star favorites to see them without searching; each
+  favorite's price is kept for 30 days (for each auction house), its lowest, average and
+  highest shown in its tooltip; click an item for its page with a line graph of those days,
+  their lowest, average and highest, and the list of days (kept per auction house: on WoW Forever
+  the ruleset and faction, as the realm name the game gives there changes or is empty). Unstarring an item asks first when
+  it has a price history, which goes with it. Craft Forever's settings are copied over once. All your characters' cooldowns (Mooncloth,
+  transmutes, the Salt Shaker, Essence of Innovation): a chat line when one is ready, `/cf cd`
+  for the list, and a Cooldowns tab under the Prices tab that lists them with the time left and
+  when each is ready.
+- Performance: every installed addon's memory, highest first, with the total; counted while
+  the page is open (every 15 s) or on Refresh.

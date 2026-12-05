@@ -1,0 +1,71 @@
+{
+  "comment": "Pinned inputs of the data pipeline. Change a build or commit here, then run fetch.py --refresh to re-pin the hashes in inputs.lock.json.",
+  "wago": {
+    "url": "https://wago.tools/db2/{table}/csv?build={build}",
+    "builds": {
+      "forever": {
+        "build": "1.60.1.70374",
+        "tables": [
+          "FactionTemplate",
+          "ItemSparse",
+          "SkillLine",
+          "SkillLineAbility",
+          "SpellReagents",
+          "TradeSkillCategory"
+        ]
+      },
+      "buffs": {
+        "build": "1.60.1.71091",
+        "tables": [
+          "Item",
+          "ItemSparse",
+          "ItemXItemEffect",
+          "ItemEffect",
+          "SpellName",
+          "SpellEffect",
+          "SkillLineAbility",
+          "SpellEquippedItems"
+        ]
+      }
+    }
+  },
+  "github": {
+    "att": {
+      "repo": "ATTWoWAddon/AllTheThings",
+      "commit": "75ce2eeee95a29c14b7a2538f8001d9e63d6850e",
+      "license": "MIT",
+      "shipped": true,
+      "files": [
+        "LICENSE",
+        "db/Camelot/LocalizationDB.lua",
+        "db/Camelot/Categories/Character.lua",
+        "db/Camelot/Categories/Craftables.lua",
+        "db/Camelot/Categories/ExpansionFeatures.lua",
+        "db/Camelot/Categories/Holidays.lua",
+        "db/Camelot/Categories/Instances.lua",
+        "db/Camelot/Categories/Professions.lua",
+        "db/Camelot/Categories/PVP.lua",
+        "db/Camelot/Categories/WorldDrops.lua",
+        "db/Camelot/Categories/Zones.lua"
+      ]
+    },
+    "cmangos": {
+      "repo": "cmangos/classic-db",
+      "commit": "ec4f596146be6467ea93c57397858e329e2db852",
+      "license": "GPL-3.0",
+      "shipped": true,
+      "files": [
+        "Full_DB/ClassicDB_1_12_1_z2815.sql.gz"
+      ]
+    },
+    "questie": {
+      "repo": "Questie/QuestieDB",
+      "commit": "9bc909a464ce0af80af83ce8a4f959b5f911fe88",
+      "license": "none (cross-check only, never shipped)",
+      "shipped": false,
+      "files": [
+        "data/Forever/foreverItemDB.lua"
+      ]
+    }
+  }
+}

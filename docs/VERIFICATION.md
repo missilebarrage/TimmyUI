@@ -1,0 +1,700 @@
+# In-game checks
+
+The offline tests model the game's rules; these confirm them in the real client.
+Install with `./scripts/install.sh`, then restart the game (a new addon folder isn't picked
+up by `/reload`).
+
+## 1. Loads cleanly
+
+- [ ] The AddOns list shows TimmyUI 0.1.0-dev; no Lua error (BugSack) at login.
+- [ ] `/timmy` opens TimmyUI's settings window (section 27); `/tui` does too.
+
+## 2. Combat state
+
+- [ ] Pull a mob: `+Combat` appears under the middle of the screen, holds about 3 s, fades.
+- [ ] Combat ends: `-Combat` appears.
+
+## 3. Moving
+
+- [ ] Esc > Edit Mode shows the blue TimmyUI frame; drag it, close Edit Mode, and
+      the feed stays where you left it (also after `/reload`).
+- [ ] `/tui move`, arrow keys while pointing at the frame, right-click to lock.
+- [ ] `/tui move` (and Edit Mode): a thin blue line down the middle of the screen. Drag a frame
+      until its centre is near the line: the line turns white; drop it: it snaps onto the line
+      (its box says 0 as the first number). Dropped farther away it stays where you let go.
+      Locking hides the line.
+- [ ] The feed never blocks clicks while locked.
+
+## 4. Buff gained (the important one)
+
+Add on the Messages page: Buff gained, spell ID `10060`, message `PI'd!`.
+
+- [ ] Out of combat, get Power Infusion: `PI'd!` shows below the center line and fades.
+- [ ] In combat, get Power Infusion: same. **This is the check that matters**: it proves the
+      game's aura container shows addon text in combat.
+- [ ] The text fades after the Show for time while PI is still up (the game fades it by the
+      buff's age). `/tui status` says "fade by buff age (alpha)" (or vertex/text/secret: where
+      the start-up probe found the game puts the fade). "fade animation (none)" means the game
+      ignored the curve's alpha and the addon fell back to an arrival animation, which the
+      game's rebuilds replay: report it.
+- [ ] With PI still up, leave combat or get stunned: the message must NOT come back.
+- [ ] With a long buff up (Might of Stormwind) and its buff-gained message on, enter combat
+      and get a Revelation proc: `+Revelation` sits right under `+Combat`, no empty line.
+- [ ] The icon in front of the text fades with it.
+- [ ] Revelation: find its buff ID with `/tui buffs` (or TooltipID) when it procs out of
+      combat (likely `1248808`), add it, and watch it proc in combat.
+- [ ] No BugSack errors after a fight with these messages on.
+- [ ] Sound: on the PI'd! row, click the speaker and pick a sound (it plays at once; the speaker
+      is no longer struck through). In combat, get Power Infusion: the sound plays the moment it
+      lands, with the message. Same for Innervate. Pick a sound for +Combat: heard as a fight
+      starts. Change a sound during a fight: the new one works after the fight.
+
+## 5. Buff expired
+
+Add: Buff expired, spell IDs `1459, 1460, 1461, 10156, 10157, 23028`, empty message.
+
+- [ ] Right-click Arcane Intellect off out of combat: `-Arcane Intellect` shows.
+- [ ] Cast it, pull a mob, right-click it off during the fight (if the game allows), and
+      check the message shows when combat ends.
+
+## 6. Settings
+
+- [ ] General > Font: the list shows "EllesmereUI font (Expressway)" and EllesmereUI's fonts;
+      picking one previews it at once (feed, kill feed if on, loot roll panel). Change
+      EllesmereUI's font: the next message uses the new one.
+- [ ] The chosen font is also on: flight path labels, the price on a loot roll popup, the
+      Professions recipe list and reagent costs, and the boxes of /tui move. Each keeps its
+      size; the settings window keeps EllesmereUI's Expressway.
+- [ ] Show for / Fade out / Text size / Outline / Icons / Layout change the feed (`/tui test`).
+- [ ] Changing a buff-gained message during combat applies when combat ends.
+
+## 7. Kill feed
+
+- [ ] /timmy > PvP: switch on Show kill feed, press Test: two sample
+      kills in their own frame above the middle; Move shows both feeds' frames.
+- [ ] Kill another player (battleground, world PvP): `[mage icon] Tim ⚔ Name` with the victim's
+      class color; a second kill goes right below the first.
+- [ ] Mob kills don't show.
+
+## 8. TimmyUI sections
+
+- [ ] /timmy lists Alerts (with a Messages tab), PvP, Flight Path (Labels tab), Waypoints, Quests,
+      XP Bar, Dungeons, Buffs (Lists tab), Loot, Professions, Mail, General, Tooltips, Misc,
+      Performance; your messages, font and positions are as they were.
+- [ ] Flight Path: at a flight master, every flight point has a label: SW, IF, WF (Sentinel Hill), RR,
+      DW, LM, WPL, EPL, SG, BS, BL, BB...; the one you stand at is green. Unticking "Show flight
+      path labels" removes them; "Flight label size" makes them bigger or smaller at once.
+- [ ] Flight map near Eastern Plaguelands (or anywhere nodes sit close): no label covers
+      another label or a flight point icon.
+- [ ] Flight Path > Customize (or the Labels tab): your faction's flight points by
+      continent and zone, defaults in gray. Type MH for Menethil Harbor with a flight map open:
+      the map shows MH at once; clear the box: WL again. Reset all labels clears them all.
+- [ ] Misc: with "Mute Lua errors" on (it is, migrated from Mute Errors), no error pop-ups.
+- [ ] Quests: tick Auto share; in a party, accept a quest: a moment later it is shared.
+- [ ] Quests: tick Auto accept: talking to a quest giver takes the quest (from a gossip list
+      too); holding Shift, nothing is taken. A quest a party member shares is accepted.
+- [ ] Quests: tick Auto complete: a finished quest is handed in; one with a reward choice waits
+      for you; one that costs money waits for you. With EllesmereUI's own quest automation on
+      too, each quest is taken or handed in once (no errors, no second click).
+
+## 9. Dungeons
+
+- [ ] In a party, outside the dungeon, as leader: right-click your portrait > Reset all
+      instances > Yes. Party chat shows the game's line ("The Deadmines has been reset.").
+- [ ] With someone still inside: party chat shows "The Deadmines has been reset. Anyone still
+      inside has to leave and come back in." (not the game's "Cannot reset" line). They leave and
+      come back in: the dungeon is fresh.
+- [ ] Alone: nothing is posted. Unticking Dungeons > Announce instance resets: nothing is posted.
+
+## 10. Loot rolls
+
+- [ ] Loot > Test: two sample rows, each with its winner left of its counts: Cruel Barb with a
+      green check and your name in your class color, then `1x [Need] 1x [Greed] 1x [Pass]`; and
+      Cape of the Brotherhood with a check and Grakkar (warrior brown), then
+      `2x [Greed] 1x [Pass]`, opened with three players (Grakkar's Greed 72 ticked). Both fade
+      out after 20 seconds. Long item names end in "..." rather than widening the panel.
+- [ ] Click Cruel Barb: it opens (your Need 87 ticked); click again: it closes. Hover a row:
+      the item's tooltip, on the side towards the middle of the screen.
+- [ ] Shift-drag the panel: it moves, stays there after /reload, and the row you dragged
+      doesn't open. Outside the rows, clicks go through the panel.
+- [ ] Grow direction > Grows up, Test again: Cruel Barb at the bottom, the Cape above it; the
+      panel rises from where it was. Grows down: Cruel Barb on top.
+- [ ] Loot > Width (340 px): drag it with the Test rows showing: they widen or narrow at once,
+      staying centred where the panel is; Text size changes the text but not the width.
+- [ ] In a group, a real roll: the row shows when the roll starts ("..." until someone chooses),
+      then the counts; once the roll is over, a green check and the winner's name (in their class
+      color) next to them. Opened, it lists everyone and "Waiting: ..." while players choose, then
+      the rolls and the winner's tick. It leaves 20 seconds after the roll ends (Hide after
+      changes that). Show all rolls opens every new row.
+- [ ] The Need dice sits in the middle of the panel's top edge (its bottom edge when it grows up),
+      with no box behind it, half see-through; under the mouse it is solid, with no tooltip. It
+      stays while rolls show: growing down, the rows start just under it; growing up, it sits on
+      top of the newest row. Loot > History button off: the rows start at the top edge again.
+- [ ] Click it after some rolls in a dungeon: a popover like Sesh's windows (warm dark panel,
+      darker header with "Loot rolls" in EllesmereUI's accent, the dungeon's name and the item
+      count, EllesmereUI's thin X). GOLD EARNED: everyone who rolled, the most first, with their
+      items' worth (a bind-on-pickup item at its vendor price); point at a name for each item.
+      The circling arrow right of GOLD EARNED (dim, bright under the mouse, with what it does):
+      click it: "Nothing rolled since the reset.", the LOOT list unchanged; the next roll counts
+      again. /reload: still reset.
+      LOOT: the last boss or pack first under its name, each item with its winner and counts;
+      click one for who rolled what. With the panel on the right of the screen it opens to the
+      left; near the top it opens downwards. Many items: the mouse wheel scrolls it and a thin
+      bar shows where you are. Escape, its X or the button closes it.
+- [ ] Right-click the dice: a menu with "Hide until the next dungeon or raid"; pick it: the dice
+      goes, and stays gone through loading screens in the world. Enter a dungeon: it is back.
+      Hide it inside a dungeon, die, run back in: still hidden; /reload: still hidden; another
+      dungeon: back.
+- [ ] Loot > History button off: the dice button is gone.
+
+## 11. Flight departures
+
+- [ ] In a party, take a flight: once you are in the air, party chat shows "Flying to <place>
+      (~m:ss, ETA hh:mm)." Note the ETA, and check your landing time against it.
+- [ ] Alone, or with "Announce flight departures" unticked: nothing is said. Clicking a flight
+      you can't afford: nothing is said.
+
+## 12. Bind on pickup
+
+- [ ] Loot a bind-on-pickup item: the game asks as usual; click Okay. Chat says "<item> won't
+      ask again before binding to you". Loot the same item again (another drop of it): no
+      prompt, it goes straight to your bags. If it still asks, `/tui status` shows why on its
+      "bind confirmations" line.
+- [ ] In a group: roll Need or Greed on a bind-on-pickup item, click Okay on "Looting ... will
+      bind it to you" (chat confirms it's remembered); the next roll on the same item doesn't ask.
+      A Disenchant roll always asks.
+- [ ] Click Cancel on another item's prompt: it keeps asking. Loot > Forget all: the first item
+      asks again.
+
+## 13. Professions (formerly Craft Forever)
+
+- [ ] Moving over: with Craft Forever still installed, `/reload`: chat says Craft Forever is now
+      part of TimmyUI and your settings were copied over; only one recipe list shows (Craft
+      Forever's). Remove Craft Forever, `/reload`: TimmyUI's list shows, same settings.
+- [ ] /timmy > Professions has the recipe list, recipe panel and price
+      settings; `/cf` opens it.
+- [ ] The full checklist of the list, reagent clicks and the cost panel is in
+      [professions/VERIFICATION.md](professions/VERIFICATION.md).
+- [ ] Prices tab: the lowest of the tabs on the Professions window's right side, right under
+      your last profession's, in the same look (a pile of gold coins; the tooltip says Prices),
+      not checked. Click it: it's the only checked tab, and the Prices page fills the window
+      under its title. Nothing of the recipes shows through, not even the skill bar, and the
+      same from the overview (its skill bars and cards). Type "linen": Linen Cloth, then Bolt
+      of Linen Cloth and other linen items Auctionator has prices for, each with its price and
+      "today" / "3 days ago" (grey when older than the stale days setting).
+- [ ] Click a star: it fills; clear the search: the starred items show under Favorites. Right-
+      click a row: Add to favorites / Remove from favorites. `/reload`: the favorites stay.
+- [ ] Hover a row: the item's tooltip (with Auctionator's lines). Shift-click with chat open:
+      the item's link goes into chat.
+- [ ] Click your profession's tab: back to its recipes, that tab checked. From the overview (the
+      top tab) click Prices, then the overview's tab: back to the overview. Click another
+      profession's tab while on Prices: its recipes open. Open a profession from the spellbook
+      or a keybind while on Prices: its recipes show.
+- [ ] Close and reopen the window on Prices: it opens on the recipes (or the overview). Learn or
+      drop a profession: the tab moves to stay right under the last one.
+      Professions > Prices > "Prices tab" off: the tab goes (and its page with it).
+- [ ] After an Auctionator scan at the auction house, the tab shows the new prices.
+- [ ] Star an item with a price: hovering it on the Prices tab shows "Last 30 days" with its
+      Lowest, Average and Highest (all today's price) and "A price on 1 day". Scan again on
+      another day: "A price on 2 days", and the three follow. On a character of the other faction
+      the history starts empty (each auction house keeps its own).
+- [ ] `/reload`, and a day later: the history is still there.
+- [ ] Click a starred item on the Prices tab: its page over the list: icon, name (quality colour),
+      "price · today", the star filled; "Last 30 days" as a line graph: a gold point on each day
+      it had a price and a line joining them, today at the right, its highest and lowest marked on
+      the left; "Lowest ... Average ... Highest ... A price on N days"; the days below, newest
+      first. Point at a day: a thin guide down through it, its point larger, and the date, how
+      long ago, the price; at an empty day: "No price". Point at the icon: the item's tooltip;
+      Shift-click it with chat open: its link.
+- [ ] Back: the list as it was (the search and where it was scrolled). Leave the tab or close the
+      window on an item's page: it opens on the list next time.
+- [ ] Click an item you haven't starred: "Star it to keep its price for the next 30 days." and
+      an empty chart; click its star: a point on the day Auctionator saw it (a line once it has two).
+- [ ] Shift-click a row: links it (no page); right-click: its menu (no page).
+- [ ] Click the star of a starred item with a price history (from its row, its right-click menu
+      "Remove from favorites", or its page): "Remove from favorites?" over the tab, saying its
+      price history saved on this computer goes too. Cancel, or a click beside the box: still
+      starred, its history still in its tooltip. Again, Remove: unstarred, and its tooltip and
+      page show no history. Starred on your other faction too? That history goes as well.
+- [ ] Star an item Auctionator has no price for, then unstar it: no question.
+
+## 14. Mail
+
+- [ ] With auction house mail and mail from a player (or an alt) in the inbox, click Open All:
+      the auction house's gold and items are taken, the player's mail stays unopened, and chat
+      says "Open All left 1 mail from players unopened". Pointing at Open All shows the hint.
+- [ ] Untick Mail > "Open All skips mail from players": Open All takes the player's mail too.
+
+## 15. Spell ready and Item ready
+
+- [ ] Alerts > Messages: add a row, When = Spell ready, spell ID of a spell with a
+      cooldown (Evocation 12051, Blink 1953), message empty. Cast it: when it comes off cooldown
+      the feed shows "Evocation ready" (or your text). In combat too.
+- [ ] Casting other spells (just the global cooldown) never shows it.
+- [ ] Add a row, When = Item ready, the item ID of a potion you carry (Major Healing Potion
+      13446, Major Mana Potion 13444): the row shows the potion's icon, pointing at the ID box
+      shows its name. Drink one (in combat too): when you can drink again, the feed shows
+      "Major Healing Potion ready" (or your text), with its icon.
+- [ ] A different potion that shares the cooldown counts too: drink it, the row's message
+      shows once when the cooldown ends.
+- [ ] An item ID that doesn't exist (99999) shows in red; the tooltip says "Unknown item ID".
+- [ ] Range: add a row, When = Range (no IDs; default text "Out of range"). In the open world,
+      target a mob about 40 yards away, walk a few steps toward it and back, then cast
+      Frostbolt (30 yd) from about 33 yards: Frostbolt's icon and "3 yd", in the message's colour
+      (give or take a yard; never a "~"). Walk in: the number counts down; when Frostbolt
+      reaches, the line goes at once (no "In range" message, no fade). With Show icons off, the
+      line reads "Out of range: 3 yd". Casting again while it shows keeps one line; its
+      sound plays once. In combat too.
+- [ ] In a dungeon (your position is hidden): the line shows steps such as "under 5 yd",
+      "5-10 yd".
+- [ ] The same from an action button, from a /cast macro and by keybind. If the line shows
+      just "Out of range" with no icon, the game didn't say which spell failed: note how it
+      was cast.
+- [ ] A heal on a party member out of range in the open world shows exact yards ("5 yd").
+- [ ] Change target, or wait 10 seconds without casting: the line fades.
+- [ ] Healing a friend outside your group in combat never shows "Interface action failed" or
+      an ADDON_ACTION_BLOCKED (item and follow checks on friends are skipped in combat).
+
+## 16. Performance
+
+- [ ] /timmy > Performance lists every installed addon: loaded ones by memory,
+      highest first (compare with the memory Blizzard's AddOn List shows when pointing at an
+      addon), then those that aren't loaded, grayed, with the reason (Disabled, Out of date).
+- [ ] The total under the help text adds up the loaded addons. Colored addon titles show as
+      plain text; pointing at a row shows the addon's folder and notes.
+- [ ] Opening the page, the game may pause for a moment while it counts (and again every 15
+      seconds while the page stays open); Refresh counts at once. With the page closed there
+      are no pauses.
+
+## 17. Price on roll popups
+
+- [ ] With Auctionator (and a scan done), roll on a bind-on-equip item in a group: the game's
+      roll popup shows just the price under the item's name, above the timer bar, without
+      covering the Need/Greed/Pass buttons. With EllesmereUI's skin on, the text is still
+      readable.
+- [ ] A random-suffix green ("... of the Monkey") shows that suffix's price, as Auctionator's
+      tooltip does for the same item.
+- [ ] A bind-on-pickup boss drop (vendors buy it) shows what a vendor pays, then a gray
+      "(vendor)"; so does a bind-on-equip item Auctionator never saw, or one a vendor pays more
+      for than the auction house. An item vendors don't buy and Auctionator never saw: no line.
+- [ ] Untick Loot > Show price: the line goes away (also on an open popup).
+- [ ] No "Interface action failed" or blocked-action messages around the popups.
+
+## 18. Tooltip IDs
+
+- [ ] With the TooltipID addon still enabled: chat says TimmyUI leaves tooltip IDs to it, and
+      tooltips show only TooltipID's lines (no doubles).
+- [ ] With TooltipID disabled: an item in your bags shows "Item ID: ..." at the bottom; a
+      spell in the spellbook and a buff on you show "Spell ID: ..."; an NPC in the open world
+      shows "NPC ID: ..." (in a dungeon: no NPC ID, no error); a quest in the quest log shows
+      "Quest ID: ...".
+- [ ] Untick Tooltips > NPCs: NPC tooltips lose the line at once (no reload); untick Show IDs on
+      tooltips: all lines go.
+- [ ] In combat (a dungeon pull), pointing at buffs and items gives no Lua errors.
+
+## 19. Sit button at campfires
+
+- [ ] Walk up to a campfire until you get the Campfire Nearby buff: no button while you walk;
+      stop, and a Sit button shows under the middle of the screen. Walk, strafe or jump forward:
+      it hides until you stop again (turning on the spot doesn't hide it). Click it: you sit
+      down, as with /sit (no "Interface action failed").
+- [ ] Sitting: the button greys out and counts down from 1:00; at 0:00 Camp Benefits arrives and
+      the button says Sit again. Stand up early: Sit again at once.
+- [ ] Pointing at the button before sitting: just "Sit". After the minute: "Sit" and the camp's
+      buffs with their icons (Boosted Intellect...). At another campfire: just "Sit" again.
+- [ ] Walk away (the buff goes): the button goes. Pull a mob next to a campfire: the button hides
+      for the fight and comes back after it (if the buff is still on).
+- [ ] /tui move shows a "Sit button" box to drag (campfire or not); Misc > Reset puts it back.
+- [ ] Untick Misc > Sit button at campfires: no button by campfires.
+
+## 20. Dungeon Journal tracker
+
+Needs the DungeonJournal addon (ForeverDungeonJournal). `/dj tracker` shows its Dungeon Tracker
+for the last run, in or out of a dungeon.
+
+- [ ] The tracker has no gold frame and no dark box: a thin accent line along its top, the book
+      icon with a black edge, the dungeon's name in EllesmereUI's accent color, the columns (names
+      in gray, values in white) over a faint line, and the boss portraits, all in TimmyUI's font
+      with a shadow. It sits like EllesmereUI's quest tracker.
+- [ ] The X top right is EllesmereUI's thin white X, brighter under the mouse; it still closes
+      the tracker. While a run is going, the reset arrows after the name are white and dim,
+      brighter under the mouse, and still reset the tracker (with DungeonJournal's question).
+- [ ] A killed boss's portrait: gray, with a small green tick in its bottom right corner (no red
+      X). Right-click a boss: its loot row opens under it, flat and dark with a faint edge. A
+      group's + opens its bosses' row, styled the same.
+- [ ] Right-click the top part: DungeonJournal's Options menu, dark and flat.
+- [ ] Dungeons > Tracker background at 60%: a dark background behind it all; back to 0%:
+      see-through again. Drag the size grip (bottom right): the lines stay one pixel thin.
+- [ ] Untick Dungeons > Modern Dungeon Tracker: DungeonJournal's own look is back at once (gold
+      frame, red X, gold title). Tick it again: the modern look at once, no /reload.
+- [ ] Change General > Font: the tracker's texts follow. Change EllesmereUI's accent color: the
+      name, Rares and the top line follow.
+- [ ] In a fight: nothing breaks; clicking a boss's portrait still targets it.
+
+## 21. Waypoints (/way)
+
+TomTom isn't installed any more, so /way is TimmyUI's.
+
+- [ ] `/way 50 50 Test` in a zone: chat says "Waypoint: Test (<zone> 50.0, 50.0), N yd away.", a
+      placing sound plays, and an arrow shows low under the middle of the screen (where TomTom's
+      arrow was), with "Test" and the distance under it.
+- [ ] Turn around: the arrow turns with you, green when you face the spot, red behind you. Walk
+      there: the distance counts down; within 10 yards it says "Arrived: Test." with a ping and
+      the arrow goes.
+- [ ] Open the world map: a gold map-pin marker on the spot, on the zone's map and on the
+      continent's, the same size when zooming. The mouse goes through it: clicking the map under it
+      works, an icon under it (Questie, Leatrix) keeps its tooltip, the cursor coordinates stay.
+- [ ] `/way Elwynn Forest 42.5 61.3`, `/way #1429 42.5 61.3 Hogger`, `/way stormwind 50 50`,
+      `/way sw 50 50` (Stormwind) and `/way 42,5 61,3` all work; `/way Nowhere 1 1` says no such
+      zone; `/way plaguelands 1 1` lists what it could be.
+- [ ] Left-click the arrow: the world map opens on the waypoint's zone. Right-click it: "Waypoint
+      removed.". `/way reset all` removes it too. `/way` alone: "You are at: /way #<map> x y"
+      (paste it to a friend), and the usage lines have "TimmyUI:" once.
+- [ ] Shift+click a spot on the world map: "Waypoint: <zone> x, y" and the arrow leads there. On a
+      zoomed or maximized map too. Shift+drag a zoomed map: it pans, no waypoint.
+- [ ] Shift+click a Leatrix dungeon entrance or flight point: the waypoint sits on the icon, named
+      after it (The Deadmines); Leatrix's dungeon icon also opens its dungeon map, and Shift+clicks
+      on that dungeon map set nothing. A Blizzard flight point or a TimmyTools cave: on the icon,
+      named. An EllesmereUI travel pin: on the pin, unnamed (and EllesmereUI's own link line).
+- [ ] Shift+click a zone on the continent's map: the waypoint is on that zone's map (and the map
+      opens it). With chat open for typing, Shift+click links as usual and sets nothing.
+      Ctrl+Shift+click: nothing of TimmyUI's. Shift+click the game's own map pin: it shares as
+      usual, and the arrow keeps following it.
+- [ ] Near a DungeonJournal route line, Shift+click: the waypoint has no name like "Right click to
+      remove route".
+- [ ] Shift+click a Questie quest giver (!): the waypoint is set and named after the giver, chat says
+      once that Questie also asks to hide the quest (answer No); Ctrl+click it instead: the
+      waypoint, no question. A Questie flight master or innkeeper icon: no such note.
+- [ ] Shift+click a TimmyTools cave entrance: one sound, one chat line, named "<cave> entrance".
+- [ ] Waypoints > Shift+click on the world map unticked: Shift+click sets nothing.
+- [ ] With a /way set, die and release: "Waypoint: Your corpse (...)" and the arrow leads back to the
+      corpse (also from a graveyard in the next zone); the map shows only the game's corpse icon.
+      Walking onto the corpse keeps it; accept the resurrection: the arrow goes back to the /way
+      waypoint. Die again and take the spirit healer: the same. /reload as a ghost: still led to it.
+- [ ] Untick Waypoints > Lead to your corpse: dying leaves the waypoint as it was.
+- [ ] Ctrl+click on the world map (the game's map pin): the arrow leads there too, and the map shows
+      only the game's pin there (its tooltip offers sharing). /reload: still led there.
+- [ ] Ctrl+click a pin, then `/way 40 60 Other`, then /reload and take a loading screen (hearth or a
+      portal): the arrow still leads to "Other", not to the pin.
+- [ ] Questie: Ctrl+click a quest giver on the map (or the tracker's Set TomTom Target): the arrow
+      leads there. TimmyTools: click a cave entrance marker on the map: the arrow leads there.
+- [ ] /reload with a waypoint: it is still there. Log another character: its own (none at
+      first); back on the first one, its waypoint is still there.
+- [ ] Waypoint on another continent: no arrow, "In <zone>" under the name. In a dungeon: the same.
+- [ ] /tui move: a "Waypoint arrow" box to drag; Waypoints > Reset puts it back.
+- [ ] Untick Waypoints > Waypoints (/way): arrow and marker go; /way says they are off; clicking a
+      TimmyTools cave entrance prints its coordinates (as without TomTom). Tick it: back.
+- [ ] Set a waypoint in a fight (or arrive in one): the chat line comes after the fight.
+
+## 22. Daily reset countdown
+
+- [ ] Misc > Daily Reset > Next reset > Show: chat says when the next reset is, such as "Next
+      daily reset in 3 h 12 min, at 10:00 AM." (10 AM Eastern Standard Time on US realms).
+- [ ] Logged in before the reset: "Daily reset in 1 hour." at 9:00, then 30 minutes at 9:30, 10 at
+      9:50, 5 at 9:55, 1 at 9:59, and "Daily reset now." at 10:00, each once.
+- [ ] In a fight when a line is due: it comes when the fight ends, with the time left then.
+- [ ] Untick Daily reset countdown: no lines; tick it again: lines from the next mark on.
+
+## 23. Profession cooldowns
+
+- [ ] On a tailor who has made Mooncloth before, log in: `/cf cd` lists "Mooncloth" with the time
+      left (or "ready"). The same on an alchemist (one "Transmute" line), a leatherworker with a
+      Salt Shaker in the bags, and a character with Essence of Innovation.
+- [ ] A character that never made one: open its profession window once; `/cf cd` lists it.
+- [ ] Make Mooncloth: a few seconds later `/cf cd` shows about 95 h for it.
+- [ ] On another character, wait for (or log in after) a cooldown's end: "Ready on <name>:
+      Mooncloth." once; logging in again doesn't repeat it.
+- [ ] A line due during a fight comes when the fight ends.
+- [ ] Professions > Say when cooldowns are ready off: no lines; the list still works.
+- [ ] `/cf cd forget <name>` drops that character from the list.
+
+## 24. Buffs
+
+Needs a full game restart (new files). First check what the game gives: `/dump
+C_Item.GetWeaponEnchantInfo(0)` with an oil on your weapon should list one entry with
+enchantType 2 and timeLeft in milliseconds.
+
+- [ ] Zone into a dungeon with a priest and a druid in the group: the counter (left of the
+      middle) shows 0/4 or so; it isn't there outside instances (unless Show it everywhere is on).
+- [ ] Click it: a checklist with Arcane Intellect ("You"), Fortitude and Divine Spirit (the
+      priest's name in white), Mark of the Wild (the druid's name in orange), boxes empty and
+      names dimmed light grey (someone here can give them). An item with none in your bags has a
+      red name; with some in your bags it is light grey. As each buff lands, its row gets a green
+      tick and its time left where it is, its name turns white, and the count goes up.
+- [ ] With two paladins: two blessings expected (Kings and Wisdom on a mage); one paladin: one.
+- [ ] Buffs > Lists: New > Empty list, name it, tick Dungeons. Add an Item row with an elixir's ID, a Weapon
+      row with Brilliant Wizard Oil (20749), a food (Nightfin Soup 13931) and a Buff row with Mage
+      Armor's spell ID. The counter counts them; the list shows "N in bags" or "None in bags".
+- [ ] Click the elixir's row in the list: you drink it. Click the oil's row: the oil goes on your
+      main hand (the game asks first if another enchant is on it). Click the food: you sit and eat;
+      Well Fed counts it. Click Arcane Intellect (when missing): cast on you.
+- [ ] A buff in its last five minutes shows its time in amber, and clicking it renews it.
+- [ ] Pull a mob with the list open: it closes, no error and no "Interface action failed"; it
+      doesn't come back on its own after the fight. The counter hides in combat and comes back
+      a moment after.
+- [ ] At a boss with a roleplay intro (an encounter before combat), the counter hides.
+- [ ] Right-click the counter: "List in dungeons" with your lists; picking one switches the
+      count. In a raid instance it says "List in raids".
+- [ ] Export a list; on another character Import the text: a preview, then the list (named
+      "X (2)" if the name is taken). Pasting garbage says why it can't be read.
+- [ ] The export window sits above the options window; Escape (box focused) closes only it.
+- [ ] Move mode shows a "Buffs" box over the counter; dragging moves it; Reset puts it back.
+- [ ] In a raid: a warrior's Battle Shout ticked in a list counts only with the warrior in your
+      group; Trueshot Aura and Moonkin Aura likewise.
+- [ ] Buffs > Lists > New: "Mage presets" first (Arcane, Fire, Frost, each Dungeon and Raid), the
+      other classes' presets under Other classes. Make "Arcane Mage: Raid": 13 entries; its
+      Scroll of Spirit IV row reads "Scroll of Spirit IV (only without Divine Spirit)".
+- [ ] A warlock with a Wizard Oil and a Spellstone on the main hand: both entries count; a rogue's
+      poison and sharpening stone on one hand likewise. `/dump C_Item.GetWeaponEnchantInfo(0)`
+      should list two enchants then (types 2 and 3) with the enchant IDs in Buffs/WeaponItems.lua.
+- [ ] A mage list made from "Arcane Mage: Dungeon": with a staff in hand the Scroll of Imbue
+      Precision row counts and a click imbues the staff; with a sword (Sageblade) it isn't
+      listed. Scroll of Cat Familiar counts once the cat is out (+12 Intellect).
+- [ ] Same list, no priest in the group: Scroll of Spirit IV counts (light grey with some in your
+      bags). A priest of level 30 or more joins: its row goes and the count drops by one; it
+      stays gone while Divine Spirit is on you. (Confirmed in game 2026-11-29: Forever won't
+      apply a Scroll of Spirit IV while Divine Spirit is on you; a weaker buff of a stat can't
+      replace a stronger one.)
+- [ ] A shaman's list made from "Enhancement Shaman: Dungeon": Windfury Weapon counts once it is
+      on the weapon (beside the Shadow Oil, which counts on its own row); a click casts it. If
+      `/dump C_Item.GetWeaponEnchantInfo(0)` shows its enchant ID (283, 284, 525 or 1669 by rank),
+      Buffs/WeaponItems.lua is right; if the oil and Windfury replace each other, they aren't
+      imbues side by side after all.
+- [ ] A paladin's preset: the aura row ticks with Devotion, Retribution, Concentration or a
+      resistance aura on; a click casts Retribution Aura (Protection, Retribution) or Devotion
+      Aura (Holy).
+
+## 25. XP bar
+
+- [ ] Log in on a character below 60: low under the middle of the screen, a bar with "Level N",
+      "XP / level's XP (what it still needs)" and the percent on it; "This level: --" for a moment,
+      then the time at this level (compare `/played`'s "Time played this level"); "Session: 0m".
+      No "Total time played" lines in the chat at login.
+- [ ] Type `/played`: the chat prints it as ever.
+- [ ] Kill a few mobs over a couple of minutes: "Level-up in" and "(N XP/h)" appear and make sense
+      for this session; the session counts up by the minute.
+- [ ] With a quest done (objectives complete) in the log: an orange stretch after the purple, the
+      percent reads "78.1% (90.4%)" style, and "Quests done" shows its share. Hand it in: the
+      purple grows by its XP and the orange goes.
+- [ ] Rested (log out in an inn a while): a blue stretch after the orange, "Rested: N%" in blue.
+- [ ] `/reload`: the session and the time at this level carry on (no `/played` lines either).
+      Log out and back in: the session starts again at 0m.
+- [ ] Level up: "This level: 0m", the new level's numbers, and the XP/h keeps counting the XP of
+      both levels.
+- [ ] At 60: no bar (and no /played asked). /timmy > XP Bar > Show the XP bar off:
+      gone; on: back.
+- [ ] /tui move shows an "XP bar" box to drag; XP Bar > Reset puts it back. Clicks go through
+      the bar to the world.
+- [ ] XP Bar > Width: drag it to 800, then 300. The bar widens and narrows around its middle; the
+      texts above and below stay at its corners, "Level N" at its left end, the percent at its
+      right end, the XP numbers in its middle; the fills keep their shares; the move box follows.
+- [ ] With RestedXP's leveling tracker on (it asks /played after each quest), no /played lines
+      show in the chat, and "This level" stays right.
+- [ ] With the game's own XP bar showing (EllesmereUI's XP Bar style "Blizz Default", as in the
+      Early Game Mage and Hunter profiles): it's gone while TimmyUI's XP bar is on, and pointing
+      at where it was shows no XP text and no rested tooltip. Nothing around it moves.
+- [ ] Quit the game fully, start it again and log in on such a character: the game's XP bar
+      doesn't show over TimmyUI's (at most for a second after the loading screen). (It used to
+      stay until Show the XP bar was switched off and on.)
+- [ ] Watch a faction: its reputation bar shows as ever, with its frame (stop watching: it goes).
+- [ ] /timmy > XP Bar > Show the XP bar off: the game's XP bar is back at once; on:
+      gone again. Edit Mode shows the game's XP bar to place; leaving Edit Mode hides it again.
+- [ ] Gain XP and level up with the game's bar out of sight, then watch a faction: the reputation
+      bar still comes (the game's bar swaps aren't stuck). No errors in BugSack.
+
+## 26. Cooldowns tab
+
+- [ ] Open the Professions window: a pocket watch tab sits under the Prices tab, at the bottom of
+      the right-side tabs; its tooltip says "Cooldowns". Professions > Prices tab off: it moves up
+      into the Prices tab's place.
+- [ ] Click it: a page over the window with "Profession cooldowns", each character (class
+      coloured) and under it each cooldown with its icon (Mooncloth, Philosopher's Stone, Salt
+      Shaker, Essence of Innovation), the time left and the day and time it's ready, or a green
+      "Ready". The caption names the next one. The overview's skill bars don't show through.
+- [ ] Leave it open a minute: the times count down. Make Mooncloth with it closed, reopen it: the
+      new time shows.
+- [ ] With the game's clock on 24-hour time, the ready times are 24-hour.
+- [ ] Click the Prices tab, then the Cooldowns tab: each page swaps with the other; a profession
+      tab (or the overview's) goes back to its page, which looks as before. Opening a profession
+      or closing the window does too.
+- [ ] Professions > Cooldowns tab off: the tab goes (and its page, if open); on: back.
+- [ ] No errors in BugSack.
+
+## 27. Settings window and setup wizard
+
+Restart the game fully first (the window's files are new).
+
+- [ ] `/timmy` opens the window in the middle of the screen, in EllesmereUI's options look: a
+      sidebar with TimmyUI and its version, Setup Wizard and Move Frames, then the groups in
+      your EllesmereUI accent colour; the page's name in large text with a line about it; the
+      text in Expressway. `/timmy` again closes it; so do Escape, Close and the X.
+- [ ] Every page shows your current values (nothing changed by the update: flight labels, the XP
+      bar, loot rolls and the rest are as they were). Point at a setting: its help shows above
+      it. Flip a toggle, drag a slider, type in a slider's box, pick from a dropdown: each takes
+      effect at once (`/tui test` for the alerts look).
+- [ ] Alerts > Messages, Flight Path > Labels, Buffs > Lists: the tabs show the editors in the new
+      look: add a message, pick its sound (it plays), recolour it, move it up and down; type a
+      flight label; make a list, add entries, Export and Import one (the dialog sits above the
+      window). Performance lists the addons and refreshes.
+- [ ] Drag the window by its sidebar or header; it stays on screen. A long dropdown (General >
+      Font) scrolls with the mouse wheel; a click beside it closes it.
+- [ ] Enter combat with it open: it closes, with a chat line; `/timmy` in combat says it opens
+      after combat.
+- [ ] Reload UI in the footer reloads.
+- [ ] Esc > Options > AddOns > TimmyUI: one line and an Open TimmyUI button, which closes the
+      game's options and opens the window.
+- [ ] Your install: no setup wizard at login. `/timmy setup`: the wizard, ticked as your
+      features are; Cancel leaves everything as it is.
+- [ ] `/timmytools` is TimmyTools' command now (`/timmytools debug`); `/timmy` is TimmyUI's.
+- [ ] A new install (a test account, or a copy of WTF without TimmyUI.lua): everything is off; half
+      a second after the loading screen the wizard shows over a dimmed screen. Tick a few
+      features on both pages, Check All and Uncheck All a card, Back and Next; the summary lists
+      them; Finish switches them on without a reload. Log out and in: no wizard again.
+- [ ] No errors in BugSack.
+
+## 28. Profiles
+
+- [ ] After the update (a /reload is enough if section 27's restart is done; a full restart if
+      not): every setting, frame position and message is as before. `/timmy`: the sidebar says
+      "Profile: Default"; the Profiles row shows "Tim uses Default", "Used by Tim."
+- [ ] New profile: a profile named after the character, in use at once, its name selected in the
+      box; type another name and press Enter: renamed. Change a setting and a message: switch back
+      to Default in the dropdown: Default's values come back at once (frames move, the feed's
+      messages follow, the Professions window's settings too).
+- [ ] Copy from..., Reset and Delete each ask first; Cancel and a click beside the box do nothing.
+      Delete is greyed out on the profile new characters use.
+- [ ] Log in on another character: it uses the profile for new characters; the first one is in
+      its list of other characters with its profile; picking another there takes effect at that
+      character's next login.
+- [ ] `/tui profile` names the profile in use and the others; `/tui profile default` switches;
+      in combat it says profiles switch after combat.
+- [ ] No errors in BugSack.
+
+## 29. Price history on WoW Forever (fix)
+
+Before this fix no price history was ever saved: on Forever the game's realm name is the realm
+instance you landed on, or empty, and history was refused without one. It is now kept per
+ruleset and faction ("PvP Alliance"), as Auctionator keeps its prices there. Days before the fix
+can't be recovered: Auctionator's public API gives only its last price.
+
+- [ ] After a /reload: open the Professions window, Prices tab, click a favorite: its page shows
+      at least one bar, for the day of Auctionator's last scan of it ("A price on 1 day").
+- [ ] Scan at the auction house on another day: the favorite gets a second bar for that day,
+      also after logging in again (another realm instance).
+- [ ] Profiles: the list of characters names them with their surname ("Tim Ashvale"), with no realm.
+
+## 30. Guild: Invite to Guild
+
+- [ ] /reload is not enough for a new file: restart the game fully. `/timmy`: a Social group in the
+      sidebar with a Guild page; switch on "Invite to Guild in the chat menu".
+- [ ] Right-click another player's name in chat (say, general, whisper): the menu ends with Invite
+      to Guild under a line. Click it: chat says the invite went (or why not, e.g. already in a
+      guild), and they get the invite with your guild's name.
+- [ ] A player whose first name another character shares (on Forever): the invite reaches the one
+      you clicked (their full name).
+- [ ] Not shown on your own name, on names in guild or officer chat, or with the setting off.
+      On a character whose rank can't invite, it is greyed out and says why.
+- [ ] No errors in BugSack.
+
+## 31. XP bar: the done quests' tooltip
+
+- [ ] /reload. With quests ready to turn in, point at the orange part of the XP bar: a tooltip
+      "Quests ready to turn in" lists them with their XP, most first, and a Total line with the
+      share of the level. Quests not done yet aren't in it.
+- [ ] Hand one in while pointing (or right after): the list and the total follow.
+- [ ] Clicking on the bar (orange part included) still reaches the world behind it (camera turns,
+      targeting); the purple and blue parts show no tooltip.
+- [ ] No errors in BugSack.
+
+## 32. Trinkets (the core of Forever Trinket Menu)
+
+New files and a Bindings.xml: restart the game fully (not just /reload).
+
+- [ ] With Forever Trinket Menu enabled: TimmyUI's trinket bar doesn't show; if "Show the trinket
+      bar" was on, chat says Forever Trinket Menu is enabled. `/timmy` > Trinkets: the toggle is
+      greyed out and its tooltip says why; the setup wizard doesn't offer it. Then disable Forever
+      Trinket Menu in the AddOns list and restart.
+- [ ] `/timmy` > Alerts & Combat > Trinkets: switch on "Show the trinket bar". Two square buttons
+      with your trinkets show below the middle of the screen, black edges, accent edge on hover.
+- [ ] Left-click a button: the trinket is used (and its cooldown sweeps with numbers). Right-click:
+      not used.
+- [ ] Point at a slot: the list opens (upwards for a bar below the middle), the slot's trinket
+      first and greyed, your bag trinkets after, with no item tooltip over it (Item tooltips:
+      None, also in a profile saved by the first build; pick a place there to get them back). Click a bag trinket: it goes on, the old one goes
+      to the bag. Moving the mouse off closes the list a moment later. Escape closes it.
+- [ ] In combat: click a trinket in the list: chat says it goes on after combat, the slot shows its
+      small icon; it goes on as the fight ends. Again, then right-click the slot: cancelled.
+- [ ] During a cast (Hearthstone, mining): the swap waits and goes on as the cast ends. Dead: it
+      waits until you are alive.
+- [ ] Esc > Options > Keybindings: a TimmyUI section with "Use the top trinket" and "Use the
+      bottom trinket". Bind both: the keys show top right on the buttons and use the trinkets, in
+      combat too. Unbound, a `/use 13` macro or the trinket itself on an action bar (EllesmereUI's
+      included) shows its key there.
+- [ ] Rotation tab: add two Use: trinkets to Top (or Alt+click them in the list: their number
+      shows), switch on "Rotation for this character". Use the top one: after its buff ends it
+      swaps to the other when that is ready (30 s or less left); a ready one isn't swapped out
+      unless one higher up is marked Priority. Keep until used: it stays until you use it.
+- [ ] Put on a trinket that isn't in the list yourself: a lock shows on the slot and it stays;
+      click the lock (or Alt+right-click the slot): the rotation takes over again.
+- [ ] Saved queues: save the Top list, load it into Bottom, delete it (it asks first);
+      `/tui trinkets load <name> bottom` works too. `/tui trinkets pause` / `resume`.
+- [ ] Alerts: when a used trinket is ready, its icon shows in the middle of the screen and fades,
+      the button flashes, the picked sound plays; Chat line on: "<trinket> is ready."; Ready soon
+      at 30: a fainter icon 30 s before. The Test button shows it.
+- [ ] Shift+drag the bar moves it; `/tui move` shows its box; Lock the bar stops Shift+drag.
+      Show: In combat / Out of combat; opacity out of and in combat (full while pointed at);
+      Vertical layout; Size.
+- [ ] A bind-on-equip trinket picked from the list: the game asks before equipping it.
+- [ ] The settings window's sidebar now scrolls a little; opening Performance scrolls its row
+      into view. The wizard's Social card is on its second page.
+- [ ] No errors in BugSack.
+
+## 33. Auction sales on the minimap
+
+New files: restart the game fully (not just /reload).
+
+- [ ] `/timmy` > Economy > Mail: switch on "Auction sales on the minimap". Test: a gold coin icon
+      shows for a moment in EllesmereUI's column of minimap icons, right under the calendar (the
+      mail icon, if you have mail, one place lower); pointing at it says there are no sales yet.
+- [ ] At the auction house, open your auctions (Blizzard's Auctions tab or Auctionator's Cancelling
+      tab) or post something, so TimmyUI sees their prices.
+- [ ] When one sells (the "A buyer has been found for your auction of ..." chat line): the coin
+      shows under the calendar and the mail icon moves one place down. Point at it: "Auction House
+      sales", "New since your last mailbox visit", the item (with how many) and its price, and
+      "Total this week".
+- [ ] A sale of an auction TimmyUI never saw: its price shows "?" with a line saying why.
+- [ ] Open a mailbox: the coin goes and the mail icon moves back. After the next sale, the tooltip
+      lists the new one first and the earlier ones under "Earlier this week", with the exact
+      prices from the auction house's mail (sales made while offline added from it). The mail
+      itself stays unread.
+- [ ] EllesmereUI moving its icons (a new mail arriving, its settings changed): the coin keeps its
+      place after the calendar.
+- [ ] No errors in BugSack.
+
+## 34. Loot filter
+
+New files: restart the game fully (not just /reload).
+
+- [ ] `/timmy` > Dungeons & Raids > Loot: switch on "Loot filter" (no chat line unless EllesmereUI's
+      Quick Loot is on). "Edit list" opens the Excluded Items tab.
+- [ ] Type `Waylaid Crate` and press Enter: chat says items whose name has it are on the filter; the
+      row shows "Aa" and "Any item whose name has these words". Drag an item from your bags onto the
+      slot: it is listed as "This item" in its quality colour. Click the box, then Shift-click an item
+      in your bags: it goes on the list too. The X takes one off.
+- [ ] `/tui status`: "loot filter: on, TimmyUI loots everything when SHIFT is held".
+- [ ] In a dungeon, Shift + right-click a corpse with a Waylaid Crate and other loot: everything but
+      the crate is taken and the loot window closes (it may flash for a moment). The corpse still
+      has the crate: a right-click without Shift shows it, and clicking it takes it.
+- [ ] Shift + right-click done quickly (Shift let go as you click): still loots everything.
+- [ ] A corpse with only a crate: the window closes at once, nothing taken.
+- [ ] Bags full: what couldn't be taken keeps the window open.
+- [ ] In a group, a roll on an item on the list: passed for you, chat says "Passed on ... (loot
+      filter)", its popup gone.
+- [ ] Esc > Options > Controls: Auto Loot Key still shows Shift (your own). Close Options and the
+      menu, then Shift + right-click again: still filtered.
+- [ ] Switch the filter off: Shift + right-click is the game's own auto loot again (it takes the
+      crate). Switch it back on.
+- [ ] Log out and back in (or /reload) with the filter on: it keeps working. With TimmyUI disabled
+      in the AddOns list, Shift + right-click is the game's own auto loot (your setting never
+      changed).
+- [ ] No errors in BugSack.

@@ -1,0 +1,313 @@
+{
+  "comment": "Reviewed vendor decisions for reagents the sources don't settle (mostly Forever-new items whose DB2 price alone doesn't prove a vendor sells them). Each entry says why and what it rests on; cross-check sources are only cited as evidence, never copied.",
+  "vendorItems": [
+    {
+      "item": 238786,
+      "vendorSold": false,
+      "reason": "Schematic: Tinker: Teleport: Forever-new; no source lists a vendor",
+      "evidence": "no vendor in AllTheThings, QuestieDB or Wowhead Forever (checked 2026-10-18)"
+    },
+    {
+      "item": 238787,
+      "vendorSold": false,
+      "reason": "Schematic: Tinker: Nitro Boosts: Forever-new; no source lists a vendor",
+      "evidence": "no vendor in AllTheThings, QuestieDB or Wowhead Forever (checked 2026-10-18)"
+    },
+    {
+      "item": 238788,
+      "vendorSold": false,
+      "reason": "Schematic: Tinker: Magnetic Displacement: Forever-new; no source lists a vendor",
+      "evidence": "no vendor in AllTheThings, QuestieDB or Wowhead Forever (checked 2026-10-18)"
+    },
+    {
+      "item": 247786,
+      "vendorSold": true,
+      "factions": "AH",
+      "reason": "Mote of Magic: Forever-new enchanting reagent sold by vendors in the capital cities of both factions",
+      "evidence": "Wowhead Forever: can be purchased in Stormwind, Ironforge, Darnassus, Orgrimmar, Thunder Bluff, Undercity and more (checked 2026-10-18); also made by Enchanting"
+    },
+    {
+      "item": 248815,
+      "vendorSold": false,
+      "reason": "Heavy Thorium Ore: Forever-new; no source lists a vendor",
+      "evidence": "no vendor in AllTheThings, QuestieDB or Wowhead Forever (checked 2026-10-18)"
+    },
+    {
+      "item": 248819,
+      "vendorSold": false,
+      "reason": "Fel Crystal: AllTheThings lists it only at Mister Graphed, Agent of the Black Market (Riverglades), without a gold price",
+      "evidence": "AllTheThings Camelot listing without a cost; the NPC's title from Wowhead Forever (checked 2026-10-18); QuestieDB lists no vendor"
+    },
+    {
+      "item": 248820,
+      "vendorSold": false,
+      "reason": "Torbernite: AllTheThings lists it only at Mister Graphed, Agent of the Black Market (Riverglades), without a gold price",
+      "evidence": "AllTheThings Camelot listing without a cost; the NPC's title from Wowhead Forever (checked 2026-10-18); QuestieDB lists no vendor"
+    },
+    {
+      "item": 248821,
+      "vendorSold": false,
+      "reason": "Demonsage: Forever-new; no source lists a vendor",
+      "evidence": "no vendor in AllTheThings, QuestieDB or Wowhead Forever (checked 2026-10-18)"
+    },
+    {
+      "item": 248822,
+      "vendorSold": false,
+      "reason": "Death Lotus: AllTheThings lists it only at Mister Graphed, Agent of the Black Market (Riverglades), without a gold price",
+      "evidence": "AllTheThings Camelot listing without a cost; the NPC's title from Wowhead Forever (checked 2026-10-18); QuestieDB lists no vendor"
+    },
+    {
+      "item": 248823,
+      "vendorSold": false,
+      "reason": "Marefoil: Forever-new; no source lists a vendor",
+      "evidence": "no vendor in AllTheThings, QuestieDB or Wowhead Forever (checked 2026-10-18)"
+    },
+    {
+      "item": 248824,
+      "vendorSold": false,
+      "reason": "Fel Hide: Forever-new; no source lists a vendor",
+      "evidence": "no vendor in AllTheThings, QuestieDB or Wowhead Forever (checked 2026-10-18)"
+    },
+    {
+      "item": 248825,
+      "vendorSold": false,
+      "reason": "Fel Leather: Forever-new; no source lists a vendor",
+      "evidence": "no vendor in AllTheThings, QuestieDB or Wowhead Forever (checked 2026-10-18)"
+    },
+    {
+      "item": 249274,
+      "vendorSold": false,
+      "reason": "Stranglevine: AllTheThings lists it only at Mister Graphed, Agent of the Black Market (Riverglades), without a gold price",
+      "evidence": "AllTheThings Camelot listing without a cost; the NPC's title from Wowhead Forever (checked 2026-10-18); QuestieDB lists no vendor"
+    },
+    {
+      "item": 249391,
+      "vendorSold": false,
+      "reason": "Pyrite: Forever-new mining material; no vendor with a confirmed gold price (AllTheThings lists a Riverglades vendor without a price)",
+      "evidence": "Wowhead Forever lists it as gathered from Large Chunk of Amber"
+    },
+    {
+      "item": 249399,
+      "vendorSold": false,
+      "reason": "Frilled Lichen: AllTheThings lists it only at Mister Graphed, Agent of the Black Market (Riverglades), without a gold price",
+      "evidence": "AllTheThings Camelot listing without a cost; the NPC's title from Wowhead Forever (checked 2026-10-18); QuestieDB lists no vendor"
+    },
+    {
+      "item": 249409,
+      "vendorSold": false,
+      "reason": "Cerulean Dye: made by Alchemy",
+      "evidence": "DB2 recipe 1249630 creates it; no vendor in any source"
+    },
+    {
+      "item": 249410,
+      "vendorSold": false,
+      "reason": "Sulfuric Acid: made by Alchemy",
+      "evidence": "a DB2 Alchemy recipe creates it; no vendor in AllTheThings, QuestieDB or Wowhead Forever (checked 2026-10-18)"
+    },
+    {
+      "item": 249424,
+      "vendorSold": false,
+      "reason": "Rosecap: AllTheThings lists it only at Mister Graphed, Agent of the Black Market (Riverglades), without a gold price",
+      "evidence": "AllTheThings Camelot listing without a cost; the NPC's title from Wowhead Forever (checked 2026-10-18); QuestieDB lists no vendor"
+    },
+    {
+      "item": 249425,
+      "vendorSold": false,
+      "reason": "Bauxite: AllTheThings lists it only at Mister Graphed, Agent of the Black Market (Riverglades), without a gold price",
+      "evidence": "AllTheThings Camelot listing without a cost; the NPC's title from Wowhead Forever (checked 2026-10-18); QuestieDB lists no vendor"
+    },
+    {
+      "item": 249426,
+      "vendorSold": false,
+      "reason": "Pitchblende: AllTheThings lists it only at Mister Graphed, Agent of the Black Market (Riverglades), without a gold price",
+      "evidence": "AllTheThings Camelot listing without a cost; the NPC's title from Wowhead Forever (checked 2026-10-18); QuestieDB lists no vendor"
+    },
+    {
+      "item": 249427,
+      "vendorSold": false,
+      "reason": "Pristine Leather: Forever-new; no vendor with a confirmed gold price (AllTheThings lists a Riverglades vendor without a price)",
+      "evidence": "Wowhead Forever lists creature drops only"
+    },
+    {
+      "item": 249428,
+      "vendorSold": false,
+      "reason": "Pristine Hide: Forever-new; no vendor with a confirmed gold price (AllTheThings lists a Riverglades vendor without a price)",
+      "evidence": "Wowhead Forever lists skinning only"
+    },
+    {
+      "item": 249429,
+      "vendorSold": false,
+      "reason": "Pristine Scale: Forever-new; no vendor with a confirmed gold price (AllTheThings lists a Riverglades vendor without a price)",
+      "evidence": "no source names a priced vendor"
+    },
+    {
+      "item": 249430,
+      "vendorSold": false,
+      "reason": "Magenta Dye: made by Alchemy",
+      "evidence": "DB2 recipe 1249631 creates it; no vendor in any source"
+    },
+    {
+      "item": 249431,
+      "vendorSold": false,
+      "reason": "Viridian Dye: made by Alchemy",
+      "evidence": "DB2 recipe 1249632 creates it; no vendor in any source"
+    },
+    {
+      "item": 249432,
+      "vendorSold": false,
+      "reason": "Sandpaper: made by Engineering",
+      "evidence": "a DB2 Engineering recipe creates it; no vendor in AllTheThings, QuestieDB or Wowhead Forever (checked 2026-10-18)"
+    },
+    {
+      "item": 249726,
+      "vendorSold": false,
+      "reason": "Azerothium Bar: made by Mining",
+      "evidence": "a DB2 Mining recipe creates it; no vendor in AllTheThings or QuestieDB"
+    },
+    {
+      "item": 249796,
+      "vendorSold": false,
+      "reason": "Hyjal Berries: Forever-new; no source lists a vendor",
+      "evidence": "no vendor in AllTheThings, QuestieDB or Wowhead Forever (checked 2026-10-18)"
+    },
+    {
+      "item": 251290,
+      "vendorSold": false,
+      "reason": "Legionite Bar: made by Alchemy",
+      "evidence": "a DB2 Alchemy recipe creates it; no vendor in AllTheThings or QuestieDB"
+    },
+    {
+      "item": 251291,
+      "vendorSold": false,
+      "reason": "Heavy Thorium Bar: made by Mining",
+      "evidence": "a DB2 Mining recipe creates it; no vendor in AllTheThings or QuestieDB"
+    },
+    {
+      "item": 251524,
+      "vendorSold": false,
+      "reason": "Whimsyfin: Forever-new; no source lists a vendor",
+      "evidence": "no vendor in AllTheThings, QuestieDB or Wowhead Forever (checked 2026-10-18)"
+    },
+    {
+      "item": 255007,
+      "vendorSold": false,
+      "reason": "Golem Isospring: Forever-new; no source lists a vendor",
+      "evidence": "no vendor in AllTheThings, QuestieDB or Wowhead Forever (checked 2026-10-18)"
+    },
+    {
+      "item": 255645,
+      "vendorSold": false,
+      "reason": "Swollen Venom Sac: Forever-new; no source lists a vendor",
+      "evidence": "no vendor in AllTheThings, QuestieDB or Wowhead Forever (checked 2026-10-18)"
+    },
+    {
+      "item": 260784,
+      "vendorSold": false,
+      "reason": "SAF-T Tabs: made by Engineering",
+      "evidence": "a DB2 Engineering recipe creates it; no vendor in AllTheThings, QuestieDB or Wowhead Forever (checked 2026-10-18)"
+    },
+    {
+      "item": 260794,
+      "vendorSold": false,
+      "reason": "EZ-Thro Wrap: made by Engineering",
+      "evidence": "a DB2 Engineering recipe creates it; no vendor in AllTheThings or QuestieDB"
+    },
+    {
+      "item": 260796,
+      "vendorSold": false,
+      "reason": "No Slip SAF-T Padding: made by Engineering",
+      "evidence": "a DB2 Engineering recipe creates it; no vendor in AllTheThings or QuestieDB"
+    },
+    {
+      "item": 260799,
+      "vendorSold": false,
+      "reason": "SAF-T Bell: made by Engineering",
+      "evidence": "a DB2 Engineering recipe creates it; no vendor in AllTheThings or QuestieDB"
+    },
+    {
+      "item": 260801,
+      "vendorSold": false,
+      "reason": "EZ-Thro Fireproof Fuse: made by Engineering",
+      "evidence": "a DB2 Engineering recipe creates it; no vendor in AllTheThings or QuestieDB"
+    },
+    {
+      "item": 260804,
+      "vendorSold": false,
+      "reason": "SAF-T Casing: made by Engineering",
+      "evidence": "a DB2 Engineering recipe creates it; no vendor in AllTheThings or QuestieDB"
+    },
+    {
+      "item": 260808,
+      "vendorSold": false,
+      "reason": "EZ-Thro Tru-Trigger: made by Engineering",
+      "evidence": "a DB2 Engineering recipe creates it; no vendor in AllTheThings or QuestieDB"
+    },
+    {
+      "item": 260813,
+      "vendorSold": false,
+      "reason": "SAF-T Tube: made by Engineering",
+      "evidence": "a DB2 Engineering recipe creates it; no vendor in AllTheThings or QuestieDB"
+    },
+    {
+      "item": 260815,
+      "vendorSold": false,
+      "reason": "EZ-Thro Shell: made by Engineering",
+      "evidence": "a DB2 Engineering recipe creates it; no vendor in AllTheThings or QuestieDB"
+    },
+    {
+      "item": 260823,
+      "vendorSold": false,
+      "reason": "Dimensional Transporter - Mt. Hyjal: made by Engineering",
+      "evidence": "a DB2 Engineering recipe creates it; no vendor in AllTheThings or QuestieDB"
+    },
+    {
+      "item": 272941,
+      "vendorSold": true,
+      "factions": "AH",
+      "reason": "Thick Logs: Forever-new reagent sold by vendors in 29 zones of both factions",
+      "evidence": "Wowhead Forever: can be purchased in Loch Modan, The Barrens, Durotar, Teldrassil and others (checked 2026-10-18)"
+    },
+    {
+      "item": 273125,
+      "vendorSold": false,
+      "reason": "Lich's Index Finger: Forever-new; no source lists a vendor",
+      "evidence": "no vendor in AllTheThings, QuestieDB or Wowhead Forever (checked 2026-10-18)"
+    },
+    {
+      "item": 273127,
+      "vendorSold": false,
+      "reason": "Golem Heart: Forever-new; no source lists a vendor",
+      "evidence": "no vendor in AllTheThings, QuestieDB or Wowhead Forever (checked 2026-10-18)"
+    },
+    {
+      "item": 273128,
+      "vendorSold": false,
+      "reason": "Maker's Spark: Forever-new; no source lists a vendor",
+      "evidence": "no vendor in AllTheThings, QuestieDB or Wowhead Forever (checked 2026-10-18)"
+    },
+    {
+      "item": 273129,
+      "vendorSold": false,
+      "reason": "Essence of Anarchy: Forever-new; no source lists a vendor",
+      "evidence": "no vendor in AllTheThings, QuestieDB or Wowhead Forever (checked 2026-10-18)"
+    },
+    {
+      "item": 273130,
+      "vendorSold": false,
+      "reason": "Undeath Engine: Forever-new; no source lists a vendor",
+      "evidence": "no vendor in AllTheThings, QuestieDB or Wowhead Forever (checked 2026-10-18)"
+    },
+    {
+      "item": 273131,
+      "vendorSold": false,
+      "reason": "Bottled Screams: Forever-new reagent of the Loom (Camping); no source lists a vendor for it",
+      "evidence": "AllTheThings and QuestieDB (Forever) name no vendor; DB2's BuyPrice is also set for items no vendor sells"
+    },
+    {
+      "item": 273295,
+      "vendorSold": false,
+      "reason": "Seasonal Fish Steaks: Forever-new; no source lists a vendor",
+      "evidence": "no vendor in AllTheThings, QuestieDB or Wowhead Forever (checked 2026-10-18)"
+    }
+  ]
+}

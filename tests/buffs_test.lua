@@ -1,0 +1,796 @@
+-- Buffs: the counter of the buffs on you out of those you could have, what counts (class
+-- buffs from the group, blessings, a preset's items, weapon enhancements and buffs), and the
+-- list it opens, whose rows use or cast what's missing.
+
+local DEADMINES = { name = "The Deadmines", type = "party", map = 36 }
+local HYJAL = { name = "Hyjal Summit", type = "raid", map = 1200 }
+local PRIEST = { name = "Velyndra", class = "PRIEST" }
+local DRUID = { name = "Thandor", class = "DRUID" }
+local PALADIN = { name = "Aldric", class = "PALADIN" }
+local PALADIN2 = { name = "Brenna", class = "PALADIN" }
+local YOU = "|cff3fc7ebYou|r"
+local VELYNDRA = "|cffffffffVelyndra|r"
+local THANDOR = "|cffff7c0aThandor|r"
+local NONE_IN_BAGS = "|cffff5959None in bags|r"
+
+local function Settle(w)
+	w:Advance(0.05)
+end
+
+local function In(w, instance)
+	w:Zone(instance or DEADMINES)
+	Settle(w)
+end
+
+local function Counter(ns)
+	return ns.Buffs.Shown()
+end
+
+local function Names(rows)
+	local out = {}
+	for i, row in ipairs(rows) do
+		out[i] = row.name
+	end
+	return out
+end
+
+local function Missing(ns)
+	return Names(ns.Buffs.Result().missing)
+end
+
+local function Have(ns)
+	return Names(ns.Buffs.Result().have)
+end
+
+-- A preset, picked for this character in `context` (dungeons unless given).
+local function Preset(ns, raw, context)
+	local id = ns.BuffPresets.Add(raw)
+	ns.BuffPresets.Assign(context or "dungeon", id)
+	return id
+end
+
+local function Open(ns)
+	local button = ns.Buffs.Button()
+	button.scripts.OnClick(button, "LeftButton")
+	return ns.BuffList.Shown()
+end
+
+test("buffs: the counter shows in dungeons and raids, everywhere with its option, not when off", function()
+	local w, ns = load({ knownSpells = { 1459 } })
+	Settle(w)
+	ok(not Counter(ns).shown, "not outside an instance")
+	In(w)
+	ok(Counter(ns).shown, "in a dungeon")
+	eq(Counter(ns).text, "0/1", "your own Arcane Intellect")
+	In(w, HYJAL)
+	ok(Counter(ns).shown, "in a raid")
+	ns.Set("buffs", false)
+	Settle(w)
+	ok(not Counter(ns).shown, "switched off")
+	ns.Set("buffs", true)
+	w:Zone(nil)
+	Settle(w)
+	ok(not Counter(ns).shown, "back outside")
+	ns.Set("buffsEverywhere", true)
+	Settle(w)
+	ok(Counter(ns).shown, "everywhere with its option")
+	eq(Option(w, "buffs", "buffs").kind, "toggle")
+	eq(Option(w, "buffs", "buffsEverywhere").kind, "toggle")
+end)
+
+test("buffs: class buffs count when someone in the group can give them", function()
+	local w, ns = load({ knownSpells = { 1459 } })
+	w:SetGroup("party", { PRIEST, DRUID })
+	In(w)
+	eq(Counter(ns).text, "0/4")
+	same(Missing(ns), { "Arcane Intellect", "Power Word: Fortitude", "Divine Spirit", "Mark of the Wild" })
+	local hints = {}
+	for i, row in ipairs(ns.Buffs.Result().missing) do
+		hints[i] = row.hint
+	end
+	same(hints, { YOU, VELYNDRA, VELYNDRA, THANDOR }, "who can give each")
+	w:GainAura(10938, 3600)
+	Settle(w)
+	eq(Counter(ns).text, "1/4")
+	w:GainAura(21850, 3600)
+	Settle(w)
+	eq(Counter(ns).text, "2/4", "Gift of the Wild counts as Mark of the Wild")
+	same(Have(ns), { "Power Word: Fortitude", "Gift of the Wild" })
+end)
+
+test("buffs: a giver too low for a buff, or offline, doesn't count", function()
+	local w, ns = load({ knownSpells = { 1459 } })
+	w:SetGroup("party", { { name = "Velyndra", class = "PRIEST", level = 20 } })
+	In(w)
+	same(Missing(ns), { "Arcane Intellect", "Power Word: Fortitude" }, "Divine Spirit comes at level 30")
+	w:SetMemberLevel("Velyndra", 30)
+	Settle(w)
+	same(Missing(ns), { "Arcane Intellect", "Power Word: Fortitude", "Divine Spirit" })
+	w:SetOnline("Velyndra", false)
+	Settle(w)
+	same(Missing(ns), { "Arcane Intellect" }, "nobody online gives Fortitude")
+end)
+
+test("buffs: you give yourself a buff once you know the spell", function()
+	local w, ns = load()
+	In(w)
+	ok(not Counter(ns).shown, "nothing you could have: hidden")
+	w:Learn(1459)
+	Settle(w)
+	eq(Counter(ns).text, "0/1")
+	eq(ns.Buffs.Result().missing[1].hint, YOU)
+end)
+
+test("buffs: a party-only buff needs its giver in your raid group", function()
+	local w, ns = load({ class = "WARRIOR" })
+	Preset(ns, { name = "Fury Raid", party = { battleShout = true } }, "raid")
+	w:SetGroup("raid", { { name = "Grakkar", class = "WARRIOR", subgroup = 2 } }, 1)
+	In(w, HYJAL)
+	ok(not Counter(ns).shown, "their shout doesn't reach another group")
+	w:SetGroup("raid", { { name = "Grakkar", class = "WARRIOR", subgroup = 1 } }, 1)
+	Settle(w)
+	same(Missing(ns), { "Battle Shout" })
+end)
+
+test("buffs: a buff on you counts with nobody around to give it", function()
+	local w, ns = load({ knownSpells = { 1459 } })
+	w:GainAura(10938, 3600)
+	In(w)
+	eq(Counter(ns).text, "1/2")
+	same(Have(ns), { "Power Word: Fortitude" })
+end)
+
+test("buffs: same-name spells and Greater Blessings count", function()
+	local w, ns = load()
+	w:GainAura(1213408, 3600) -- an NPC's Blessing of Kings
+	In(w)
+	eq(Counter(ns).text, "1/1")
+	same(Have(ns), { "Blessing of Kings" })
+	w:LoseAura(1213408)
+	w:GainAura(25898, 3600)
+	Settle(w)
+	same(Have(ns), { "Greater Blessing of Kings" })
+end)
+
+test("buffs: one blessing per paladin, the most wanted first; Might doesn't help a mage", function()
+	local w, ns = load()
+	w:SetGroup("party", { PALADIN })
+	In(w)
+	same(Missing(ns), { "Blessing of Kings" }, "one paladin: the blessing wanted most")
+	eq(ns.Buffs.Result().missing[1].hint, "|cfff48cbaAldric|r")
+	w:SetGroup("party", { PALADIN, PALADIN2 })
+	Settle(w)
+	same(Missing(ns), { "Blessing of Kings", "Blessing of Wisdom" })
+	eq(ns.Buffs.Result().missing[1].hint, "|cfff48cbaAldric|r, |cfff48cbaBrenna|r")
+	w:GainAura(25894, 3600)
+	Settle(w)
+	same(Missing(ns), { "Blessing of Kings" })
+	same(Have(ns), { "Greater Blessing of Wisdom" })
+	same(Names(ns.Buffs.Result().rows), { "Blessing of Kings", "Greater Blessing of Wisdom" }, "in the order wanted")
+	w:SetGroup("party", { PALADIN, PALADIN2, { name = "Cedric", class = "PALADIN" } })
+	Settle(w)
+	eq(Counter(ns).text, "1/2", "a third paladin's Might isn't counted")
+	local warrior, warriorNs = load({ class = "WARRIOR" })
+	warrior:SetGroup("party", { PALADIN, PALADIN2 })
+	In(warrior)
+	same(Missing(warriorNs), { "Blessing of Kings", "Blessing of Might" }, "a warrior wants Kings and Might")
+end)
+
+test("buffs: a paladin too low for Kings leaves Wisdom; one too low for any adds none", function()
+	local w, ns = load()
+	w:SetGroup("party", { { name = "Aldric", class = "PALADIN", level = 15 } })
+	In(w)
+	same(Missing(ns), { "Blessing of Wisdom" })
+	w:SetGroup("party", { PALADIN, { name = "Cedric", class = "PALADIN", level = 3 } })
+	Settle(w)
+	same(Missing(ns), { "Blessing of Kings" }, "Aldric gives one; Cedric none of those wanted yet")
+end)
+
+test("buffs: a preset's elixir counts once its buff is on you; the bags say how many you carry", function()
+	local w, ns = load()
+	Preset(ns, { name = "Arcane Dungeon", entries = { { kind = "item", ids = { 13454 } } } })
+	In(w)
+	local row = ns.Buffs.Result().missing[1]
+	eq(row.name, "Greater Arcane Elixir")
+	eq(row.hint, NONE_IN_BAGS)
+	eq(row.action, nil, "nothing to use")
+	w:SetBags(13454, 3)
+	Settle(w)
+	row = ns.Buffs.Result().missing[1]
+	eq(row.hint, "3 in bags")
+	same({ row.action.type, row.action.item }, { "item", "item:13454" })
+	w:GainAura(17539, 3600)
+	Settle(w)
+	eq(Counter(ns).text, "1/1")
+	same(Have(ns), { "Greater Arcane Elixir" })
+	Preset(ns, { name = "Raid", entries = { { kind = "item", ids = { 13512 } } } })
+	w:GainAura(17628, 7200)
+	Settle(w)
+	same(Have(ns), { "Flask of Supreme Power" }, "a flask whose buff has another name")
+end)
+
+test("buffs: food counts with any Well Fed; Rumsey Rum and Dirge's Chops need their own buffs", function()
+	local w, ns = load()
+	Preset(ns, { name = "D", entries = { { kind = "item", ids = { 13931 } } } })
+	In(w)
+	eq(Counter(ns).text, "0/1")
+	w:GainAura(1248421, 900) -- Well Fed (Intellect) from other food
+	Settle(w)
+	eq(Counter(ns).text, "1/1")
+	Preset(ns, { name = "E", entries = { { kind = "item", ids = { 21151 } }, { kind = "item", ids = { 21023 } } } })
+	Settle(w)
+	eq(Counter(ns).text, "0/2", "neither gives food's Well Fed")
+	w:GainAura(25804, 900)
+	w:GainAura(25661, 900)
+	Settle(w)
+	eq(Counter(ns).text, "2/2")
+end)
+
+test("buffs: an item the game hasn't sent yet is asked for once and counts when it arrives", function()
+	local w, ns = load()
+	Preset(ns, { name = "D", entries = { { kind = "item", ids = { 13457 } } } })
+	In(w)
+	local row = ns.Buffs.Result().missing[1]
+	eq(row.name, "Item 13457")
+	eq(row.hint, "Loading...")
+	w:Advance(0.5)
+	row = ns.Buffs.Result().missing[1]
+	eq(row.name, "Greater Fire Protection Potion")
+	eq(row.hint, NONE_IN_BAGS)
+	local asked = 0
+	for _, id in ipairs(w.itemRequests) do
+		asked = asked + (id == 13457 and 1 or 0)
+	end
+	eq(asked, 1)
+	w:GainAura(17543, 3600)
+	Settle(w)
+	eq(Counter(ns).text, "1/1")
+end)
+
+test("buffs: a weapon enhancement counts by the enchant on that weapon", function()
+	local w, ns = load({ equipped = { [16] = 18878 } })
+	Preset(ns, {
+		name = "D",
+		entries = {
+			{ kind = "weapon", slot = "main", ids = { 20749 } },
+			{ kind = "weapon", slot = "off", ids = { 20749 } },
+		},
+	})
+	In(w)
+	eq(Counter(ns).text, "0/1", "nothing in the off hand: that one doesn't count")
+	eq(#ns.Buffs.Result().rows, 1, "nor is it listed")
+	local row = ns.Buffs.Result().missing[1]
+	eq(row.name, "Brilliant Wizard Oil")
+	eq(row.hint, "Main hand  ·  " .. NONE_IN_BAGS)
+	w:SetBags(20749, 2)
+	Settle(w)
+	row = ns.Buffs.Result().missing[1]
+	same({ row.action.type, row.action.macrotext }, { "macro", "/use item:20749\n/use 16" })
+	w:WeaponEnchant("main", 1800, 2628)
+	Settle(w)
+	eq(Counter(ns).text, "1/1")
+	w:Equip(17, 19309)
+	Settle(w)
+	eq(Counter(ns).text, "1/1", "a tome isn't a weapon")
+	eq(#ns.Buffs.Result().rows, 1)
+	w:Equip(17, 18878)
+	Settle(w)
+	eq(Counter(ns).text, "1/2")
+	eq(ns.Buffs.Result().missing[1].action.macrotext, "/use item:20749\n/use 17")
+	w:WeaponEnchant("off", 1800, 2628, 3)
+	Settle(w)
+	eq(Counter(ns).text, "2/2", "a shaman's imbue counts too")
+end)
+
+test("buffs: an oil and an imbue (poison, Spellstone) on one hand count apart", function()
+	local w, ns = load({ equipped = { [16] = 18878 } })
+	Preset(ns, {
+		name = "D",
+		entries = {
+			{ kind = "weapon", slot = "main", ids = { 20749 } }, -- Brilliant Wizard Oil
+			{ kind = "weapon", slot = "main", ids = { 13603 } }, -- Major Spellstone
+			{ kind = "weapon", slot = "main", ids = { 8928 } }, -- Instant Poison VI
+		},
+	})
+	In(w)
+	eq(Counter(ns).text, "0/3")
+	w:WeaponEnchant("main", 1800, 2628)
+	Settle(w)
+	same(Have(ns), { "Brilliant Wizard Oil" }, "the oil alone")
+	w:WeaponEnchant("main", 3600, 8061, 3)
+	Settle(w)
+	same(Have(ns), { "Brilliant Wizard Oil", "Major Spellstone" }, "a Spellstone beside it")
+	same(Missing(ns), { "Instant Poison VI" }, "another imbue isn't the poison")
+	w:WeaponEnchant("main", 3600, 625, 3)
+	Settle(w)
+	same(Missing(ns), { "Major Spellstone" }, "the poison replaced the Spellstone")
+end)
+
+test("buffs: what only some weapons take counts with such a weapon; a click uses what fits", function()
+	local w, ns = load({ equipped = { [16] = 18878 } }) -- a dagger
+	Preset(ns, {
+		name = "D",
+		entries = {
+			{ kind = "weapon", slot = "main", ids = { 277502 } }, -- Scroll of Imbue Precision: staves
+			{ kind = "weapon", slot = "main", ids = { 12643, 12404 } }, -- a weightstone or a sharpening stone
+		},
+	})
+	w:SetBags(12643, 2)
+	w:SetBags(12404, 1)
+	In(w)
+	same(Missing(ns), { "Dense Sharpening Stone" }, "a dagger takes no staff scroll, nor a weightstone")
+	same(Names(ns.Buffs.Result().rows), { "Dense Sharpening Stone" }, "nor is the scroll listed")
+	local stone = ns.Buffs.Result().missing[1]
+	eq(stone.hint, "Main hand  ·  1 in bags", "only what fits counts")
+	eq(stone.action.macrotext, "/use item:12404\n/use 16")
+	w:Equip(16, 18842) -- a staff
+	Settle(w)
+	same(Missing(ns), { "Scroll of Imbue Precision", "Dense Weightstone" }, "a staff takes both")
+	local missing = ns.Buffs.Result().missing
+	eq(missing[1].hint, "Main hand  ·  " .. NONE_IN_BAGS)
+	eq(missing[1].action, nil)
+	eq(missing[2].action.macrotext, "/use item:12643\n/use 16")
+	w:SetBags(277502, 3)
+	Settle(w)
+	eq(ns.Buffs.Result().missing[1].action.macrotext, "/use item:277502\n/use 16")
+	w:WeaponEnchant("main", 3600, 8718, 3)
+	Settle(w)
+	same(Have(ns), { "Scroll of Imbue Precision" })
+end)
+
+test("buffs: a weapon entry with nothing in hand it goes on isn't listed", function()
+	local w, ns = load({ knownSpells = { 1459 }, equipped = { [16] = 18842 } }) -- a staff
+	Preset(ns, {
+		name = "D",
+		entries = {
+			{ kind = "weapon", slot = "main", ids = { 12404 } }, -- Dense Sharpening Stone: blades only
+			{ kind = "weapon", slot = "off", ids = {} }, -- any oil or stone
+		},
+	})
+	w:SetBags(12404, 3)
+	In(w)
+	same(Names(ns.Buffs.Result().rows), { "Arcane Intellect" }, "a stone for blades on a staff; no off-hand weapon")
+	w:Equip(16, nil)
+	Settle(w)
+	same(Names(ns.Buffs.Result().rows), { "Arcane Intellect" }, "no weapon at all")
+	w:Equip(16, 18878) -- a dagger
+	Settle(w)
+	same(Names(ns.Buffs.Result().rows), { "Arcane Intellect", "Dense Sharpening Stone" }, "a blade takes it")
+	eq(Counter(ns).text, "0/2")
+end)
+
+local function Row(ns, name)
+	for _, row in ipairs(ns.Buffs.Result().rows) do
+		if row.name == name then
+			return row
+		end
+	end
+	return nil
+end
+
+test("buffs: a scroll of a class buff's stat is left out while that buff is on you or here", function()
+	local w, ns = load({ knownSpells = { 1459 } })
+	local id = Preset(ns, {
+		name = "D",
+		entries = {
+			{ kind = "item", ids = { 10306 } }, -- Scroll of Spirit IV
+			{ kind = "item", ids = { 10308 } }, -- Scroll of Intellect IV
+			{ kind = "item", ids = { 10305 } }, -- Scroll of Protection IV: no class buff of its kind
+		},
+	})
+	w:SetBags(10306, 2)
+	In(w)
+	same(
+		Names(ns.Buffs.Result().rows),
+		{ "Arcane Intellect", "Scroll of Spirit IV", "Scroll of Protection IV" },
+		"no Intellect scroll: you cast the stronger Arcane Intellect"
+	)
+	same(Missing(ns), { "Arcane Intellect", "Scroll of Spirit IV", "Scroll of Protection IV" }, "no priest here")
+	same(
+		{ Row(ns, "Scroll of Spirit IV").hint, Row(ns, "Scroll of Spirit IV").action.item },
+		{ "2 in bags", "item:10306" }
+	)
+	eq(Counter(ns).text, "0/3")
+	w:SetGroup("party", { PRIEST })
+	Settle(w)
+	local withPriest = { "Arcane Intellect", "Power Word: Fortitude", "Divine Spirit", "Scroll of Protection IV" }
+	same(Names(ns.Buffs.Result().rows), withPriest, "the priest gives a stronger Spirit buff")
+	eq(Counter(ns).text, "0/4")
+	same(Names(Open(ns).rows), withPriest, "nor is it in the list")
+	w:SetMemberLevel("Velyndra", 20)
+	Settle(w)
+	ok(Row(ns, "Scroll of Spirit IV"), "too low for Divine Spirit: the scroll counts")
+	w:SetMemberLevel("Velyndra", 60)
+	ns.BuffPresets.SetParty(id, "spirit", false, "MAGE")
+	Settle(w)
+	ok(Row(ns, "Scroll of Spirit IV"), "Divine Spirit isn't in the list: the scroll counts")
+	w:GainAura(27841, 3600)
+	Settle(w)
+	eq(Row(ns, "Scroll of Spirit IV"), nil, "but not while Divine Spirit is on you")
+	w:LoseAura(27841)
+	w:GainAura(12177, 1800)
+	Settle(w)
+	same(Have(ns), { "Scroll of Spirit IV" }, "the scroll's own buff counts")
+	same({ ns.BuffList.Shown().rows[3].name, ns.BuffList.Shown().rows[3].checked }, { "Scroll of Spirit IV", true })
+end)
+
+test("buffs: an entry that also offers something that stacks with the class buff still counts", function()
+	local w, ns = load()
+	w:SetGroup("party", { PRIEST })
+	Preset(ns, { name = "D", entries = { { kind = "item", ids = { 10306, 13454 } } } })
+	In(w)
+	same(Missing(ns), { "Power Word: Fortitude", "Divine Spirit", "Scroll of Spirit IV" })
+end)
+
+test("buffs: a shaman's weapon spell counts by its imbue on the weapon; a click casts it", function()
+	local w, ns = load({ class = "SHAMAN", knownSpells = { 8232 }, equipped = { [16] = 18842 } })
+	Preset(ns, {
+		name = "Enhancement",
+		entries = { { kind = "spell", ids = { 16362, 8232, 16316 } } }, -- Windfury Weapon or Rockbiter
+	})
+	In(w)
+	local row = ns.Buffs.Result().missing[1]
+	same({ row.name, row.kind, row.available }, { "Windfury Weapon", "weapon", true })
+	same({ row.action.type, row.action.spell }, { "spell", "Windfury Weapon" }, "the rank you know")
+	local list = Open(ns)
+	w.tooltip = {}
+	w:Hover(list.rows[1].frame)
+	same({ w.tooltip[3][1], w.tooltip[3][2] }, { "AddLine", "Click to put it on your weapon." })
+	local cast = w.now
+	w:WeaponEnchant("main", 300, 283, 3) -- rank 1's imbue
+	Settle(w)
+	same(Have(ns), { "Windfury Weapon" }, "on the weapon, not an aura on you")
+	near(ns.Buffs.Result().nextExpiry, cast + 300, "the weapon timer runs for it")
+	w:WeaponEnchant("main", 300, 1664, 3) -- Rockbiter Weapon
+	Settle(w)
+	same(Have(ns), { "Rockbiter Weapon" }, "named after the one that's on")
+	w:WeaponEnchant("main", nil, nil, 3)
+	w:Equip(17, 18878) -- a dagger in the off hand
+	w:WeaponEnchant("off", 300, 1669, 3)
+	Settle(w)
+	same(Have(ns), { "Windfury Weapon" }, "on the off hand counts too")
+	w:WeaponEnchant("off", nil, nil, 3)
+	w:WeaponEnchant("main", 1800, 2628) -- an oil beside it
+	Settle(w)
+	same(Missing(ns), { "Windfury Weapon" }, "an oil isn't it")
+	w:Equip(16, nil)
+	Settle(w)
+	ok(not Counter(ns).shown, "no weapon: left out, so nothing to count")
+end)
+
+test("buffs: food whose spell is plain Food counts with Well Fed", function()
+	local w, ns = load()
+	Preset(ns, { name = "D", entries = { { kind = "item", ids = { 238638 } } } })
+	In(w)
+	eq(Counter(ns).text, "0/1")
+	w:GainAura(1225771, 30) -- eating
+	Settle(w)
+	eq(Counter(ns).text, "0/1", "not while eating")
+	w:GainAura(1225779, 900)
+	Settle(w)
+	eq(Counter(ns).text, "1/1")
+end)
+
+test("buffs: a weapon enchant that runs out shows as missing again", function()
+	local w, ns = load({ equipped = { [16] = 18842 } })
+	Preset(ns, { name = "D", entries = { { kind = "weapon", slot = "main", ids = {} } } })
+	w:WeaponEnchant("main", 10, 2628)
+	In(w)
+	eq(Counter(ns).text, "1/1")
+	eq(ns.Buffs.Result().have[1].name, "Weapon enhancement")
+	w:Advance(10.3)
+	eq(Counter(ns).text, "0/1", "the game says nothing then: the counter looked again")
+end)
+
+test("buffs: a preset's buffs match by ID or name, Well Fed only by its exact ID", function()
+	local w, ns = load({ knownSpells = { 22783 } })
+	Preset(ns, {
+		name = "D",
+		entries = {
+			{ kind = "spell", ids = { 22783 } },
+			{ kind = "spell", ids = { 22888 } },
+			{ kind = "spell", ids = { 1249520 } },
+		},
+	})
+	In(w)
+	local missing = ns.Buffs.Result().missing
+	same(Names(missing), { "Mage Armor", "Rallying Cry of the Dragonslayer", "Well Fed" })
+	same(
+		{ missing[1].action.type, missing[1].action.spell, missing[1].action.unit },
+		{ "spell", "Mage Armor", "player" }
+	)
+	eq(missing[2].action, nil, "a world buff can't be cast")
+	w:GainAura(1248421, 900) -- another Well Fed
+	Settle(w)
+	eq(#ns.Buffs.Result().missing, 3, "not this Well Fed")
+	w:GainAura(1249520, 900)
+	Settle(w)
+	same(Missing(ns), { "Mage Armor", "Rallying Cry of the Dragonslayer" })
+end)
+
+test("buffs: hidden in combat and boss encounters, not just for being in an instance", function()
+	local w, ns = load({ knownSpells = { 1459 } })
+	In(w)
+	ok(Counter(ns).shown)
+	w:EnterCombat()
+	ok(not Counter(ns).shown, "hidden in combat")
+	w:LeaveCombat()
+	Settle(w)
+	ok(Counter(ns).shown, "back after the fight")
+	w:Fire("ADDON_RESTRICTION_STATE_CHANGED", 1, 2)
+	ok(not Counter(ns).shown, "hidden during a boss encounter")
+	w:Fire("ADDON_RESTRICTION_STATE_CHANGED", 1, 0)
+	Settle(w)
+	ok(Counter(ns).shown)
+	w:Fire("ADDON_RESTRICTION_STATE_CHANGED", 4, 2)
+	Settle(w)
+	ok(Counter(ns).shown, "the instance (Map) restriction doesn't hide it")
+end)
+
+test("buffs: a burst of changes counts once", function()
+	local w, ns = load({ knownSpells = { 1459 } })
+	In(w)
+	local calls, evaluate = 0, ns.BuffCheck.Evaluate
+	ns.BuffCheck.Evaluate = function(...)
+		calls = calls + 1
+		return evaluate(...)
+	end
+	w:GainAura(10938, 60)
+	w:GainAura(10157, 60)
+	w:SetBags(13454, 1)
+	Settle(w)
+	eq(calls, 1)
+end)
+
+test("buffs: the counter is whole while something is missing, half see-through when complete", function()
+	local w, ns = load({ knownSpells = { 1459 } })
+	In(w)
+	local shown = Counter(ns)
+	eq(shown.alpha, 1)
+	eq(shown.icon, 135932, "the first missing buff's icon")
+	ok(not shown.tick)
+	same(shown.color, { 1, 1, 1, 1 })
+	w:GainAura(10157, 3600)
+	Settle(w)
+	shown = Counter(ns)
+	eq(shown.text, "1/1")
+	eq(shown.alpha, 0.5)
+	ok(shown.tick, "a green tick")
+	eq(shown.icon, nil)
+	near(shown.color[2], 0.86, "green")
+	local button = ns.Buffs.Button()
+	w:Hover(button)
+	eq(button:GetAlpha(), 1, "whole under the mouse")
+	w:Hover(nil)
+	eq(button:GetAlpha(), 0.5)
+end)
+
+test("buffs: a right-click picks this character's preset for dungeons, or for raids in a raid", function()
+	local w, ns = load({ knownSpells = { 1459 } })
+	local dungeon = ns.BuffPresets.Add({ name = "Arcane Dungeon" })
+	local raid = ns.BuffPresets.Add({ name = "Arcane Fire Raid" })
+	In(w)
+	local button = ns.Buffs.Button()
+	button.scripts.OnClick(button, "RightButton")
+	local menu = w.menu
+	eq(menu.owner, button)
+	same(menu.titles, { "List in dungeons" })
+	same(Names({ { name = menu.radios[1].text }, { name = menu.radios[2].text }, { name = menu.radios[3].text } }), {
+		"None (class buffs only)",
+		"Arcane Dungeon",
+		"Arcane Fire Raid",
+	})
+	ok(menu.radios[1].isSelected(menu.radios[1].value), "none picked yet")
+	menu.radios[2].setSelected(menu.radios[2].value)
+	eq(ns.BuffPresets.Assigned("dungeon"), dungeon)
+	eq(ns.BuffPresets.Assigned("raid"), nil)
+	eq(menu.dividers, 1)
+	eq(menu.buttons[1].text, "Edit lists...")
+	ok(not ns.BuffList.IsShown(), "a right-click doesn't open the list")
+	In(w, HYJAL)
+	button.scripts.OnClick(button, "RightButton")
+	same(w.menu.titles, { "List in raids" })
+	w.menu.radios[3].setSelected(w.menu.radios[3].value)
+	eq(ns.BuffPresets.Assigned("raid"), raid)
+	eq(ns.BuffPresets.Assigned("dungeon"), dungeon)
+end)
+
+test("buffs: the dungeon preset applies in dungeons, the raid preset in raids", function()
+	local w, ns = load()
+	Preset(ns, { name = "Arcane Dungeon", entries = { { kind = "item", ids = { 13454 } } } })
+	Preset(ns, {
+		name = "Arcane Fire Raid",
+		entries = { { kind = "item", ids = { 13454 } }, { kind = "item", ids = { 13512 } } },
+	}, "raid")
+	In(w)
+	eq(Counter(ns).text, "0/1")
+	In(w, HYJAL)
+	eq(Counter(ns).text, "0/2")
+end)
+
+-- Each row's check box: "x" ticked, "-" empty.
+local function Checks(rows)
+	local out = {}
+	for i, row in ipairs(rows) do
+		out[i] = row.checked and "x" or "-"
+	end
+	return table.concat(out)
+end
+
+test("buffs: the list is a checklist in a fixed order: ticked when on you, missing dimmed or red", function()
+	local w, ns = load({ knownSpells = { 1459 } })
+	w:SetGroup("party", { PRIEST })
+	Preset(ns, {
+		name = "Arcane Dungeon",
+		entries = { { kind = "item", ids = { 13454 } }, { kind = "item", ids = { 13512 } } },
+	})
+	w:SetBags(13454, 2)
+	w:GainAura(10157, 200)
+	In(w)
+	local list = Open(ns)
+	ok(list.shown, "open")
+	eq(list.title, "Buffs")
+	eq(list.subtitle, "Arcane Dungeon  ·  1/5")
+	same(Names(list.rows), {
+		"Arcane Intellect",
+		"Power Word: Fortitude",
+		"Divine Spirit",
+		"Greater Arcane Elixir",
+		"Flask of Supreme Power",
+	})
+	eq(Checks(list.rows), "x----")
+	same(list.rows[1].nameColor, { 1, 1, 1, 0.9 }, "a buff on you: white")
+	same(list.rows[2].nameColor, { 0.72, 0.72, 0.72, 1 }, "missing, but the priest is here: light grey")
+	same(list.rows[4].nameColor, { 0.72, 0.72, 0.72, 1 }, "missing, but in your bags: light grey")
+	same(list.rows[5].nameColor, { 1, 0.35, 0.35, 1 }, "missing and none in your bags: red")
+	same({ list.rows[1].iconAlpha, list.rows[4].iconAlpha, list.rows[5].iconAlpha }, { 1, 0.5, 1 }, "dimmed icons")
+	eq(list.rows[1].hint, "3:20", "time left")
+	near(list.rows[1].hintColor[2], 0.7, "amber: running out")
+	eq(list.rows[2].hint, VELYNDRA, "who can give it")
+	eq(list.rows[4].hint, "2 in bags")
+	eq(list.rows[5].hint, NONE_IN_BAGS)
+	eq(list.footer, "Right-click the counter to pick a list.")
+	w:Advance(1)
+	eq(ns.BuffList.Shown().rows[1].hint, "3:19", "it counts down while open")
+	w.tooltip = {}
+	w:Hover(list.rows[4].frame)
+	same({ w.tooltip[1][1], w.tooltip[1][3] }, { "SetOwner", "ANCHOR_RIGHT" }, "towards the middle of the screen")
+	same({ w.tooltip[2][1], w.tooltip[2][2] }, { "SetItemByID", 13454 })
+	same({ w.tooltip[3][1], w.tooltip[3][2] }, { "AddLine", "Click to use it." })
+	w:GainAura(27841, 3600)
+	Settle(w)
+	list = ns.BuffList.Shown()
+	eq(Checks(list.rows), "x-x--", "a row ticks where it is")
+	w:SetBags(13454, 0)
+	Settle(w)
+	same(ns.BuffList.Shown().rows[4].nameColor, { 1, 0.35, 0.35, 1 }, "the last one used: red")
+	w:GainAura(10938, 3600)
+	w:GainAura(17539, 3600)
+	w:GainAura(17628, 7200)
+	Settle(w)
+	eq(Checks(ns.BuffList.Shown().rows), "xxxxx", "all up")
+	w:LoseAura(10157)
+	Settle(w)
+	list = ns.BuffList.Shown()
+	eq(Checks(list.rows), "-xxxx", "a buff that's gone loses its tick")
+	eq(list.rows[1].hint, YOU)
+	same(list.rows[1].nameColor, { 0.72, 0.72, 0.72, 1 }, "yours to cast: light grey")
+	list.close.scripts.OnClick(list.close)
+	ok(not ns.BuffList.IsShown(), "its X closes it")
+	same(w.env.UISpecialFrames, { "TimmyUIBuffList" }, "Escape closes it")
+	Open(ns)
+	Open(ns)
+	ok(not ns.BuffList.IsShown(), "the counter closes it too")
+end)
+
+test("buffs: the list opens towards the side of the screen with room, not anchored to the counter", function()
+	local w, ns = load({ knownSpells = { 1459 } })
+	In(w)
+	local frame = Open(ns).frame
+	local point, relative, relativePoint, x, y = frame:GetPoint(1)
+	eq(relative, w.UIParent, "placed on the screen")
+	eq(point .. " " .. relativePoint, "TOPLEFT BOTTOMLEFT", "top left of the screen: down and to the right")
+	eq(x, 960 - 360 - 36)
+	eq(y, 540 + 120 - 12 - 4)
+	Open(ns)
+	ns.Set("buffsX", 500)
+	ns.Set("buffsY", -300)
+	Open(ns)
+	point, relative, relativePoint, x, y = frame:GetPoint(1)
+	eq(point .. " " .. relativePoint, "BOTTOMRIGHT BOTTOMLEFT", "bottom right: up and to the left")
+	eq(relative, w.UIParent)
+	eq(x, 960 + 500 + 36)
+	eq(y, 540 - 300 + 12 + 4)
+	ok(frame.clamped, "kept on the screen")
+end)
+
+test("buffs: a click uses a missing item, puts an oil on its weapon or casts your own buff", function()
+	local w, ns = load({ knownSpells = { 1459 }, equipped = { [16] = 18878 } })
+	Preset(ns, {
+		name = "D",
+		entries = {
+			{ kind = "item", ids = { 13454 } },
+			{ kind = "weapon", slot = "main", ids = { 20749 } },
+			{ kind = "item", ids = { 13512 } },
+		},
+	})
+	w:SetBags(13454, 1)
+	w:SetBags(20749, 1)
+	w:SetGroup("party", { PRIEST })
+	In(w)
+	local rows = Open(ns).rows
+	same(Names(rows), {
+		"Arcane Intellect",
+		"Power Word: Fortitude",
+		"Divine Spirit",
+		"Greater Arcane Elixir",
+		"Brilliant Wizard Oil",
+		"Flask of Supreme Power",
+	})
+	same({ rows[1].type, rows[1].spell, rows[1].unit }, { "spell", "Arcane Intellect", "player" }, "cast on you")
+	eq(rows[2].type, nil, "the priest's to give")
+	same({ rows[4].type, rows[4].item }, { "item", "item:13454" })
+	same({ rows[5].type, rows[5].macrotext }, { "macro", "/use item:20749\n/use 16" })
+	eq(rows[6].type, nil, "none in bags")
+	local row = rows[1].frame
+	ok(row.protected, "the game's secure action button")
+	eq(row:GetAttribute("useOnKeyDown"), false, "acts on the click's release")
+	same(row.clickButtons, { "LeftButtonUp" })
+	w:GainAura(10157, 3600)
+	Settle(w)
+	rows = ns.BuffList.Shown().rows
+	same({ rows[1].name, rows[1].checked }, { "Arcane Intellect", true })
+	eq(rows[1].type, nil, "an hour left: no click")
+	w:GainAura(10157, 120)
+	w:LoseAura(10157)
+	w:GainAura(10157, 120)
+	Settle(w)
+	rows = ns.BuffList.Shown().rows
+	eq(rows[1].type, "spell", "running out: a click renews it")
+end)
+
+test("buffs: the list closes as a fight starts, can't open in one, and stays closed after", function()
+	local w, ns = load({ knownSpells = { 1459 } })
+	In(w)
+	Open(ns)
+	ok(ns.BuffList.IsShown())
+	w:EnterCombat()
+	ok(not ns.BuffList.IsShown(), "closed as the fight starts")
+	local button = ns.Buffs.Button()
+	button.scripts.OnClick(button, "LeftButton")
+	ok(not ns.BuffList.IsShown(), "not in combat")
+	w:LeaveCombat()
+	w:Advance(1.5)
+	ok(Counter(ns).shown)
+	ok(not ns.BuffList.IsShown(), "stays closed after the fight")
+	Open(ns)
+	ok(ns.BuffList.IsShown())
+	-- Should addon code be late, the game itself closes it as combat starts.
+	w.combatLockdown = true
+	w:RunStateDrivers()
+	ok(not ns.BuffList.IsShown(), "the game closes it")
+	w.combatLockdown = false
+	w:RunStateDrivers()
+	ok(not ns.BuffList.IsShown(), "and doesn't open it again")
+end)
+
+test("buffs: the counter moves with the others and resets to its spot", function()
+	local w, ns = load({ knownSpells = { 1459 } })
+	In(w)
+	ns.Mover.Unlock()
+	local box
+	for _, child in ipairs({ ns.Buffs.Frame():GetChildren() }) do
+		if child.spec then
+			box = child
+		end
+	end
+	ok(box and box:IsShown(), "a box while moving")
+	eq(box.label:GetText(), "Buffs")
+	ns.Mover.Lock()
+	ns.Set("buffsX", 100)
+	ns.Set("buffsY", -50)
+	eq(select(4, ns.Buffs.Frame():GetPoint(1)), 100)
+	ns.Buffs.ResetPosition()
+	eq(ns.db.buffsX, -360)
+	eq(ns.db.buffsY, 120)
+end)
