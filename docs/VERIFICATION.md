@@ -588,6 +588,10 @@ can't be recovered: Auctionator's public API gives only its last price.
 - [ ] /reload. With quests ready to turn in, point at the orange part of the XP bar: a tooltip
       "Quests ready to turn in" lists them with their XP, most first, and a Total line with the
       share of the level. Quests not done yet aren't in it.
+- [ ] Each quest shows its zone after its name in grey ("Red Linen Goods · Westfall"), the same
+      heading it has in the quest log (L); class or profession quests show that heading instead.
+- [ ] Collapse that zone's heading in the quest log (click the heading), point at the orange part
+      again: its done quests are still listed, and the orange part and "Quests done" stay the same.
 - [ ] Hand one in while pointing (or right after): the list and the total follow.
 - [ ] Clicking on the bar (orange part included) still reaches the world behind it (camera turns,
       targeting); the purple and blue parts show no tooltip.
@@ -671,3 +675,13 @@ New files: restart the game fully (not just /reload).
       house: it follows.
 - [ ] No errors in BugSack.
 
+## 36. Buff lists per profile
+
+- [ ] `/reload` on the character whose profile had picked a list (Buffs > Lists): its lists are
+      all there, with the same Dungeons/Raids ticks; the label reads "This profile uses it in:".
+- [ ] On a character with another profile that never picked one: Lists says "This profile has no
+      lists yet". Make one there; back on the first character, it isn't in that profile's lists.
+- [ ] Profiles: switch this character to the other profile; the buff counter and the Lists tab
+      follow at once (that profile's lists and picks). Switch back.
+- [ ] New profile: the copy has the same lists. Reset asks first and says the buff lists go.
+- [ ] No errors in BugSack.

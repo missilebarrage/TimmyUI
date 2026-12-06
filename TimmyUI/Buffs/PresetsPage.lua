@@ -33,6 +33,7 @@ local partyChecks, blessingChecks = {}, {}
 local rows = {}
 local rowsTop = 0 -- where the first entry row starts in the scroll area
 local selected -- the ID of the preset being edited
+local selectedIn -- the profile it is in (each profile has its own lists, their IDs too)
 local confirming = 0 -- Delete's "Sure?": its generation (0: not asking)
 
 local function MyClass()
@@ -48,12 +49,24 @@ local function ClassName(class)
 	return class:sub(1, 1) .. class:sub(2):lower()
 end
 
--- The preset being edited (the first one when none is picked or it is gone), or nil.
+local function Profile()
+	local _, profile = ns.Profiles.Current()
+	return profile
+end
+
+-- Edits preset `id` of the profile in use.
+local function SetSelected(id)
+	selected, selectedIn = id, Profile()
+end
+
+-- The preset being edited (the first one when none is picked, it is gone or the profile in use
+-- changed), or nil.
 local function Selected()
-	local preset = selected and Presets.Get(selected)
+	local profile = Profile()
+	local preset = selectedIn == profile and selected and Presets.Get(selected)
 	if not preset then
 		preset = Presets.All()[1]
-		selected = preset and preset.id or nil
+		selected, selectedIn = preset and preset.id or nil, profile
 	end
 	return preset
 end
@@ -372,7 +385,7 @@ function BuffsPage.Refresh()
 	if not controls.name:HasFocus() then
 		controls.name:SetText(preset.name)
 	end
-	controls.useLabel:SetText(L.BUFF_USE_ON:format(UnitName("player") or ""))
+	controls.useLabel:SetText(L.BUFF_USE_ON)
 	controls.dungeons:Refresh()
 	controls.raids:Refresh()
 	for _, buff in ipairs(Data.PARTY) do
@@ -394,7 +407,7 @@ end
 --- Edits preset `id` (when the page shows).
 function BuffsPage.Select(id)
 	if id and Presets.Get(id) then
-		selected = id
+		SetSelected(id)
 	end
 	if page and confirming ~= 0 then
 		StopConfirming()
@@ -719,6 +732,12 @@ function BuffsPage.Attach(host)
 			BuffsPage.Refresh()
 		end
 	end)
+	-- Another profile's lists: a Delete asked about the one before isn't asked about these.
+	ns.On("PROFILE_CHANGED", function()
+		if confirming ~= 0 then
+			StopConfirming()
+		end
+	end)
 	-- A preset item's name came from the server: its row can say it.
 	ns.RegisterEvent("ITEM_DATA_LOAD_RESULT", function(itemID, success)
 		if success and page:IsVisible() and Presets.HasItem(itemID) then
@@ -734,7 +753,7 @@ function BuffsPage.Open(id)
 		return
 	end
 	if id and Presets.Get(id) then
-		selected = id
+		SetSelected(id)
 	end
 	ns.Window.Open("buffs", "lists")
 end

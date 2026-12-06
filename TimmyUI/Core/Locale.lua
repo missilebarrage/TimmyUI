@@ -78,7 +78,7 @@ L.WINDOW_PROFILES = "Profiles"
 L.WINDOW_PROFILE = "Profile: %s"
 L.PAGE_PROFILES = "Your settings saved by name: each character uses one, and several can share one."
 L.PROFILES_HELP =
-	"A profile holds every setting in this window, the frame positions, the alert messages and the Professions settings. Each character uses one; a character that hasn't picked one uses the profile for new characters. Flight path labels, buff lists, remembered binds, waypoints and saved prices belong to the whole account, the same on every character."
+	"A profile holds every setting in this window, the frame positions, the alert messages, the buff lists and the Professions settings. Each character uses one; a character that hasn't picked one uses the profile for new characters. Flight path labels, remembered binds, waypoints and saved prices belong to the whole account, the same on every character."
 L.PROFILES_THIS_CHARACTER = "This character"
 L.PROFILES_USES = "%s uses"
 L.PROFILES_USES_TOOLTIP = "Switching applies at once: every setting, frame and message follows."
@@ -88,9 +88,10 @@ L.PROFILES_NEW = "New profile"
 L.PROFILES_NEW_TOOLTIP =
 	"A copy of the profile in use, named after this character, which uses it from now on. Type another name in the box above."
 L.PROFILES_COPY_FROM = "Copy from..."
-L.PROFILES_COPY_FROM_TOOLTIP = "Another profile's settings, frame positions and messages replace this one's."
+L.PROFILES_COPY_FROM_TOOLTIP =
+	"Another profile's settings, frame positions, messages and buff lists replace this one's."
 L.PROFILES_RESET = "Reset"
-L.PROFILES_RESET_TOOLTIP = "Back to the defaults: every feature off, the frames in their first places."
+L.PROFILES_RESET_TOOLTIP = "Back to the defaults: every feature off, the frames in their first places, no buff lists."
 L.PROFILES_DELETE = "Delete"
 L.PROFILES_DELETE_TOOLTIP = "Characters that use it go to the profile for new characters."
 L.PROFILES_DELETE_DEFAULT = "New characters use this profile: pick another one for them first."
@@ -110,11 +111,11 @@ L.PROFILES_NAME_TAKEN = 'There is already a profile named "%s".'
 L.PROFILES_NAME_EMPTY = "A profile needs a name."
 L.PROFILES_COPY_TITLE = 'Copy from "%s"?'
 L.PROFILES_COPY_TEXT =
-	'The settings, frame positions and messages of "%s" replace those of "%s". This can\'t be undone.'
+	'The settings, frame positions, messages and buff lists of "%s" replace those of "%s". This can\'t be undone.'
 L.PROFILES_COPY = "Copy"
 L.PROFILES_RESET_TITLE = 'Reset "%s"?'
 L.PROFILES_RESET_TEXT =
-	"Every feature goes off, the frames go back to their first places and the messages to the two combat ones (off). This can't be undone; /timmy setup helps you pick features again."
+	"Every feature goes off, the frames go back to their first places, the messages to the two combat ones (off), and its buff lists are deleted. This can't be undone; /timmy setup helps you pick features again."
 L.PROFILES_DELETE_TITLE = 'Delete "%s"?'
 L.PROFILES_DELETE_TEXT = 'Characters that use it go to "%s". This can\'t be undone.'
 L.PROFILE_NEW = "Profile"
@@ -400,7 +401,7 @@ L.OPTION_BUFFS_EVERYWHERE_TOOLTIP =
 L.OPTION_BUFF_PRESETS = "Lists"
 L.BUTTON_BUFF_PRESETS = "Customize"
 L.OPTION_BUFF_PRESETS_TOOLTIP =
-	"Opens the Lists tab: your buff lists, what you want on you for a kind of run, such as Arcane Dungeon or Arcane Fire Raid, and which one each character uses in dungeons and in raids. Start one from a built-in preset for your class and spec."
+	"Opens the Lists tab: your buff lists, what you want on you for a kind of run, such as Arcane Dungeon or Arcane Fire Raid, and which one you use in dungeons and in raids. Each profile has its own. Start one from a built-in preset for your class and spec."
 L.BUFFS_RESET_TOOLTIP = "Puts the buff counter back left of the middle of the screen."
 L.BUFFS_POSITION_RESET = "Buff counter position reset."
 L.BUFFS_MOVER = "Buffs"
@@ -429,7 +430,7 @@ L.BUFFS_MENU_EDIT = "Edit lists..."
 L.BUFF_PRESETS = "Lists"
 L.BUFF_PRESETS_TITLE = "Buff Lists"
 L.BUFF_PRESETS_HELP =
-	"A list is what you want on you for a kind of run. Pick which one this character uses in dungeons and in raids, here or by right-clicking the buff counter. New starts an empty list, or one from a built-in preset for your class and spec. Items count when their buff is on you, Weapon when that weapon has the oil, stone or imbue on it, Buff when that spell's buff is on you. To find a buff's spell ID, type /tui buffs while it is on you."
+	"A list is what you want on you for a kind of run. Each profile has its own lists: pick which one it uses in dungeons and in raids, here or by right-clicking the buff counter. New starts an empty list, or one from a built-in preset for your class and spec. Items count when their buff is on you, Weapon when that weapon has the oil, stone or imbue on it, Buff when that spell's buff is on you. To find a buff's spell ID, type /tui buffs while it is on you."
 L.BUFF_NEW = "New"
 L.BUFF_NEW_EMPTY = "Empty list"
 L.BUFF_NEW_PRESETS = "%s presets"
@@ -440,13 +441,13 @@ L.BUFF_DELETE_SURE = "Sure?"
 L.BUFF_EXPORT = "Export"
 L.BUFF_IMPORT = "Import"
 L.BUFF_NAME = "Name"
-L.BUFF_USE_ON = "Use on %s in:"
+L.BUFF_USE_ON = "This profile uses it in:"
 L.BUFF_DUNGEONS = "Dungeons"
 L.BUFF_RAIDS = "Raids"
 L.BUFF_MARK_DUNGEONS = " (dungeons)"
 L.BUFF_MARK_RAIDS = " (raids)"
 L.BUFF_MARK_BOTH = " (dungeons, raids)"
-L.BUFF_NO_PRESETS = "No lists yet. Click New, or Import one."
+L.BUFF_NO_PRESETS = "This profile has no lists yet. Click New, or Import one."
 L.BUFF_PARTY = "Party buffs"
 L.BUFF_PARTY_HELP = "Ticked buffs count once someone in your group can give them, or you can."
 L.BUFF_DEFAULTS = "Defaults"

@@ -1,17 +1,20 @@
 -- Profiles: TimmyUI's settings saved by name. A profile holds every setting of /timmy, the frame
--- positions, the alert messages and the Professions part's settings. Each character uses one
--- (TimmyUIDB.profileKeys[GUID]) and several can share one; a character that hasn't picked one uses
--- the profile for new characters (TimmyUIDB.defaultProfile, "Default" at first). The rest of what
--- TimmyUI saves belongs to the whole account: flight path labels, buff lists and each
--- character's picks, remembered binds, waypoints, loot and price history, cooldowns.
+-- positions, the alert messages, the buff lists (with its picks for dungeons and raids) and the
+-- Professions part's settings. Each character uses one (TimmyUIDB.profileKeys[GUID]) and several
+-- can share one; a character that hasn't picked one uses the profile for new characters
+-- (TimmyUIDB.defaultProfile, "Default" at first). The rest of what TimmyUI saves belongs to the
+-- whole account: flight path labels, remembered binds, waypoints, loot and price history,
+-- cooldowns.
 --
--- ns.db reads and writes a setting (a key of ns.DEFAULTS) or the messages (rules) in the profile
--- in use, and anything else in TimmyUIDB, so the rest of TimmyUI needn't know about profiles.
+-- ns.db reads and writes a setting (a key of ns.DEFAULTS), the messages (rules) or the buff lists
+-- in the profile in use, and anything else in TimmyUIDB, so the rest of TimmyUI needn't know about
+-- profiles.
 -- Switching announces each setting whose value changes (SETTING_CHANGED), the messages
 -- (RULES_CHANGED) and the Professions settings (CF_SETTINGS_CHANGED), so everything follows at
 -- once, then PROFILE_CHANGED. Not in combat: some frames can't change then.
 --
--- Saved in TimmyUIDB.profiles: [name] = { <settings>, rules = { ... }, craft = { ... } }.
+-- Saved in TimmyUIDB.profiles: [name] = { <settings>, rules = { ... }, craft = { ... },
+-- buffPresets = { ... }, buffPresetNext = n, buffPicks = { dungeon = ID, raid = ID } }.
 local _, ns = ...
 local L = ns.L
 
@@ -25,8 +28,8 @@ local account -- TimmyUIDB
 local active, activeName -- the profile in use and its name
 local me -- this character's GUID, once the game says it
 
--- The keys a profile holds: every setting, and the messages.
-local IN_PROFILE = { rules = true }
+-- The keys a profile holds: every setting, the messages and the buff lists.
+local IN_PROFILE = { rules = true, buffPresets = true, buffPresetNext = true, buffPicks = true }
 for key in pairs(ns.DEFAULTS) do
 	IN_PROFILE[key] = true
 end

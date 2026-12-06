@@ -13,8 +13,9 @@
 -- The time at this level comes from /played, asked once a login with its two chat lines kept
 -- out of the chat windows, then counted on; a level-up starts it at 0.
 --
--- Pointing at the orange part lists the done quests with their XP, most first, and all of it
--- together. Clicks go through the bar to the world, there too.
+-- Pointing at the orange part lists the done quests with their zones (the quest log's headings
+-- above them) and their XP, most first, and all of it together. Clicks go through the bar to the
+-- world, there too.
 --
 -- Hidden at the level cap and with XP gains switched off. While it's on, the game's own XP bar is
 -- out of sight (its reputation bar isn't touched). Off until
@@ -39,6 +40,7 @@ local MUTE_FOR = 10 -- seconds at most the chat windows go without /played's ans
 
 -- Text colours (RRGGBB) and the bar's (r, g, b, a).
 local LABEL, VALUE, QUEST_TEXT, RESTED_TEXT = "c8c8ae", "ffffff", "f0a040", "70a0e8"
+local ZONE_TEXT = "999999" -- a done quest's zone, after its title in the tooltip
 local QUEST_RGB = { 0.94, 0.63, 0.25 } -- QUEST_TEXT, for the tooltip
 local LABEL_RGB = { 0.78, 0.78, 0.68 } -- LABEL
 local XP_FILL = { 0.62, 0.40, 1, 1 }
@@ -46,7 +48,7 @@ local QUEST_FILL = { 0.88, 0.55, 0.09, 1 }
 local RESTED_FILL = { 0.2, 0.4, 0.85, 0.75 }
 local BACKGROUND = { 0, 0, 0, 0.45 }
 local EDGE = { 0, 0, 0, 1 }
-local DOT = " \194\183 " -- " · " between the done quests and the rested XP
+local DOT = " \194\183 " -- " · ": between the done quests and the rested XP, a quest and its zone
 
 local anchor -- placed by xpBarX/xpBarY; the mover's box hangs on it, so it never hides
 local panel -- the bar and its texts, shown below the cap
@@ -54,7 +56,7 @@ local font
 local fills = {} -- xp, quest, rested: textures along the bar
 local texts = {} -- topLeft, topRight, level, values, percent, bottomLeft, bottomRight
 local questXP = 0 -- the done quests' XP, from the last look at the log
-local doneQuests = {} -- and the quests: { title, xp } each, most XP first
+local doneQuests = {} -- and the quests: { title, zone, xp } each, most XP first
 local questHover -- over the orange part: its tooltip
 local scanQueued = false
 local ticking, generation = false, 0
@@ -194,21 +196,32 @@ end
 ------------------------------------------------------------------------------
 -- The done quests
 
--- The quests in your log that are done (ready to hand in): { title, xp } each, most XP first,
--- and their XP together.
+-- The quests in your log that are done (ready to hand in): { title, zone, xp } each, most XP
+-- first, and their XP together. A quest's zone is the quest log's heading above it (nil without
+-- one). On WoW Forever the log lists the quests under a heading collapsed in the quest log too
+-- (its map's quest log hides them itself), so they count.
 local function DoneQuests()
 	local log = C_QuestLog
 	local list, total = {}, 0
 	if not (log and log.GetNumQuestLogEntries and log.GetInfo and log.IsComplete and GetQuestLogRewardXP) then
 		return list, total
 	end
+	local zone
 	for index = 1, Plain(log.GetNumQuestLogEntries(), "number") or 0 do
 		local info = log.GetInfo(index)
-		local id = type(info) == "table" and not info.isHeader and Plain(info.questID, "number")
-		if id and id > 0 and log.IsComplete(id) == true then
-			local xp = Plain(GetQuestLogRewardXP(id), "number") or 0
-			total = total + xp
-			list[#list + 1] = { title = Plain(info.title, "string") or L.XP_QUEST_UNKNOWN:format(id), xp = xp }
+		if type(info) == "table" and info.isHeader then
+			zone = Plain(info.title, "string")
+			if zone == "" then
+				zone = nil
+			end
+		else
+			local id = type(info) == "table" and Plain(info.questID, "number")
+			if id and id > 0 and log.IsComplete(id) == true then
+				local xp = Plain(GetQuestLogRewardXP(id), "number") or 0
+				total = total + xp
+				local title = Plain(info.title, "string") or L.XP_QUEST_UNKNOWN:format(id)
+				list[#list + 1] = { title = title, zone = zone, xp = xp }
+			end
 		end
 	end
 	table.sort(list, function(a, b)
@@ -296,14 +309,15 @@ local function Segment(texture, from, to)
 	texture:Show()
 end
 
--- The done quests with their XP, most first, and all of it together (also as a share of the
--- level), for the orange part of the bar.
+-- The done quests with their zones and XP, most first, and all of it together (also as a share
+-- of the level), for the orange part of the bar.
 local function ShowQuests(owner)
 	GameTooltip:SetOwner(owner, "ANCHOR_TOP")
 	GameTooltip:SetText(L.XP_QUESTS_READY)
 	local r, g, b = QUEST_RGB[1], QUEST_RGB[2], QUEST_RGB[3]
 	for _, quest in ipairs(doneQuests) do
-		GameTooltip:AddDoubleLine(quest.title, L.XP_QUEST_XP:format(Thousands(quest.xp)), 1, 1, 1, r, g, b)
+		local left = quest.zone and quest.title .. Color(ZONE_TEXT, DOT .. quest.zone) or quest.title
+		GameTooltip:AddDoubleLine(left, L.XP_QUEST_XP:format(Thousands(quest.xp)), 1, 1, 1, r, g, b)
 	end
 	local total = L.XP_QUEST_XP:format(Thousands(questXP))
 	local _, _, max = Experience()

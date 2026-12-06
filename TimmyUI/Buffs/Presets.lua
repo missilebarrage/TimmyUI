@@ -1,11 +1,13 @@
 -- Buff presets: named lists of what you want on you for a kind of run ("Arcane Dungeon",
--- "Arcane Fire Raid"), shared by every character on the account. A preset holds:
+-- "Arcane Fire Raid"), each profile's own (Core/Profiles.lua): characters sharing a profile share
+-- its lists, and switching profiles switches them. A preset holds:
 --   party      the class buffs it expects or not, only where that differs from the class
 --              defaults (Data.lua): the same preset suits whoever uses it
 --   blessings  the paladin blessings it wants, the most wanted first (nil: the defaults)
 --   entries    items (elixirs, flasks, food: their buff counts), weapon enhancements (oils,
 --              stones: a temporary enchant on that weapon counts) and other buffs (by spell)
--- Each character picks one for dungeons and one for raids (TimmyUIDB.buffPresetFor[GUID]).
+-- The profile picks one for dungeons and one for raids. Saved in each profile: buffPresets (the
+-- lists), buffPresetNext (the next list's ID) and buffPicks = { dungeon = ID, raid = ID }.
 -- A preset travels as an export string: "!TUIB1!" and the game's own encoding (CBOR,
 -- compressed, base64), read back through the same checks as saved data.
 local _, ns = ...
@@ -32,13 +34,7 @@ local CONTEXTS = { dungeon = true, raid = true }
 local function Changed()
 	ns.Fire("BUFF_PRESETS_CHANGED")
 end
-
-local function Plain(value, kind)
-	if issecretvalue and issecretvalue(value) or type(value) ~= kind then
-		return nil
-	end
-	return value
-end
+ns.On("PROFILE_CHANGED", Changed) -- another profile: its own lists
 
 local function ValidID(id)
 	return type(id) == "number" and id >= 1 and id <= MAX_ID and id == math.floor(id)
@@ -137,11 +133,12 @@ local function UniqueName(list, name, except)
 	return name
 end
 
---- Cleans the saved presets and picks (at ADDON_LOADED): broken entries go, IDs are made
---- unique, names too, and picks of presets that are gone are dropped.
-function Presets.Load(db)
+--- Cleans a profile's presets and picks (ns.CleanProfile, at ADDON_LOADED and for a new profile):
+--- broken entries go, IDs are made unique, names too, and picks of presets that are gone are
+--- dropped.
+function Presets.CleanProfile(profile)
 	local list, used, highest = {}, {}, 0
-	local saved = type(db.buffPresets) == "table" and db.buffPresets or {}
+	local saved = type(profile.buffPresets) == "table" and profile.buffPresets or {}
 	for _, raw in ipairs(saved) do
 		if #list == MAX_PRESETS then
 			break
@@ -157,7 +154,7 @@ function Presets.Load(db)
 			list[#list + 1] = clean
 		end
 	end
-	local nextID = ValidID(db.buffPresetNext) and db.buffPresetNext or 1
+	local nextID = ValidID(profile.buffPresetNext) and profile.buffPresetNext or 1
 	nextID = math.max(nextID, highest + 1)
 	for _, preset in ipairs(list) do
 		if not preset.id then
@@ -170,26 +167,71 @@ function Presets.Load(db)
 		preset.name = UniqueName(named, preset.name)
 		named[#named + 1] = preset
 	end
-	db.buffPresets = list
-	db.buffPresetNext = nextID
-
+	profile.buffPresets = list
+	profile.buffPresetNext = nextID
 	local picks = {}
-	if type(db.buffPresetFor) == "table" then
-		for guid, pick in pairs(db.buffPresetFor) do
-			if type(guid) == "string" and guid ~= "" and type(pick) == "table" then
-				local kept = {}
-				for context in pairs(CONTEXTS) do
-					if used[pick[context]] then
-						kept[context] = pick[context]
-					end
-				end
-				if next(kept) then
-					picks[guid] = kept
-				end
+	if type(profile.buffPicks) == "table" then
+		for context in pairs(CONTEXTS) do
+			if used[profile.buffPicks[context]] then
+				picks[context] = profile.buffPicks[context]
 			end
 		end
 	end
-	db.buffPresetFor = picks
+	profile.buffPicks = picks
+	return profile
+end
+
+--- Buff lists, each profile's (until 0.1.1 the account's; at ADDON_LOADED, before Core/Profiles.lua
+--- reads the profiles): the account's lists go to the profiles of the characters that picked one (with
+--- their picks), or to every profile when none did; nothing is lost. Before profiles existed,
+--- the lists stay where Profiles.Init makes the Default profile from them, with a character's picks.
+--- Profiles may share the account's tables here: Presets.CleanProfile, run on each profile right
+--- after, builds each one's own.
+function Presets.MoveToProfiles(db)
+	local lists, nextID, picksFor = db.buffPresets, db.buffPresetNext, db.buffPresetFor
+	db.buffPresets, db.buffPresetNext, db.buffPresetFor = nil, nil, nil
+	if type(lists) ~= "table" or #lists == 0 then
+		return -- none to move
+	end
+	-- Each character's picks, in a fixed order (one profile can have several characters).
+	local guids = {}
+	for guid, pick in pairs(type(picksFor) == "table" and picksFor or {}) do
+		if type(guid) == "string" and guid ~= "" and type(pick) == "table" then
+			guids[#guids + 1] = guid
+		end
+	end
+	table.sort(guids)
+	if type(db.profiles) ~= "table" then
+		-- From before profiles: everyone used the same settings; a character's picks come along.
+		local first = guids[1]
+		db.buffPresets, db.buffPresetNext = lists, nextID
+		db.buffPicks = first and picksFor[first] or nil
+		return
+	end
+	local keys = type(db.profileKeys) == "table" and db.profileKeys or {}
+	local fallback = type(db.defaultProfile) == "string" and db.defaultProfile or "Default"
+	local picker = {} -- [profile name] = the character whose picks it takes
+	for _, guid in ipairs(guids) do
+		local name = type(keys[guid]) == "string" and keys[guid] or fallback
+		if type(db.profiles[name]) == "table" and not picker[name] then
+			picker[name] = guid
+		end
+	end
+	for name, profile in pairs(db.profiles) do
+		if type(profile) == "table" and (picker[name] or next(picker) == nil) then
+			local own = profile.buffPresets
+			if type(own) == "table" and #own > 0 then
+				-- It has lists already (an older TimmyUI ran in between): the account's join them, and
+				-- Presets.CleanProfile gives any clashing ID or name a new one.
+				for _, preset in ipairs(lists) do
+					own[#own + 1] = preset
+				end
+			else
+				profile.buffPresets, profile.buffPresetNext = lists, nextID
+				profile.buffPicks = picker[name] and picksFor[picker[name]] or nil
+			end
+		end
+	end
 end
 
 ------------------------------------------------------------------------------
@@ -257,21 +299,17 @@ function Presets.Rename(id, text)
 	return true
 end
 
---- Removes preset `id`; every character's pick of it goes too.
+--- Removes preset `id`; the profile's picks of it go too.
 function Presets.Remove(id)
 	local preset, index = Find(id)
 	if not preset then
 		return false
 	end
 	table.remove(ns.db.buffPresets, index)
-	for guid, pick in pairs(ns.db.buffPresetFor) do
-		for context in pairs(CONTEXTS) do
-			if pick[context] == id then
-				pick[context] = nil
-			end
-		end
-		if not next(pick) then
-			ns.db.buffPresetFor[guid] = nil
+	local picks = ns.db.buffPicks
+	for context in pairs(CONTEXTS) do
+		if picks[context] == id then
+			picks[context] = nil
 		end
 	end
 	Changed()
@@ -442,11 +480,7 @@ function Presets.HasItem(itemID)
 end
 
 ------------------------------------------------------------------------------
--- Each character's picks
-
-local function Guid()
-	return Plain(UnitGUID("player"), "string")
-end
+-- The profile's picks
 
 --- Which pick applies now: "raid" in a raid instance, "dungeon" in a dungeon; elsewhere by
 --- the group ("raid" in a raid group, else "dungeon").
@@ -460,25 +494,20 @@ function Presets.Context()
 	return IsInRaid and IsInRaid() and "raid" or "dungeon"
 end
 
---- This character's preset ID for `context` ("dungeon" or "raid"), or nil.
+--- The profile's preset ID for `context` ("dungeon" or "raid"), or nil.
 function Presets.Assigned(context)
-	local guid = Guid()
-	local pick = guid and ns.db.buffPresetFor[guid]
-	local id = pick and pick[context]
+	local id = ns.db.buffPicks[context]
 	return id and Find(id) and id or nil
 end
 
---- Makes preset `id` (nil: none) this character's pick for `context`.
+--- Makes preset `id` (nil: none) the profile's pick for `context`.
 function Presets.Assign(context, id)
-	local guid = Guid()
-	if not (guid and CONTEXTS[context]) or (id ~= nil and not Find(id)) then
+	if not CONTEXTS[context] or (id ~= nil and not Find(id)) then
 		return false
 	end
-	local picks = ns.db.buffPresetFor
-	local pick = picks[guid] or {}
-	if pick[context] ~= id then
-		pick[context] = id
-		picks[guid] = next(pick) and pick or nil
+	local picks = ns.db.buffPicks
+	if picks[context] ~= id then
+		picks[context] = id
 		Changed()
 	end
 	return true

@@ -30,14 +30,14 @@ closes when a fight starts; Escape closes it and you can drag it by its empty pa
 Options > AddOns > TimmyUI has a button that opens it.
 
 **Profiles** (the sidebar's Profiles row): your settings saved by name. A profile holds every
-setting in the window, the frame positions, the alert messages and the Professions settings;
-each character uses one, and several can share one. Pick this character's profile and it applies
+setting in the window, the frame positions, the alert messages, the buff lists and the
+Professions settings; each character uses one, and several can share one. Pick this character's profile and it applies
 at once; **New profile** copies the one in use under this character's name (rename it in the
 box), **Copy from...** fills it from another, **Reset** puts it back to the defaults and
 **Delete** removes it (each asks first). **New characters use** sets the profile of a character
 that hasn't picked one, and the list of your other characters (once they have logged in) sets
-theirs. `/tui profile` names yours; `/tui profile <name>` switches. Flight path labels, buff lists,
-remembered binds, waypoints and saved prices belong to the whole account. Settings from before
+theirs. `/tui profile` names yours; `/tui profile <name>` switches. Flight path labels, remembered binds,
+waypoints and saved prices belong to the whole account. Settings from before
 profiles are the **Default** profile, used by every character until you pick another.
 
 Every feature starts **off** on a new install. Half a second after the first loading screen (out
@@ -260,8 +260,9 @@ Level-up in: 11m (23.6K XP/h)                Quests done: 12.3% · Rested: 0.0%
 - **On the bar**: your level, your XP of the level's (and what it still needs), and how far you
   are, with where handing in your done quests would take you in brackets. It fills purple with
   your XP, orange with the XP of the quests in your log that are done, then blue with your
-  rested XP. Point at the orange part for those quests with their XP, most first, and the total
-  (also as a share of the level); it follows your quest log while it shows. Clicks still go
+  rested XP. Point at the orange part for those quests with their zones (the quest log's
+  headings) and XP, most first, and the total (also as a share of the level); it follows your
+  quest log while it shows. Clicks still go
   through the bar to the world.
 - **Above it**: the time you have played at this level (from `/played`, asked once a login with
   its chat lines kept out of the chat windows, then counted on; a level-up starts it at 0) and
@@ -341,14 +342,15 @@ class colours) or how many of the item you carry: dimmed light grey when you cou
 (none in your bags). Click a row to use it: a missing elixir, flask or food is used, an oil or
 stone goes on its weapon (the game asks before replacing another enchant), and a buff you can
 cast yourself is cast on you. A buff running out can be renewed the same way. Right-click the
-counter to pick this character's list for here, or to open the lists. The counter and the list
+counter to pick the profile's list for here, or to open the lists. The counter and the list
 hide in combat and during boss encounters, when the game hides buffs from addons; the list
 closes as a fight starts (its buttons are the game's secure ones) and opens again only on a
 click.
 
 **Lists** (the Buffs page's **Lists** tab, or **Customize**): what you want on you for a kind of run, such as
-Arcane Dungeon or Arcane Fire Raid, shared by all your characters. Each character picks one for
-dungeons and one for raids ("Use on <name> in: Dungeons, Raids"). A list holds its own choice
+Arcane Dungeon or Arcane Fire Raid. Each profile has its own lists (characters sharing a profile
+share them, and switching profiles switches them) and picks one for dungeons and one for raids
+("This profile uses it in: Dungeons, Raids"); **New profile** copies them with the rest. A list holds its own choice
 of class buffs and blessings (ticked ones count; your class's defaults until you change them,
 and **Defaults** puts them back) and its entries, one row each: the kind (Item, Weapon or Buff),
 the IDs (several, with commas: any of them counts), and for a weapon the hand. **Export** gives

@@ -3041,13 +3041,29 @@ function World:GainXP(amount)
 	self:Fire("PLAYER_XP_UPDATE", "player")
 end
 
---- A quest in the log worth `xp`, done (`complete`) or not.
-function World:AddQuest(id, xp, complete)
-	local count = 0
-	for _ in pairs(self.questLog) do
-		count = count + 1
+-- The quest log's last line: a quest's or a heading's.
+local function LastLogIndex(w)
+	local last = 0
+	for _, quest in pairs(w.questLog) do
+		last = math.max(last, quest.index or 0)
 	end
-	self.questLog[id] = { index = count + 1, xp = xp, complete = complete == true }
+	for index in pairs(w.questHeaders) do
+		last = math.max(last, index)
+	end
+	return last
+end
+
+--- A quest in the log worth `xp`, done (`complete`) or not, under the last heading added.
+function World:AddQuest(id, xp, complete)
+	self.questLog[id] = { index = LastLogIndex(self) + 1, xp = xp, complete = complete == true }
+	self:Fire("QUEST_LOG_UPDATE")
+end
+
+--- A heading in the quest log (a zone), over the quests added after it; `collapsed`: folded in the
+--- quest log. As on WoW Forever, C_QuestLog still lists a collapsed heading's quests (its map's
+--- quest log hides them itself).
+function World:AddQuestHeader(title, collapsed)
+	self.questHeaders[LastLogIndex(self) + 1] = { title = title, collapsed = collapsed == true }
 	self:Fire("QUEST_LOG_UPDATE")
 end
 
@@ -3065,6 +3081,11 @@ function World:TurnInQuest(id)
 			other.index = other.index - 1
 		end
 	end
+	local headers = {}
+	for index, header in pairs(self.questHeaders) do
+		headers[index > quest.index and index - 1 or index] = header
+	end
+	self.questHeaders = headers
 	self:GainXP(quest.xp)
 	self:Fire("QUEST_LOG_UPDATE")
 end
@@ -3536,19 +3557,34 @@ function World:BuildQuestFrames()
 		SelectAvailableQuest = Record("C_GossipInfo.SelectAvailableQuest"),
 	}
 	self.questLog = {} -- quest ID -> { index, pushable, xp (its reward), complete }
+	self.questHeaders = {} -- log index -> a heading: { title (a zone), collapsed }
 	env.GetQuestLogRewardXP = function(id)
 		local quest = w.questLog[id]
 		return quest and quest.xp or 0
 	end
 	env.C_QuestLog = {
 		GetNumQuestLogEntries = function()
-			local count = 0
+			local count, quests = 0, 0
 			for _, quest in pairs(w.questLog) do
 				count = math.max(count, quest.index or 0)
+				quests = quests + 1
 			end
-			return count, count
+			for index in pairs(w.questHeaders) do
+				count = math.max(count, index)
+			end
+			return count, quests
 		end,
 		GetInfo = function(index)
+			local header = w.questHeaders[index]
+			if header then
+				return {
+					title = header.title,
+					questID = 0,
+					isHeader = true,
+					isCollapsed = header.collapsed,
+					isHidden = false,
+				}
+			end
 			for id, quest in pairs(w.questLog) do
 				if quest.index == index then
 					return { questID = id, title = "Quest " .. id, isHeader = false, isHidden = false }

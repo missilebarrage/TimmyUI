@@ -388,8 +388,8 @@ local function DefaultRules()
 	}
 end
 
---- A profile's settings and messages, checked (in place): a missing or bad setting takes its
---- default; without messages, the two combat ones (off).
+--- A profile's settings, messages and buff lists, checked (in place): a missing or bad setting
+--- takes its default; without messages, the two combat ones (off); without lists, none.
 function ns.CleanProfile(profile)
 	for key, default in pairs(ns.DEFAULTS) do
 		local value = Normalize(key, profile[key])
@@ -406,6 +406,9 @@ function ns.CleanProfile(profile)
 			rules[#rules + 1] = SanitizeRule(rule)
 		end
 		profile.rules = rules
+	end
+	if ns.BuffPresets then
+		ns.BuffPresets.CleanProfile(profile)
 	end
 	return profile
 end
@@ -545,9 +548,10 @@ function ns.InitDB()
 		end
 	end
 	db.seenPins = pins
-	-- Buff presets and each character's picks (Buffs/Presets.lua cleans them).
+	-- Buff lists, each profile's (until 0.1.1 the account's): the account's go to the profiles
+	-- (Buffs/Presets.lua), before Profiles.Init below reads them.
 	if ns.BuffPresets then
-		ns.BuffPresets.Load(db)
+		ns.BuffPresets.MoveToProfiles(db)
 	end
 	-- Each character's trinket rotation, the trinkets' own settings and saved queues
 	-- (Trinkets/Rotation.lua cleans them).

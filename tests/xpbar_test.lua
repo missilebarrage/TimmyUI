@@ -380,12 +380,30 @@ local function TooltipLines(w)
 	return lines
 end
 
-test("xp bar: pointing at the orange part lists the done quests with their XP, most first", function()
+test("xp bar: done quests under a heading collapsed in the quest log count too, with their zone", function()
 	local w, ns = Leveling()
+	w:AddQuestHeader("Westfall", true)
 	w:AddQuest(101, 1300, true)
-	w:AddQuest(102, 1320, true)
+	Settle(w)
+	local hover = Frames(ns).questHover
+	ok(hover:IsShown(), "the orange part shows")
+	w.tooltip = {}
+	w:Hover(hover)
+	same(TooltipLines(w), {
+		"Quests ready to turn in",
+		"Quest 101|cff999999 \194\183 Westfall|r | 1,300 XP",
+		"Total | 1,300 XP (6.1%)",
+	})
+end)
+
+test("xp bar: pointing at the orange part lists the done quests with their zones and XP, most first", function()
+	local w, ns = Leveling()
+	w:AddQuest(104, 0, true) -- done, no XP; no heading above it: no zone
+	w:AddQuestHeader("Westfall")
+	w:AddQuest(101, 1300, true)
 	w:AddQuest(103, 900, false) -- not done: not listed
-	w:AddQuest(104, 0, true) -- done, no XP
+	w:AddQuestHeader("Elwynn Forest")
+	w:AddQuest(102, 1320, true)
 	Settle(w)
 	local hover = Frames(ns).questHover
 	ok(hover:IsShown(), "over the orange part")
@@ -396,18 +414,18 @@ test("xp bar: pointing at the orange part lists the done quests with their XP, m
 	w:Hover(hover)
 	same(TooltipLines(w), {
 		"Quests ready to turn in",
-		"Quest 102 | 1,320 XP",
-		"Quest 101 | 1,300 XP",
+		"Quest 102|cff999999 \194\183 Elwynn Forest|r | 1,320 XP",
+		"Quest 101|cff999999 \194\183 Westfall|r | 1,300 XP",
 		"Quest 104 | 0 XP",
 		"Total | 2,620 XP (12.3%)",
-	})
+	}, "each under the quest log's heading above it")
 	w.tooltipShown, w.tooltipOwner = true, hover
 	w.tooltip = {}
 	w:TurnInQuest(102)
 	Settle(w)
 	same(TooltipLines(w), {
 		"Quests ready to turn in",
-		"Quest 101 | 1,300 XP",
+		"Quest 101|cff999999 \194\183 Westfall|r | 1,300 XP",
 		"Quest 104 | 0 XP",
 		"Total | 1,300 XP (6.1%)",
 	}, "it follows the log while it shows")

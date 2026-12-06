@@ -1,5 +1,5 @@
--- Buffs: presets (what a kind of run wants), each character's picks, how saved data is
--- cleaned, and export strings.
+-- Buffs: presets (what a kind of run wants), each profile's own with its picks, how saved data
+-- is cleaned and moved, and export strings.
 
 local function Changes(ns)
 	local count = { n = 0 }
@@ -104,8 +104,8 @@ test("buff presets: party buffs are kept only where they differ from the class d
 	eq(preset.blessings, nil)
 end)
 
-test("buff presets: each character picks one for dungeons and one for raids; removing one drops its picks", function()
-	local w, ns = load(nil, { buffPresetFor = {} })
+test("buff presets: the profile picks one for dungeons and one for raids; removing one drops its picks", function()
+	local w, ns = load()
 	local P = ns.BuffPresets
 	local a = P.Add({ name = "A" })
 	local b = P.Add({ name = "B" })
@@ -120,16 +120,199 @@ test("buff presets: each character picks one for dungeons and one for raids; rem
 	eq(P.Context(), "raid", "in a raid group, outside instances")
 	w:Zone({ name = "The Deadmines", type = "party", map = 36 })
 	eq(P.Context(), "dungeon", "inside, the instance decides")
-	ns.db.buffPresetFor["Player-1-OTHER"] = { dungeon = a, raid = b }
 	P.Remove(a)
-	eq(P.Assigned("dungeon"), nil)
+	eq(P.Assigned("dungeon"), nil, "its pick goes")
 	eq(P.Assigned("raid"), b)
-	same({ next(ns.db.buffPresetFor["Player-1-OTHER"]) }, { "raid", b }, "everyone's picks of it go")
+	local _, profile = ns.Profiles.Current()
+	eq(profile.buffPicks.raid, b, "saved in the profile")
+	eq(w.env.TimmyUIDB.buffPicks, nil, "not on the account")
 	P.Remove(b)
-	eq(ns.db.buffPresetFor["Player-1-OTHER"], nil, "and empty picks with them")
-	P.Assign("dungeon", P.Add({ name = "C" }))
-	P.Assign("dungeon", nil)
-	eq(ns.db.buffPresetFor[w.env.UnitGUID("player")], nil, "none picked: nothing kept")
+	eq(next(profile.buffPicks), nil, "none picked: nothing kept")
+	ok(not P.Remove(b), "gone already")
+	profile.buffPicks.dungeon = 999
+	eq(P.Assigned("dungeon"), nil, "a pick of a list that's gone counts as none")
+end)
+
+test("buff presets: each profile has its own lists and picks; switching profiles switches them", function()
+	local w, ns = load()
+	local P = ns.BuffPresets
+	local changes = Changes(ns)
+	local arcane = P.Add({ name = "Arcane Dungeon" })
+	P.Assign("dungeon", arcane)
+	ns.Profiles.New("Druid")
+	eq(P.Get(arcane).name, "Arcane Dungeon", "a new profile starts as a copy of the one in use")
+	eq(P.Assigned("dungeon"), arcane)
+	P.Remove(arcane)
+	local feral = P.Add({ name = "Feral Raid" })
+	P.Assign("raid", feral)
+	local before = changes.n
+	ok(ns.Profiles.Use("Default"))
+	ok(changes.n > before, "the counter and the Lists tab hear of it")
+	eq(#P.All(), 1)
+	eq(P.All()[1].name, "Arcane Dungeon", "Default's own")
+	eq(P.Assigned("dungeon"), arcane)
+	eq(P.Assigned("raid"), nil)
+	ok(ns.Profiles.Use("Druid"))
+	eq(#P.All(), 1)
+	eq(P.All()[1].name, "Feral Raid")
+	eq(P.Assigned("dungeon"), nil)
+	eq(P.Assigned("raid"), feral)
+	eq(ns.Profiles.Get("Default").buffPresets[1].name, "Arcane Dungeon", "saved in each profile")
+	eq(w.env.TimmyUIDB.buffPresets, nil, "none on the account")
+	local _, again = load(nil, w.env.TimmyUIDB)
+	eq(again.BuffPresets.All()[1].name, "Feral Raid", "kept over a reload")
+	eq(again.BuffPresets.Assigned("raid"), feral)
+end)
+
+test("buff presets: Copy from brings another profile's lists; Reset leaves none", function()
+	local _, ns = load()
+	local P = ns.BuffPresets
+	local raid = P.Add({ name = "Arcane Raid" })
+	P.Assign("raid", raid)
+	ns.Profiles.New("Alt")
+	ok(ns.Profiles.Reset())
+	eq(#P.All(), 0, "Reset: no lists")
+	eq(P.Assigned("raid"), nil)
+	eq(P.Add({ name = "Fresh" }), 1)
+	ok(ns.Profiles.CopyFrom("Default"))
+	eq(#P.All(), 1, "in place of its own")
+	eq(P.All()[1].name, "Arcane Raid")
+	eq(P.Assigned("raid"), raid, "with its picks")
+	P.Rename(raid, "Mine")
+	eq(ns.Profiles.Get("Default").buffPresets[1].name, "Arcane Raid", "a copy")
+end)
+
+-- Saved variables of TimmyUI 0.1.1: buff lists on the account, each character's picks by GUID.
+local function From011(fields)
+	local sv = {
+		schema = 3,
+		buffPresets = { { id = 2, name = "Arcane Dungeon" }, { id = 4, name = "Arcane Raid" } },
+		buffPresetNext = 5,
+		profiles = { Default = { hold = 4 }, ["Tim Ashvale"] = {}, Druid = {} },
+		defaultProfile = "Default",
+	}
+	for key, value in pairs(fields) do
+		sv[key] = value
+	end
+	return sv
+end
+
+local function Names(ns, profile)
+	local names = {}
+	for i, preset in ipairs(ns.Profiles.Get(profile).buffPresets) do
+		names[i] = preset.id .. " " .. preset.name
+	end
+	return names
+end
+
+test("buff presets: from 0.1.1, the account's lists go to the profiles whose characters picked one", function()
+	local w, ns = load(
+		nil,
+		From011({
+			buffPresetFor = { ["Player-4372-00000001"] = { dungeon = 4, raid = 4 } },
+			profileKeys = { ["Player-4372-00000001"] = "Tim Ashvale", ["Player-4372-00000002"] = "Druid" },
+		})
+	)
+	local P = ns.BuffPresets
+	eq(ns.Profiles.Current(), "Tim Ashvale")
+	same(Names(ns, "Tim Ashvale"), { "2 Arcane Dungeon", "4 Arcane Raid" }, "the same lists, their IDs kept")
+	eq(P.Assigned("dungeon"), 4, "with this character's picks")
+	eq(P.Assigned("raid"), 4)
+	eq(P.Add({ name = "Next" }), 5, "IDs go on from where they were")
+	same(Names(ns, "Druid"), {}, "no character of it picked one: it starts with none")
+	same(Names(ns, "Default"), {})
+	eq(ns.Profiles.Get("Default").hold, 4, "its settings as they were")
+	local db = w.env.TimmyUIDB
+	eq(db.buffPresets, nil, "none left on the account")
+	eq(db.buffPresetNext, nil)
+	eq(db.buffPresetFor, nil)
+	eq(db.buffPicks, nil)
+end)
+
+test(
+	"buff presets: from 0.1.1, a character without a profile of its own picked for the one new characters use",
+	function()
+		local _, ns = load(
+			nil,
+			From011({
+				buffPresetFor = {
+					["Player-4372-00000009"] = { raid = 2 },
+					["Player-4372-00000008"] = { dungeon = 2 },
+					["Player-4372-00000007"] = "junk",
+				},
+				profileKeys = { ["Player-4372-00000009"] = "Druid" },
+				defaultProfile = "Tim Ashvale",
+			})
+		)
+		same(Names(ns, "Tim Ashvale"), { "2 Arcane Dungeon", "4 Arcane Raid" })
+		same(Names(ns, "Druid"), { "2 Arcane Dungeon", "4 Arcane Raid" }, "each profile a character of picked in")
+		same(Names(ns, "Default"), {})
+		local mine, druid = ns.Profiles.Get("Tim Ashvale").buffPicks, ns.Profiles.Get("Druid").buffPicks
+		eq(mine.dungeon, 2, "each with its character's picks")
+		eq(mine.raid, nil)
+		eq(druid.dungeon, nil)
+		eq(druid.raid, 2)
+		ok(ns.Profiles.Get("Druid").buffPresets[1] ~= ns.Profiles.Get("Tim Ashvale").buffPresets[1], "copies")
+	end
+)
+
+test("buff presets: from 0.1.1, two characters of one profile: the first one's picks", function()
+	local _, ns = load(
+		nil,
+		From011({
+			buffPresetFor = { ["Player-4372-00000003"] = { raid = 4 }, ["Player-4372-00000002"] = { dungeon = 2 } },
+			profileKeys = { ["Player-4372-00000002"] = "Druid", ["Player-4372-00000003"] = "Druid" },
+		})
+	)
+	local picks = ns.Profiles.Get("Druid").buffPicks
+	eq(picks.dungeon, 2)
+	eq(picks.raid, nil)
+end)
+
+test("buff presets: from 0.1.1, when no profile was picked in, every profile gets the lists", function()
+	local _, ns = load(
+		nil,
+		From011({
+			buffPresetFor = { ["Player-4372-00000005"] = { dungeon = 2 } },
+			profileKeys = { ["Player-4372-00000005"] = "Gone" },
+		})
+	)
+	for _, name in ipairs({ "Default", "Druid", "Tim Ashvale" }) do
+		same(Names(ns, name), { "2 Arcane Dungeon", "4 Arcane Raid" }, name)
+		eq(next(ns.Profiles.Get(name).buffPicks), nil, "the picks of a profile that's gone go")
+	end
+	local _, none = load(nil, From011({ buffPresets = {} }))
+	same(Names(none, "Default"), {}, "no lists: nothing to move")
+end)
+
+test("buff presets: a profile with lists of its own keeps them; the account's join them", function()
+	-- TimmyUI 0.1.1 ran after a later one (its lists on the account again, the profiles' kept).
+	local _, ns = load(
+		nil,
+		From011({
+			buffPresets = { { id = 1, name = "Arcane Raid" }, { id = 2, name = "Made meanwhile" } },
+			buffPresetNext = 3,
+			buffPresetFor = {
+				["Player-4372-00000001"] = { dungeon = 2 },
+				["Player-4372-00000002"] = { dungeon = 1 },
+			},
+			profiles = {
+				Default = {
+					buffPresets = { { id = 1, name = "Arcane Raid" } },
+					buffPresetNext = 2,
+					buffPicks = { raid = 1 },
+				},
+				Druid = { buffPresets = {}, buffPresetNext = 1, buffPicks = {} },
+			},
+			profileKeys = { ["Player-4372-00000002"] = "Druid" },
+		})
+	)
+	same(Names(ns, "Default"), { "1 Arcane Raid", "3 Arcane Raid (2)", "2 Made meanwhile" })
+	eq(ns.BuffPresets.Assigned("raid"), 1, "its own picks")
+	eq(ns.BuffPresets.Assigned("dungeon"), nil)
+	eq(ns.BuffPresets.Add({ name = "Next" }), 4)
+	same(Names(ns, "Druid"), { "1 Arcane Raid", "2 Made meanwhile" }, "one without lists takes them as they were")
+	eq(ns.Profiles.Get("Druid").buffPicks.dungeon, 1, "with its character's picks")
 end)
 
 test("buff presets: saved presets and picks are cleaned when they load", function()
@@ -174,11 +357,11 @@ test("buff presets: saved presets and picks are cleaned when they load", functio
 	same(first.entries[1].ids, { 13454 })
 	same({ first.entries[2].kind, first.entries[2].slot }, { "weapon", "main" })
 	same({ first.entries[3].kind, first.entries[3].slot }, { "spell", nil })
-	local picks = ns.db.buffPresetFor
-	same({ picks["Player-1"].dungeon, picks["Player-1"].raid }, { 7, nil })
-	eq(picks[5], nil)
-	eq(picks["Player-2"], nil)
-	eq(picks["Player-3"], nil)
+	-- From before profiles: they become the Default profile's, with the first character's picks.
+	eq(ns.db.buffPicks.dungeon, 7)
+	eq(ns.db.buffPicks.raid, nil, "picks of presets that are gone go")
+	eq(ns.Profiles.Current(), "Default")
+	eq(ns.db.buffPresetFor, nil)
 end)
 
 test("buff presets: saved data within limits: 50 presets, 40 entries", function()
@@ -198,7 +381,7 @@ test("buff presets: saved data within limits: 50 presets, 40 entries", function(
 	same({ id, reason }, { nil, "FULL" })
 end)
 
-test("buff presets: they survive a reload with each character's picks", function()
+test("buff presets: they survive a reload with the profile's picks", function()
 	local w, ns = load()
 	local id = ns.BuffPresets.Add({ name = "Arcane Raid", entries = { { kind = "item", ids = { 13454 } } } })
 	ns.BuffPresets.Assign("raid", id)

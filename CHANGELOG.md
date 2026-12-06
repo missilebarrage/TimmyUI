@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.1.2] - 2026-12-06
+
+- Buffs: the lists are each profile's own, with its picks for dungeons and raids. Characters
+  sharing a profile share its lists, switching profiles switches them, New profile and Copy from
+  bring them along, and Reset leaves none (its confirmation says so). The Lists tab reads "This
+  profile uses it in:". Lists from before go to the profiles of the characters that had picked
+  one, with their picks (to every profile if none had); nothing is lost.
+- XP bar: the quests ready to turn in (pointing at the orange part) show each quest's zone after
+  its name, as the quest log groups them.
+
 ## [0.1.1] - 2026-12-05
 
 - Professions > Prices: your favorites are the auction house's own favorites (the star on an item
