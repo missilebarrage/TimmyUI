@@ -35,6 +35,14 @@ Define([[
 	SetItemByID SetHyperlink SetUnit SetSpellByID
 ]])
 
+-- Whether a frame takes the mouse (its OnEnter tooltips need it).
+Define("EnableMouse", function(self, enabled)
+	self.mouseEnabled = enabled == true
+end)
+Define("IsMouseEnabled", function(self)
+	return self.mouseEnabled == true
+end)
+
 -- Basic state.
 Define("SetSize", function(self, width, height)
 	self.width, self.height = width, height

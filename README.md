@@ -503,11 +503,17 @@ ready, also for your other characters, and at login for those that came ready wh
 away. `/cf cd` (or **Your characters' cooldowns > Show**) lists them all with the time left;
 `/cf cd forget <name>` drops a character you deleted (its first name and surname; a first name
 alone drops everyone who has it). Characters are named with their surname on WoW Forever, where
-first names repeat. The **Cooldowns tab** (a pocket watch, under
-the Prices tab on the Professions window's right side) shows the same as a page: each character in
-their class colour, then each of their cooldowns with the time left and the day and time it's
-ready (24-hour when the game's clock is), or **Ready**, and at the top which one is next. It keeps
-counting down while it shows. **Cooldowns tab** on the Professions page switches it on or off.
+first names repeat. The **Cooldowns tab** (a pocket watch, under the Prices tab on the Professions
+window's right side) shows the same as a page: each character in their class colour, then each of
+their cooldowns with its **gold per day** ("+13g 76s/day"), the time left and the day and time it's
+ready (24-hour when the game's clock is), or **Ready**, and at the top which one is next; under the
+list, the gold per day of them all. Gold per day is the craft's profit (what it makes sells for,
+minus its reagents, priced as in the recipe list) over the days between two: Mooncloth every 4
+days, the Salt Shaker every 3, Arcanite and Legionite every 2, the elemental transmutes and Essence
+of Innovation every day. A transmute cooldown counts the best transmute that character knows (seen
+once it has logged in since; until then it shows ?). Point at a cooldown for its craft, cost, sell
+price and profit. It keeps counting down while it shows. **Cooldowns tab** on the Professions page
+switches it on or off.
 
 Coming from the Craft Forever addon: with both installed, TimmyUI copies Craft Forever's settings
 once and keeps its Professions part off until Craft Forever is removed or disabled.

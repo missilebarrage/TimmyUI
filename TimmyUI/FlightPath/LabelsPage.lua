@@ -138,10 +138,6 @@ function LabelsPage.Attach(host)
 	page = CreateFrame("Frame", nil, host)
 	page:SetAllPoints()
 
-	local help = Theme.Paragraph(page, 13, Theme.WHITE.dim, WIDTH - 200)
-	help:SetPoint("TOPLEFT", PAD, -24)
-	help:SetText(L.FLIGHT_LABELS_HELP)
-
 	local reset = Widgets.Button(page, L.BUTTON_RESET_LABELS, 170, 30)
 	reset:SetPoint("TOPRIGHT", page, "TOPRIGHT", -PAD, -20)
 	reset:SetScript("OnClick", function()

@@ -319,10 +319,6 @@ function MessagesPage.Attach(host)
 	page = CreateFrame("Frame", nil, host)
 	page:SetAllPoints()
 
-	local help = Theme.Paragraph(page, 13, Theme.WHITE.dim, WIDTH)
-	help:SetPoint("TOPLEFT", PAD, -22)
-	help:SetText(L.MESSAGES_HELP .. "\n\n" .. L.MESSAGES_HELP_COMBAT)
-
 	-- The columns' names, over the rows.
 	for _, header in ipairs({
 		{ L.EVENT, COLUMNS.event },
@@ -330,12 +326,12 @@ function MessagesPage.Attach(host)
 		{ L.MESSAGE, COLUMNS.text },
 	}) do
 		local label = Theme.Text(page, 12, Theme.WHITE.muted)
-		label:SetPoint("TOPLEFT", help, "BOTTOMLEFT", header[2], -18)
+		label:SetPoint("TOPLEFT", page, "TOPLEFT", PAD + header[2], -24)
 		label:SetText(header[1]:upper())
 	end
 
 	scroll = Widgets.ScrollArea(page)
-	scroll:SetPoint("TOPLEFT", help, "BOTTOMLEFT", 0, -38)
+	scroll:SetPoint("TOPLEFT", page, "TOPLEFT", PAD, -44)
 	scroll:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -PAD, 64)
 	content = scroll.child
 	content:SetWidth(WIDTH)

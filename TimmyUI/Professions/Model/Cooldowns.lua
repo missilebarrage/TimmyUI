@@ -10,9 +10,14 @@ local ns = timmyUI.Craft
 --- the character carries the item; it then stays listed.
 ---
 --- Each character's entry: { name, realm, class, ready = { [key] = time() the cooldown is
---- ready (0: ready when first seen) }, told = { [key] = the ready time last said in chat } }. The
---- name has the surname where the game gives one (WoW Forever, where first names repeat): "Tim
---- Ashvale". One saved before (a first name alone) takes the full name TimmyUI's profiles know.
+--- ready (0: ready when first seen) }, told = { [key] = the ready time last said in chat },
+--- spells = { [spell] = true: the crafts it knows } }. The name has the surname where the game
+--- gives one (WoW Forever, where first names repeat): "Tim Ashvale". One saved before (a first name
+--- alone) takes the full name TimmyUI's profiles know.
+---
+--- Gold per day (Cooldowns.Gold): a craft's profit (Economics: what it makes sells for, minus what
+--- its reagents cost) over the days between two of it. A character's transmute cooldown counts the
+--- best transmute it knows.
 ---@class CraftCooldowns
 local Cooldowns = ns.Cooldowns
 local Events = ns.Events
@@ -25,22 +30,78 @@ local DRIFT = 5 -- seconds a running cooldown's end may move between two reading
 -- A cooldown that started before the computer did reads 2^32 milliseconds too late.
 local WRAP = 2 ^ 32 / 1000
 
---- The cooldowns: key, chat name, the spells that share it, the item whose use starts it, and the
---- item whose icon shows it (the Cooldowns tab): Mooncloth, Philosopher's Stone, Salt Shaker,
---- Essence of Innovation.
+-- A craft for gold per day, in Economics' recipe shape: its spell, the days between two (each
+-- cooldown is an hour short of whole days, so those days), the item it makes and its reagents
+-- ({ item, count }), as the client's own tables have them.
+local function Craft(spell, days, product, reagents)
+	local list = {}
+	for index, reagent in ipairs(reagents) do
+		list[index] = { item = reagent[1], count = reagent[2] }
+	end
+	return { spell = spell, days = days, product = product, qmin = 1, qmax = 1, reagents = list }
+end
+
+local EARTH, FIRE, WATER, AIR, LIFE, UNDEATH = 7076, 7078, 7080, 7082, 12803, 12808
+
+--- The cooldowns: key, chat name, the spells that share it, the item whose use starts it, the
+--- item whose icon shows it (the Cooldowns tab) and its crafts: Mooncloth, Philosopher's Stone,
+--- Salt Shaker, Essence of Innovation.
 --- Live client tables (build 71091): Mooncloth 95 h; Arcanite and Legionite 47 h, the elemental
 --- transmutes 23 h and Refined Scale of Onyxia 2 h, all one shared cooldown; the Salt Shaker
---- 71 h; Essence of Innovation 23 h.
+--- 71 h; Essence of Innovation 23 h. Refined Scale of Onyxia isn't a craft for gold (its scale
+--- drops from Onyxia).
 Cooldowns.TRACKED = {
-	{ key = "mooncloth", name = L.CD_MOONCLOTH, spells = { 18560 }, icon = 14342 },
+	{
+		key = "mooncloth",
+		name = L.CD_MOONCLOTH,
+		spells = { 18560 },
+		icon = 14342,
+		crafts = { Craft(18560, 4, 14342, { { 14256, 2 } }) }, -- 2 Felcloth
+	},
 	{
 		key = "transmute",
 		name = L.CD_TRANSMUTE,
 		spells = { 17187, 1317279, 17559, 17560, 17561, 17562, 17563, 17564, 17565, 17566, 22430 },
 		icon = 9149,
+		crafts = {
+			Craft(17187, 2, 12360, { { 12359, 1 }, { 12363, 1 } }), -- Arcanite: Thorium Bar, Arcane Crystal
+			Craft(1317279, 2, 251290, { { 251291, 1 }, { 248819, 1 } }), -- Legionite: Heavy Thorium Bar, Fel Crystal
+			Craft(17559, 1, FIRE, { { AIR, 1 } }),
+			Craft(17560, 1, EARTH, { { FIRE, 1 } }),
+			Craft(17561, 1, WATER, { { EARTH, 1 } }),
+			Craft(17562, 1, AIR, { { WATER, 1 } }),
+			Craft(17563, 1, WATER, { { UNDEATH, 1 } }),
+			Craft(17564, 1, UNDEATH, { { WATER, 1 } }),
+			Craft(17565, 1, EARTH, { { LIFE, 1 } }),
+			Craft(17566, 1, LIFE, { { EARTH, 1 } }),
+		},
 	},
-	{ key = "saltShaker", name = L.CD_SALT_SHAKER, spells = { 19566 }, item = 15846, icon = 15846 },
-	{ key = "innovation", name = L.CD_INNOVATION, spells = { 1225470 }, icon = 257348 },
+	{
+		key = "saltShaker",
+		name = L.CD_SALT_SHAKER,
+		spells = { 19566 },
+		item = 15846,
+		icon = 15846,
+		crafts = { Craft(19566, 3, 15409, { { 8150, 1 } }) }, -- Deeprock Salt
+	},
+	{
+		key = "innovation",
+		name = L.CD_INNOVATION,
+		spells = { 1225470 },
+		icon = 257348,
+		-- The four elemental essences, Pristine Scale, Viridian Dye and an Azerothium Bar.
+		crafts = {
+			Craft(1225470, 1, 257348, {
+				{ EARTH, 1 },
+				{ FIRE, 1 },
+				{ WATER, 1 },
+				{ AIR, 1 },
+				{ 249429, 1 },
+				{ 249431, 1 },
+				{ 249726, 1 },
+			}),
+		},
+	},
 }
 
 local bySpell = {} ---@type table<integer, table>
@@ -53,6 +114,7 @@ for _, def in ipairs(Cooldowns.TRACKED) do
 end
 
 local seen = {} ---@type table<string, boolean> cooldowns this character was seen to have this session
+local learned = {} ---@type table<integer, boolean> crafts it was seen to know this session
 local waiting = false -- a reading asked for during a fight, done when it ends
 
 -- The saved table: character GUID -> entry.
@@ -78,6 +140,14 @@ local function Valid(entry)
 			if not byKey[key] or type(value) ~= "number" then
 				list[key] = nil
 			end
+		end
+	end
+	if type(entry.spells) ~= "table" then
+		entry.spells = nil
+	end
+	for spell, known in pairs(entry.spells or {}) do
+		if not bySpell[spell] or known ~= true then
+			entry.spells[spell] = nil
 		end
 	end
 	return true
@@ -196,6 +266,15 @@ local function Read(def)
 	return ends
 end
 
+-- Whether the logged-in character knows craft `spell`.
+local function Knows(spell)
+	if learned[spell] then
+		return true
+	end
+	local ok, known = Call(C_SpellBook, "IsSpellKnown", spell)
+	return ok and known == true
+end
+
 -- Whether the game says the logged-in character has cooldown `def`.
 local function Has(def)
 	for _, spell in ipairs(def.spells) do
@@ -243,9 +322,41 @@ function Cooldowns.Record()
 			end
 		end
 	end
+	-- The crafts of its cooldowns it knows (its transmute cooldown counts its best transmute).
+	for spell, def in pairs(entry and bySpell or {}) do
+		if entry.ready[def.key] and not (entry.spells and entry.spells[spell]) and Knows(spell) then
+			entry.spells = entry.spells or {}
+			entry.spells[spell], changed = true, true
+		end
+	end
 	if changed then
 		Events.Fire("CF_COOLDOWNS_CHANGED")
 	end
+end
+
+---@class CraftCooldownGold
+---@field perDay number? copper a day; nil when unknown
+---@field craft table? the craft counted (or, prices missing, the first that could be)
+---@field evaluation CraftEvaluation? that craft's cost, value and profit
+---@field unseen boolean? the character's crafts of this cooldown aren't known yet
+
+--- Gold per day of character `entry`'s cooldown `def`: its craft's profit over the days between
+--- two; a transmute cooldown, the best transmute the character knows.
+---@return CraftCooldownGold
+function Cooldowns.Gold(entry, def)
+	local crafts = def.crafts or {}
+	local best, first
+	for _, craft in ipairs(crafts) do
+		if #crafts == 1 or (entry.spells and entry.spells[craft.spell]) then
+			local evaluation = ns.Economics.Evaluate(craft)
+			first = first or { craft = craft, evaluation = evaluation }
+			local perDay = evaluation.profit and evaluation.profit / craft.days
+			if perDay and (not best or perDay > best.perDay) then
+				best = { perDay = perDay, craft = craft, evaluation = evaluation }
+			end
+		end
+	end
+	return best or first or { unseen = true } -- a transmute cooldown, its transmutes not seen yet
 end
 
 --- Cooldowns that are ready and not said yet, each marked as said: { { entry, defs = { def... } } },
@@ -366,7 +477,7 @@ local function OnCast(_, _, spell)
 	spell = ns.Num(spell)
 	local def = spell and bySpell[spell]
 	if def then
-		seen[def.key] = true
+		seen[def.key], learned[spell] = true, true
 		RecordSoon()
 	end
 end
@@ -376,7 +487,7 @@ local function OnTradeSkill()
 	for spell, def in pairs(bySpell) do
 		local ok, info = Call(C_TradeSkillUI, "GetRecipeInfo", spell)
 		if ok and type(info) == "table" and info.learned == true then
-			seen[def.key] = true
+			seen[def.key], learned[spell] = true, true
 		end
 	end
 	RecordSoon()

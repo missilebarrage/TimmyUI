@@ -260,7 +260,7 @@ Add: Buff expired, spell IDs `1459, 1460, 1461, 10156, 10157, 23028`, empty mess
 - [ ] /timmy > Performance lists every installed addon: loaded ones by memory,
       highest first (compare with the memory Blizzard's AddOn List shows when pointing at an
       addon), then those that aren't loaded, grayed, with the reason (Disabled, Out of date).
-- [ ] The total under the help text adds up the loaded addons. Colored addon titles show as
+- [ ] The total at the top adds up the loaded addons. Colored addon titles show as
       plain text; pointing at a row shows the addon's folder and notes.
 - [ ] Opening the page, the game may pause for a moment while it counts (and again every 15
       seconds while the page stays open); Refresh counts at once. With the page closed there
@@ -685,3 +685,29 @@ New files: restart the game fully (not just /reload).
       follow at once (that profile's lists and picks). Switch back.
 - [ ] New profile: the copy has the same lists. Reset asks first and says the buff lists go.
 - [ ] No errors in BugSack.
+
+## 37. No help paragraphs in /timmy
+
+- [ ] Alerts > Messages, Buffs > Lists, Trinkets > Rotation, Flight Path > Labels, Performance and
+      Profiles: no paragraph at the top; the columns, lists and buttons start right under the tabs,
+      nothing overlaps or is cut off.
+- [ ] Buffs > Lists: the party buff ticks sit right under "PARTY BUFFS".
+- [ ] Every page's line under its title fits on one line. Pointing at any setting (and at the
+      wizard's cards): its tooltip is a line or two.
+- [ ] Pointing at an empty IDs box (Messages or Lists) says to enter the IDs separated by commas.
+- [ ] `/timmy setup`: the welcome page is its title and one line; Ready lists what you picked.
+
+## 38. Cooldowns tab: gold per day
+
+- [ ] /reload, open a profession window and its Cooldowns tab (the pocket watch): each cooldown
+      with its amount and a grey "/day" (green, or red with a minus for a loss), or ?, and at the
+      bottom of the page a Total line that adds them up (with "/day" too). No column heading.
+- [ ] Point at a cooldown: the craft (an alchemist's best transmute, such as Transmute:
+      Arcanite), "Cost ... · Sells ... (AH)" and "... profit every N days" (Mooncloth 4, Arcanite 2,
+      an elemental transmute 1, the Salt Shaker 3). Compare with the recipe list's profit for that
+      recipe: the same, divided by the days.
+- [ ] An alt alchemist that hasn't logged in since this version: its transmute shows ?, and
+      pointing at it says to log in on it. Log in on it once, then back: its best transmute counts.
+- [ ] After an Auctionator scan, the amounts follow (the tab open).
+- [ ] No errors in BugSack.
+

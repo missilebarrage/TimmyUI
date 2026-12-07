@@ -7,5 +7,6 @@ return {
 	"commands_test.lua",
 	"cooldowns_test.lua",
 	"cooldowntab_test.lua",
+	"cooldowngold_test.lua",
 	"perf_test.lua",
 }

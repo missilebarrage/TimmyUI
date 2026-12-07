@@ -571,10 +571,6 @@ function BuffsPage.Attach(host)
 	page = CreateFrame("Frame", nil, host)
 	page:SetAllPoints()
 
-	local help = Theme.Paragraph(page, 13, Theme.WHITE.dim, CONTENT_WIDTH)
-	help:SetPoint("TOPLEFT", PAD, -22)
-	help:SetText(L.BUFF_PRESETS_HELP)
-
 	-- The preset being edited, and what to do with presets.
 	controls.preset = Widgets.Dropdown(page, {
 		width = 230,
@@ -595,7 +591,7 @@ function BuffsPage.Attach(host)
 			BuffsPage.Select(value)
 		end,
 	})
-	controls.preset:SetPoint("TOPLEFT", help, "BOTTOMLEFT", 0, -16)
+	controls.preset:SetPoint("TOPLEFT", page, "TOPLEFT", PAD, -24)
 	controls.new = Button(L.BUFF_NEW, 80, controls.preset, 10)
 	controls.new:SetScript("OnClick", OnNew)
 	controls.copy = Button(L.BUFF_COPY, 80, controls.new, 6)
@@ -665,10 +661,7 @@ function BuffsPage.Attach(host)
 		Presets.ResetParty(selected)
 	end)
 	Widgets.Tooltip(controls.defaults, L.BUFF_DEFAULTS, L.BUFF_DEFAULTS_TOOLTIP)
-	local partyHelp = Theme.Text(content, 12, Theme.WHITE.dim)
-	partyHelp:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -26)
-	partyHelp:SetText(L.BUFF_PARTY_HELP)
-	local y = -50
+	local y = -30
 	for index, buff in ipairs(Data.PARTY) do
 		local column = (index - 1) % #GRID_COLUMNS + 1
 		local line = math.floor((index - 1) / #GRID_COLUMNS)

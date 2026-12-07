@@ -53,33 +53,28 @@ L.OPTIONS_LIST = "Recipe list"
 L.OPTIONS_RECIPE_PANEL = "Recipe panel"
 L.OPTIONS_PRICES = "Prices"
 L.OPTION_LIST_OVERLAY = "Use the compact recipe list"
-L.OPTION_LIST_OVERLAY_TOOLTIP =
-	"Replaces the Professions window's recipe list with a compact list with profits. Off: Blizzard's list."
+L.OPTION_LIST_OVERLAY_TOOLTIP = "A compact recipe list with profits, in place of Blizzard's."
 L.OPTION_SORT_TOOLTIP =
 	"Category keeps Blizzard's order; Profit ranks every recipe in one list, the most profitable first."
 L.OPTION_SHOW_PROFIT = "Show profits"
-L.OPTION_SHOW_PROFIT_TOOLTIP =
-	"Each recipe's profit: what the item sells for (the better of vendor and auction house) minus what its reagents cost (the cheaper of vendor and auction house). Enchantments make no item, so theirs is minus the reagents' cost."
+L.OPTION_SHOW_PROFIT_TOOLTIP = "Each recipe's sell price minus its reagents' cost."
 L.OPTION_ROW_HEIGHT = "Row height"
 L.OPTION_ROW_HEIGHT_TOOLTIP = "Compact rows show more recipes at once."
 L.OPTION_ROW_COMPACT = "Compact"
 L.OPTION_ROW_NORMAL = "Normal"
 L.OPTION_COLOR_DIFFICULTY = "Color recipe names by difficulty"
-L.OPTION_COLOR_DIFFICULTY_TOOLTIP =
-	"Orange, yellow and green names for recipes that can raise your skill, as in Classic; the others are white."
+L.OPTION_COLOR_DIFFICULTY_TOOLTIP = "Orange, yellow and green for recipes that can raise your skill."
 L.OPTION_SKILL_ICONS = "Show Blizzard's skill-up icons instead"
 L.OPTION_SKILL_ICONS_TOOLTIP = "The small skill-up icons of Blizzard's list instead of colored names."
 L.OPTION_SHOW_COSTS = "Show reagent costs"
-L.OPTION_SHOW_COSTS_TOOLTIP =
-	"Under the reagents: each one's price with a tick box, the total and the profit. Untick reagents you already have to leave them out. While this is on, Auctionator's own crafting costs are turned off; turning this off brings them back."
+L.OPTION_SHOW_COSTS_TOOLTIP = "Each reagent's price, the total and the profit. Replaces Auctionator's crafting costs."
 L.OPTION_STALE_DAYS = "Auction prices are old after"
 L.OPTION_STALE_DAYS_TOOLTIP = "Profits that use older auction prices are shown dimmed."
 L.DAYS_FORMAT = "%d days"
 L.OPTION_IGNORE_STALE = "Ignore old auction prices"
 L.OPTION_IGNORE_STALE_TOOLTIP = "Treat auction prices older than that as unknown."
 L.OPTION_PRICES_TAB = "Prices tab"
-L.OPTION_PRICES_TAB_TOOLTIP =
-	"Adds a Prices tab under the tabs on the Professions window's right side. It searches any item that can be traded for the last price Auctionator's scans found, and how old it is. Click an item's star to keep it on the tab's first page. These favorites are the auction house's own (the star on an item there): starring or unstarring in either place does both, synced whenever the auction house is open."
+L.OPTION_PRICES_TAB_TOOLTIP = "A Prices tab on the Professions window: any item's auction price, your favorites first."
 
 -- The Prices tab.
 L.TAB_PRICES = "Prices"
@@ -123,15 +118,12 @@ L.PRICES_MONTHS = { "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep
 L.ITEM_FORMAT = "Item %d"
 L.OPTIONS_COOLDOWNS = "Cooldowns"
 L.OPTION_COOLDOWN_ALERTS = "Say when cooldowns are ready"
-L.OPTION_COOLDOWN_ALERTS_TOOLTIP =
-	"A chat line when Mooncloth, a transmute, the Salt Shaker or Essence of Innovation is ready again on any of your characters: once each time, and at login for those that came ready while you were away. A character's cooldowns are known once it has logged in (or opened its profession window) since its last craft."
+L.OPTION_COOLDOWN_ALERTS_TOOLTIP = "A chat line when a profession cooldown is ready on any of your characters."
 L.OPTION_COOLDOWNS_TAB = "Cooldowns tab"
-L.OPTION_COOLDOWNS_TAB_TOOLTIP =
-	"Adds a Cooldowns tab (a pocket watch) under the Prices tab on the Professions window's right side. It lists every character's Mooncloth, transmute, Salt Shaker and Essence of Innovation cooldown, with the time left and when it's ready."
+L.OPTION_COOLDOWNS_TAB_TOOLTIP = "A Cooldowns tab on the Professions window with every character's cooldowns."
 L.OPTION_COOLDOWN_LIST = "Your characters' cooldowns"
 L.BUTTON_COOLDOWN_LIST = "Show"
-L.OPTION_COOLDOWN_LIST_TOOLTIP =
-	"Lists every character's profession cooldowns in chat, with the time left (also /cf cd). /cf cd forget <name> drops a character you deleted (its first name and surname, or a first name for everyone who has it)."
+L.OPTION_COOLDOWN_LIST_TOOLTIP = "Lists every character's cooldowns in chat (also /cf cd)."
 
 -- Cooldowns.
 L.CD_MOONCLOTH = "Mooncloth"
@@ -155,4 +147,10 @@ L.CD_PAGE_TITLE = "Profession cooldowns"
 L.CD_READY_NOW = "Ready"
 L.CD_PAGE_NEXT = "Next: %s on %s in %s"
 L.CD_PAGE_ALL_READY = "Everything is ready"
+L.CD_PER_DAY = "/day"
+L.CD_GOLD_TOTAL = "Total"
+L.CD_GOLD_PROFIT = "%s profit %s"
+L.CD_GOLD_EVERY_DAY = "every day"
+L.CD_GOLD_EVERY_DAYS = "every %d days"
+L.CD_GOLD_UNSEEN = "Log in on this character to see its transmutes."
 L.CD_UNKNOWN_CHARACTER = "No character named %s has cooldowns saved."

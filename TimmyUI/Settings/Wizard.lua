@@ -513,11 +513,6 @@ local function Create()
 		page:Hide()
 		pages[index] = page
 	end
-	local y = 16
-	for _, text in ipairs(L.WIZARD_WELCOME_BODY) do
-		local block = Paragraph(pages[1], text, y)
-		y = y + block:GetStringHeight() + 18
-	end
 	local columns = { [2] = { 0, 0 }, [3] = { 0, 0 } } -- each column's height so far, by step
 	for _, spec in ipairs(Cards()) do
 		local used = columns[spec.step]
@@ -528,10 +523,6 @@ local function Create()
 		end
 	end
 	summary = Paragraph(pages[#STEPS], "", 16)
-	local hint = Paragraph(pages[#STEPS], L.WIZARD_DONE_HINT, 0)
-	hint:ClearAllPoints()
-	hint:SetPoint("TOPLEFT", summary, "BOTTOMLEFT", 0, -18)
-	hint:SetTextColor(1, 1, 1, WHITE.dim)
 
 	-- The footer.
 	back = Widgets.Button(panel, L.WIZARD_BACK, 150, 38)

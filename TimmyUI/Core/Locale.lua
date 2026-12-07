@@ -52,8 +52,7 @@ L.HEADER_BUFF_COUNTER = "Buff Counter"
 L.HEADER_ERRORS = "Errors"
 L.HEADER_TOOLTIP_IDS = "Tooltip IDs"
 L.PAGE_GENERAL = "Settings for all of TimmyUI."
-L.PAGE_ALERTS =
-	"Your messages in the middle of the screen: combat starting and ending, buffs gained and lost, spells and items ready, casts out of range."
+L.PAGE_ALERTS = "Your messages in the middle of the screen."
 L.PAGE_PVP = "A feed of your killing blows on other players."
 L.PAGE_FLIGHT_PATH = "Labels on the flight master's map, and where you fly said in party chat."
 L.PAGE_WAYPOINTS = "/way: a marker on the world map and an arrow that leads you there."
@@ -62,11 +61,9 @@ L.PAGE_XP_BAR = "A bar of your experience: time played, XP per hour and the time
 L.PAGE_DUNGEONS = "Instance resets told to your group, and a modern look for DungeonJournal's Dungeon Tracker."
 L.PAGE_BUFFS = "A counter of the buffs you could have in dungeons and raids, with your lists of consumables."
 L.PAGE_LOOT = "A panel of your group's loot rolls, prices on roll popups, and bind confirmations remembered."
-L.PAGE_PROFESSIONS =
-	"The Professions window: a compact recipe list with profits, reagent costs, auction prices and cooldowns."
+L.PAGE_PROFESSIONS = "Recipe profits, reagent costs, auction prices and cooldowns."
 L.PAGE_MAIL = "The inbox's Open All button, and your auction sales on the minimap."
-L.PAGE_TRINKETS =
-	"A bar with your two trinkets: click to use one, point at it to swap, swaps queued for after combat, a rotation and ready alerts."
+L.PAGE_TRINKETS = "A bar for your two trinkets, with swaps, a rotation and ready alerts."
 L.PAGE_TOOLTIPS = "The game's IDs at the bottom of tooltips."
 L.PAGE_MISC = "Lua errors, a Sit button at campfires and a countdown to the daily reset."
 L.PAGE_PERFORMANCE = "How much memory each addon uses."
@@ -77,8 +74,6 @@ L.SECTION_PROFILES = "Profiles"
 L.WINDOW_PROFILES = "Profiles"
 L.WINDOW_PROFILE = "Profile: %s"
 L.PAGE_PROFILES = "Your settings saved by name: each character uses one, and several can share one."
-L.PROFILES_HELP =
-	"A profile holds every setting in this window, the frame positions, the alert messages, the buff lists and the Professions settings. Each character uses one; a character that hasn't picked one uses the profile for new characters. Flight path labels, remembered binds, waypoints and saved prices belong to the whole account, the same on every character."
 L.PROFILES_THIS_CHARACTER = "This character"
 L.PROFILES_USES = "%s uses"
 L.PROFILES_USES_TOOLTIP = "Switching applies at once: every setting, frame and message follows."
@@ -86,7 +81,7 @@ L.PROFILES_IN_USE = "Profile in use"
 L.PROFILES_NAME = "Name"
 L.PROFILES_NEW = "New profile"
 L.PROFILES_NEW_TOOLTIP =
-	"A copy of the profile in use, named after this character, which uses it from now on. Type another name in the box above."
+	"Copies the profile in use for this character. Type a name above first, or it takes the character's."
 L.PROFILES_COPY_FROM = "Copy from..."
 L.PROFILES_COPY_FROM_TOOLTIP =
 	"Another profile's settings, frame positions, messages and buff lists replace this one's."
@@ -100,8 +95,7 @@ L.PROFILES_USED_BY_NONE = "No character uses it yet."
 L.PROFILES_AND = "%s and %s"
 L.PROFILES_NEW_CHARACTERS = "New characters"
 L.PROFILES_NEW_CHARACTERS_USE = "New characters use"
-L.PROFILES_NEW_CHARACTERS_TOOLTIP =
-	"The profile of a character that hasn't picked one: one you make, or one logging in with TimmyUI for the first time."
+L.PROFILES_NEW_CHARACTERS_TOOLTIP = "The profile of characters that haven't picked one."
 L.PROFILES_CHARACTERS = "Other characters"
 L.PROFILES_NO_CHARACTERS = "Your other characters show here once they have logged in."
 L.PROFILES_FORGET = "Forget this character"
@@ -115,7 +109,7 @@ L.PROFILES_COPY_TEXT =
 L.PROFILES_COPY = "Copy"
 L.PROFILES_RESET_TITLE = 'Reset "%s"?'
 L.PROFILES_RESET_TEXT =
-	"Every feature goes off, the frames go back to their first places, the messages to the two combat ones (off), and its buff lists are deleted. This can't be undone; /timmy setup helps you pick features again."
+	"Every setting goes back to its default and this profile's buff lists are deleted. This can't be undone."
 L.PROFILES_DELETE_TITLE = 'Delete "%s"?'
 L.PROFILES_DELETE_TEXT = 'Characters that use it go to "%s". This can\'t be undone.'
 L.PROFILE_NEW = "Profile"
@@ -127,12 +121,7 @@ L.PROFILE_COMBAT = "Profiles switch after combat."
 -- The setup wizard (Settings/Wizard.lua)
 L.WIZARD_STEP = "STEP %d OF %d"
 L.WIZARD_WELCOME_TITLE = "Welcome to TimmyUI"
-L.WIZARD_WELCOME_SUBTITLE = "Quality of life for WoW Forever. Works on its own, and fits right in with EllesmereUI."
-L.WIZARD_WELCOME_BODY = {
-	"TimmyUI adds small features to pick from: alerts and a kill feed, flight path labels and /way waypoints, quest automation and an XP bar, a loot roll panel and a buff counter, profession profits and more.",
-	"Everything starts switched off. The next two pages list the features: tick the ones you want, and point at one to read what it does. Nothing changes until you click Finish.",
-	"You can change all of it later: /timmy opens the settings, and /timmy setup brings this back.",
-}
+L.WIZARD_WELCOME_SUBTITLE = "Pick the features you want. Everything starts off."
 L.WIZARD_PICK_TITLE = "Pick your features"
 L.WIZARD_PICK_SUBTITLE_1 = "Alerts, travel, questing and the interface."
 L.WIZARD_PICK_SUBTITLE_2 = "Dungeons, raids, loot and professions."
@@ -140,8 +129,6 @@ L.WIZARD_DONE_TITLE = "Ready"
 L.WIZARD_DONE_SUBTITLE = "Click Finish to switch on what you picked."
 L.WIZARD_DONE_SOME = "On after Finish: %s."
 L.WIZARD_DONE_NONE = "Nothing picked: TimmyUI stays out of your way until you switch something on in /timmy."
-L.WIZARD_DONE_HINT =
-	"Each feature has more settings in /timmy. Move Frames there places the feeds, the XP bar, the loot roll panel and the other frames."
 L.WIZARD_COUNT = "%d / %d"
 L.WIZARD_CHECK_ALL = "Check All"
 L.WIZARD_UNCHECK_ALL = "Uncheck All"
@@ -154,8 +141,7 @@ L.WIZARD_FOOTNOTE = "You can change all of this later in /timmy."
 L.WIZARD_FINISHED = "%d features on. /timmy opens the settings."
 L.WIZARD_FINISHED_NONE = "Setup done: everything is off. /timmy opens the settings."
 L.WIZARD_SKIPPED = "Setup skipped: everything stays off. /timmy setup brings it back; /timmy opens the settings."
-L.WIZARD_COMBAT_TOOLTIP =
-	"+Combat and -Combat in the middle of the screen as a fight starts and ends: two of your messages (Alerts > Messages)."
+L.WIZARD_COMBAT_TOOLTIP = "+Combat and -Combat on screen as fights start and end."
 -- Each feature: its name and a line about it.
 L.WIZARD_FEATURES = {
 	combat = { "Combat messages", "+Combat and -Combat as fights start and end." },
@@ -188,8 +174,6 @@ L.WIZARD_FEATURES = {
 }
 
 -- Performance
-L.PERF_HELP =
-	"How much memory each installed addon uses right now, highest first. It updates every 15 seconds while this page is open, and when you click Refresh (counting takes the game a moment). Addons that aren't loaded use none."
 L.PERF_SUMMARY = "%d addons loaded, %s in all"
 L.PERF_SUMMARY_ONE = "1 addon loaded, %s in all"
 L.PERF_ADDON = "Addon"
@@ -201,8 +185,7 @@ L.NOT_LOADED = "Not loaded"
 
 -- Flight Path
 L.OPTION_FLIGHT_LABELS = "Show flight path labels"
-L.OPTION_FLIGHT_LABELS_TOOLTIP =
-	"Puts a short label on every flight point on the flight master's map, saying what players call it: mostly the zone (WPL, EPL, STV, WF), cities and well-known towns by their own name (SW, IF, BB, SS). The flight point you are at is green."
+L.OPTION_FLIGHT_LABELS_TOOLTIP = "Short names on the flight map, such as WPL, STV and SW. Where you are shows green."
 L.OPTION_FLIGHT_LABEL_SIZE = "Flight label size"
 L.OPTION_FLIGHT_LABEL_SIZE_TOOLTIP = "Text size of the flight path labels."
 L.OPTION_EDIT_LABELS = "Your own labels"
@@ -211,40 +194,35 @@ L.OPTION_EDIT_LABELS_TOOLTIP =
 	"Opens the Labels tab: the list of flight points, where you can give any of them your own label."
 L.FLIGHT_LABELS = "Labels"
 L.FLIGHT_LABELS_TITLE = "Flight Path Labels"
-L.FLIGHT_LABELS_HELP =
-	"Type your own label for any flight point, up to 6 letters. Leave a box empty to use the default, shown in gray. An open flight map changes at once."
 L.CONTINENT_EASTERN_KINGDOMS = "Eastern Kingdoms"
 L.CONTINENT_KALIMDOR = "Kalimdor"
 L.CONTINENT_OTHER = "Other"
 L.BUTTON_RESET_LABELS = "Reset all labels"
 L.OPTION_ANNOUNCE_FLIGHTS = "Announce flight departures"
-L.OPTION_ANNOUNCE_FLIGHTS_TOOLTIP =
-	'When you take a flight while in a group, says in party chat where you are flying, about how long it takes and when you land by your clock, such as "Flying to Booty Bay, Stranglethorn (~4:05, ETA 22:33)."'
+L.OPTION_ANNOUNCE_FLIGHTS_TOOLTIP = "In a group, says in party chat where you're flying and when you'll land."
 L.FLIGHT_DEPARTURE = "Flying to %s."
 L.FLIGHT_DEPARTURE_ETA = "Flying to %s (~%s, ETA %s)."
 
 -- Misc
 L.OPTION_MUTE_ERRORS = "Mute Lua errors"
 L.OPTION_MUTE_ERRORS_TOOLTIP =
-	'Keeps Lua errors, Lua warnings and "AddOn blocked" messages off your screen, without logging them. It starts when TimmyUI loads, so errors of addons that load earlier still show. If BugGrabber is enabled it still collects them. After switching it off, "AddOn blocked" messages come back at your next /reload.'
+	"Keeps Lua errors and AddOn blocked messages off your screen. BugGrabber still collects them."
 
 -- Misc > Sit button
 L.SIT = "Sit"
 L.SIT_MOVER = "Sit button"
 L.SIT_HEADER = "Campfires"
 L.OPTION_SIT_BUTTON = "Sit button at campfires"
-L.OPTION_SIT_BUTTON_TOOLTIP =
-	"While you have the Campfire Nearby buff, stand still and aren't in combat, a Sit button shows: clicking it is the same as typing /sit. While you sit, it counts down the minute until the camp's benefits. Once you have sat at a campfire, pointing at the button lists the buffs that campfire gives. It hides while you move and during combat. Move it with Move frames (or in Edit Mode)."
+L.OPTION_SIT_BUTTON_TOOLTIP = "A Sit button at campfires, with a countdown to the camp's benefits while you sit."
 L.SIT_RESET_TOOLTIP = "Puts the Sit button back under the middle of the screen."
 L.SIT_POSITION_RESET = "Sit button position reset."
 -- XP Bar (XP/XPBar.lua)
 L.XP_MOVER = "XP bar"
 L.OPTION_XP_BAR = "Show the XP bar"
 L.OPTION_XP_BAR_TOOLTIP =
-	"A bar of your experience, below the level cap. Above it: the time you have played at this level and this session's length. On it: your level, your XP of the level's (and what it still needs), and how far you are, with where handing in your done quests would take you. Below it: when you'll level at this session's XP per hour, and the done quests' and your rested XP as shares of the level. The bar fills purple with your XP, orange with the done quests' and blue with the rested XP; point at the orange part for the done quests and their XP. While it's on, the game's own XP bar is out of sight (its reputation bar isn't); switch this off and it's back. Move it with Move frames (or in Edit Mode)."
+	"XP, done quests and rested XP on one bar, with play time and XP per hour. Hides the game's XP bar."
 L.OPTION_XP_BAR_WIDTH = "Width"
-L.OPTION_XP_BAR_WIDTH_TOOLTIP =
-	"How wide the XP bar is. The texts above and below it keep to its corners, and the ones on it to its ends and middle."
+L.OPTION_XP_BAR_WIDTH_TOOLTIP = "How wide the XP bar is."
 L.XP_BAR_RESET_TOOLTIP = "Puts the XP bar back low under the middle of the screen."
 L.XP_BAR_POSITION_RESET = "XP bar position reset."
 L.XP_THIS_LEVEL = "This level:"
@@ -271,8 +249,7 @@ L.XP_MILLIONS = "%.1fM"
 
 L.DAILY_RESET_HEADER = "Daily Reset"
 L.OPTION_DAILY_RESET = "Daily reset countdown"
-L.OPTION_DAILY_RESET_TOOLTIP =
-	"Chat lines before the daily reset: 1 hour before it, then 30, 10, 5 and 1 minute before, and when it happens. The time comes from the game's own reset timer."
+L.OPTION_DAILY_RESET_TOOLTIP = "Chat lines 1 hour, 30, 10, 5 and 1 minute before the daily reset."
 L.OPTION_DAILY_RESET_WHEN = "Next reset"
 L.BUTTON_DAILY_RESET_WHEN = "Show"
 L.DAILY_RESET_WHEN_TOOLTIP = "Says in chat how long it is until the next daily reset, and at what time."
@@ -289,7 +266,7 @@ L.DAILY_RESET_UNKNOWN = "The game doesn't say when the daily reset is."
 -- Tooltips
 L.OPTION_TIP_IDS = "Show IDs on tooltips"
 L.OPTION_TIP_IDS_TOOLTIP =
-	"Adds the game's ID at the bottom of tooltips, such as Item ID: 2589 on an item or Spell ID: 10060 on a buff (the ID the Alerts messages want). Pick the kinds below. While the TooltipID addon is loaded, TimmyUI leaves this to it."
+	"Item, spell and other IDs at the bottom of tooltips. Left to the TooltipID addon when it's loaded."
 L.TIP_KINDS = "Which IDs"
 L.TIP_KIND_OPTIONS = {
 	tipItem = { "Items", "Item ID on items, toys included." },
@@ -320,21 +297,19 @@ L.TIP_OTHER_ADDON =
 
 -- Quests
 L.OPTION_QUEST_ACCEPT = "Auto accept quests"
-L.OPTION_QUEST_ACCEPT_TOOLTIP =
-	"Accepts quests offered by NPCs and shared by party members. Hold Shift while talking to an NPC to choose yourself."
+L.OPTION_QUEST_ACCEPT_TOOLTIP = "Accepts quests from NPCs and party members. Hold Shift to choose yourself."
 L.OPTION_QUEST_COMPLETE = "Auto complete quests"
 L.OPTION_QUEST_COMPLETE_TOOLTIP =
-	"Hands in finished quests. A choice of rewards, or a quest that costs money, is left to you. Hold Shift while talking to an NPC to do it yourself."
+	"Hands in finished quests, except ones with a reward choice or a cost. Hold Shift to skip."
 L.OPTION_QUEST_SHARE = "Auto share quests"
-L.OPTION_QUEST_SHARE_TOOLTIP =
-	"Shares each quest you accept with your party (not in raids), one at a time. A quest a party member shared with you isn't shared back."
+L.OPTION_QUEST_SHARE_TOOLTIP = "Shares quests you accept with your party (not in raids)."
 
 L.QUEST_SHARE_BLOCKED = "The game blocked quest sharing. Auto share is paused until you /reload."
 
 -- Mail
 L.OPTION_MAIL_SKIP_PLAYERS = "Open All skips mail from players"
 L.OPTION_MAIL_SKIP_PLAYERS_TOOLTIP =
-	"The inbox's Open All button takes gold and items only from mail the game sent (the auction house, NPCs, the postmaster). Mail from players stays unopened, for you to open yourself; chat says how many are left."
+	"Open All takes only the game's mail (auction house, NPCs). Player mail stays for you."
 L.MAIL_HINT_TITLE = "Open All"
 L.MAIL_HINT = "Mail from players is left for you to open yourself (/timmy > Mail)."
 L.MAIL_LEFT = "Open All left %d mail from players unopened, for you to open yourself."
@@ -342,15 +317,14 @@ L.MAIL_LEFT = "Open All left %d mail from players unopened, for you to open your
 -- Waypoints
 L.OPTION_WAYPOINTS = "Waypoints (/way)"
 L.OPTION_WAYPOINTS_TOOLTIP =
-	"/way 42.5 61.3 Hogger (or /way Elwynn Forest 42.5 61.3, /way #1429 42.5 61.3) puts a marker on the world map and an arrow on the screen that points the way, with the distance, until you get there (within 10 yards). Right-click the arrow or type /way clear to remove it; left-click it for the map. The arrow also leads to the game's own map pin (Ctrl+click on the world map) and to waypoints from Questie and other addons that use TomTom's. Off while TomTom is loaded."
+	"/way 42.5 61.3 puts a marker on the map and an arrow on screen. Off while TomTom is loaded."
 L.OPTION_WAY_SHIFT_CLICK = "Shift+click on the world map"
-L.OPTION_WAY_SHIFT_CLICK_TOOLTIP =
-	"Shift+click on the world map sets the waypoint there: on an icon (a quest giver, a flight master, a dungeon entrance) at the icon, named as the icon or its tooltip names it; elsewhere at that spot, on the zone's map. A click only (Shift+drag still pans), not while typing in chat, and not on the game's own map pin. Icons keep their own click too: Questie's quest givers also ask whether to hide the quest (Ctrl+click them for just the waypoint)."
+L.OPTION_WAY_SHIFT_CLICK_TOOLTIP = "Sets a waypoint where you Shift+click, named after the icon you click on."
 L.WAY_QUESTIE_SHIFT =
 	"Waypoint set. Questie also asks whether to hide the quest when you Shift+click its quest givers: Ctrl+click them for just the waypoint."
 L.OPTION_WAY_CORPSE = "Lead to your corpse"
 L.OPTION_WAY_CORPSE_TOOLTIP =
-	"Once you release your spirit, your corpse is the waypoint and the arrow leads you back to it. Alive again (at your corpse, at a spirit healer or brought back by someone), it removes itself and your waypoint from before comes back."
+	"After you die, the arrow leads to your corpse. Your old waypoint comes back once you're alive."
 L.WAY_CORPSE = "Your corpse"
 L.WAY_MOVER = "Waypoint arrow"
 L.WAY_RESET_TOOLTIP = "Puts the waypoint arrow back under the middle of the screen."
@@ -380,28 +354,22 @@ L.WAY_ARROW_HINT = "Left-click: the world map. Right-click: remove the waypoint.
 
 -- Dungeons
 L.OPTION_ANNOUNCE_RESET = "Announce instance resets"
-L.OPTION_ANNOUNCE_RESET_TOOLTIP =
-	"When you reset your instances while in a group, posts the game's answer (such as \"The Deadmines has been reset.\", or why an instance couldn't be reset) in party chat, or raid chat in a raid. With someone still inside, the game says the reset failed, but it goes through: the group is told the instance was reset and that anyone still inside has to leave and come back in."
+L.OPTION_ANNOUNCE_RESET_TOOLTIP = "When you reset instances in a group, tells party or raid chat what was reset."
 L.RESET_INSIDE = "%s has been reset. Anyone still inside has to leave and come back in."
 L.DJ_TRACKER_HEADER = "Dungeon Journal"
 L.OPTION_DJ_TRACKER = "Modern Dungeon Tracker"
-L.OPTION_DJ_TRACKER_TOOLTIP =
-	"Gives the DungeonJournal addon's Dungeon Tracker a modern look: no gold frame, a see-through background with an accent line on top, TimmyUI's font, the dungeon's name in the accent color, plain close and reset buttons and a small green tick on killed bosses. What it shows and how it works stay DungeonJournal's. Needs the DungeonJournal addon."
+L.OPTION_DJ_TRACKER_TOOLTIP = "A flat, modern look for DungeonJournal's Dungeon Tracker. Needs DungeonJournal."
 L.OPTION_DJ_TRACKER_BG = "Tracker background"
-L.OPTION_DJ_TRACKER_BG_TOOLTIP =
-	"How dark the Dungeon Tracker's background is, from 0% (see-through: just its texts and portraits) to 100%."
+L.OPTION_DJ_TRACKER_BG_TOOLTIP = "How dark the tracker's background is."
 
 -- Buffs
 L.OPTION_BUFFS = "Show the buff counter"
-L.OPTION_BUFFS_TOOLTIP =
-	"In dungeons and raids, a small counter shows how many of the buffs you could have are on you, such as 6/8: class buffs someone in your group can give you (a priest's Fortitude, a druid's Mark of the Wild, a blessing from each paladin) and the items of your list (elixirs, flasks, food, weapon oils). Click it for what's missing; click a missing item there to use it. It hides in combat."
+L.OPTION_BUFFS_TOOLTIP = "Counts your buffs in dungeons and raids, such as 6/8. Click it for what's missing."
 L.OPTION_BUFFS_EVERYWHERE = "Show it everywhere"
-L.OPTION_BUFFS_EVERYWHERE_TOOLTIP =
-	"Shows the counter outside dungeons and raids too, such as while you get ready in town. It then uses your dungeon list, or your raid list in a raid group."
+L.OPTION_BUFFS_EVERYWHERE_TOOLTIP = "Outside instances too, with your dungeon list (your raid list in a raid group)."
 L.OPTION_BUFF_PRESETS = "Lists"
 L.BUTTON_BUFF_PRESETS = "Customize"
-L.OPTION_BUFF_PRESETS_TOOLTIP =
-	"Opens the Lists tab: your buff lists, what you want on you for a kind of run, such as Arcane Dungeon or Arcane Fire Raid, and which one you use in dungeons and in raids. Each profile has its own. Start one from a built-in preset for your class and spec."
+L.OPTION_BUFF_PRESETS_TOOLTIP = "Edit your buff lists. Each profile has its own."
 L.BUFFS_RESET_TOOLTIP = "Puts the buff counter back left of the middle of the screen."
 L.BUFFS_POSITION_RESET = "Buff counter position reset."
 L.BUFFS_MOVER = "Buffs"
@@ -429,8 +397,6 @@ L.BUFFS_MENU_EDIT = "Edit lists..."
 -- Buffs > Lists (your own lists; the built-in ones, Templates.lua, are the presets)
 L.BUFF_PRESETS = "Lists"
 L.BUFF_PRESETS_TITLE = "Buff Lists"
-L.BUFF_PRESETS_HELP =
-	"A list is what you want on you for a kind of run. Each profile has its own lists: pick which one it uses in dungeons and in raids, here or by right-clicking the buff counter. New starts an empty list, or one from a built-in preset for your class and spec. Items count when their buff is on you, Weapon when that weapon has the oil, stone or imbue on it, Buff when that spell's buff is on you. To find a buff's spell ID, type /tui buffs while it is on you."
 L.BUFF_NEW = "New"
 L.BUFF_NEW_EMPTY = "Empty list"
 L.BUFF_NEW_PRESETS = "%s presets"
@@ -449,7 +415,6 @@ L.BUFF_MARK_RAIDS = " (raids)"
 L.BUFF_MARK_BOTH = " (dungeons, raids)"
 L.BUFF_NO_PRESETS = "This profile has no lists yet. Click New, or Import one."
 L.BUFF_PARTY = "Party buffs"
-L.BUFF_PARTY_HELP = "Ticked buffs count once someone in your group can give them, or you can."
 L.BUFF_DEFAULTS = "Defaults"
 L.BUFF_DEFAULTS_TOOLTIP = "Back to your class's defaults for party buffs and blessings."
 L.BUFF_PARTY_LABEL = "%s (%s)"
@@ -492,19 +457,16 @@ L.BUFF_IMPORT_REASONS = {
 L.LOOT_ROLLS = "Loot Rolls"
 L.OPTION_LOOT_ROLLS = "Show loot rolls"
 L.OPTION_LOOT_ROLLS_TOOLTIP =
-	"A small see-through panel with a row per group loot roll: the item and how many picked each choice, such as 1x Need, 3x Greed, 1x Pass, and once the roll is over who won it. Click a row for who rolled what. Hover a row for the item's tooltip; Shift-drag to move the panel."
+	"A row per group loot roll with everyone's choices and the winner. Click a row for the rolls."
 L.OPTION_LOOT_DETAILS = "Show all rolls"
-L.OPTION_LOOT_DETAILS_TOOLTIP =
-	"Opens every row with who rolled what: each player's choice and roll, the winner ticked. Otherwise click a row to open or close it."
+L.OPTION_LOOT_DETAILS_TOOLTIP = "Every row shows who rolled what, without a click."
 L.OPTION_LOOT_GROW = "Grow direction"
-L.OPTION_LOOT_GROW_TOOLTIP =
-	"Down: the panel hangs from its position and each new row goes below the others. Up: it rises from its position and each new row goes above."
+L.OPTION_LOOT_GROW_TOOLTIP = "Whether new rows go below the others (Down) or above them (Up)."
 L.LOOT_GROW_DOWN = "Grows down"
 L.OPTION_LOOT_TEXT_SIZE = "Text size"
 L.OPTION_LOOT_TEXT_SIZE_TOOLTIP = "Size of the loot roll panel's text. Its rows and icons follow."
 L.OPTION_LOOT_WIDTH = "Width"
-L.OPTION_LOOT_WIDTH_TOOLTIP =
-	'How wide the loot roll panel is. Long item names end in "..." to leave room for the winner and the counts; a wider panel shows more of them.'
+L.OPTION_LOOT_WIDTH_TOOLTIP = "How wide the panel is. Wider shows more of long item names."
 L.LOOT_GROW_UP = "Grows up"
 L.OPTION_LOOT_HIDE = "Hide after (seconds)"
 L.OPTION_LOOT_HIDE_TOOLTIP = "How long an item stays in the panel after its roll ends."
@@ -514,13 +476,11 @@ L.LOOT_POSITION_RESET = "Loot roll panel position reset."
 L.LOOT_WAITING = "Waiting: %s"
 L.LOOT_POPUP = "Roll Popup"
 L.OPTION_LOOT_PRICE = "Show price"
-L.OPTION_LOOT_PRICE_TOOLTIP =
-	"Adds what the item is worth to the game's loot roll popup (the one with the Need, Greed and Pass buttons), under the item's name, for the whole stack when there are several: its auction house price (from Auctionator and its scans), or what a vendor pays, marked (vendor), when that is more, when the item is bind on pickup (it can't go to the auction house) or when there is no auction price."
+L.OPTION_LOOT_PRICE_TOOLTIP = "The item's auction price on loot roll popups, or its vendor price when that's higher."
 L.LOOT_PRICE_VENDOR = "(vendor)"
 L.LOOT_BINDS = "Bind on Pickup"
 L.OPTION_REMEMBER_BINDS = "Remember bind confirmations"
-L.OPTION_REMEMBER_BINDS_TOOLTIP =
-	'Once you click Okay on "Looting this item will bind it to you" (when you loot it, or roll Need or Greed on it in a group), that item doesn\'t ask again: later loots and rolls of the same item are confirmed for you. Cancel, and it keeps asking. Disenchant rolls always ask.'
+L.OPTION_REMEMBER_BINDS_TOOLTIP = "Once you confirm that an item binds to you, that item doesn't ask again."
 L.OPTION_FORGET_BINDS = "Remembered items"
 L.BUTTON_FORGET_BINDS = "Forget all"
 L.OPTION_FORGET_BINDS_TOOLTIP = "Every item asks again before it binds to you."
@@ -548,8 +508,7 @@ L.LOOT_HISTORY_WON_NOTHING = "Won nothing yet."
 L.LOOT_HISTORY_VALUE_HINT =
 	"What each item is worth: the better of its auction price (Auctionator) and what a vendor pays; a vendor's only for items that can't be traded."
 L.OPTION_LOOT_HISTORY_BUTTON = "History button"
-L.OPTION_LOOT_HISTORY_BUTTON_TOOLTIP =
-	"A dice button sits above the panel's rows, and marks where the panel is while it shows no rolls. Click it for this instance's loot rolls (the game's loot history): the gold each player earned from what they won, most to least, then each item, who won it and who rolled what."
+L.OPTION_LOOT_HISTORY_BUTTON_TOOLTIP = "A dice button over the panel for this instance's loot history."
 L.SAMPLE_LOOT_ITEM = "Cruel Barb"
 L.SAMPLE_LOOT_ITEM_2 = "Cape of the Brotherhood"
 
@@ -579,8 +538,7 @@ L.RANGE_OVER = "%d+ yd"
 
 -- General options
 L.OPTION_FONT = "Font"
-L.OPTION_FONT_TOOLTIP =
-	"The typeface of all of TimmyUI's text: the alerts and kill feeds, the loot roll panel, flight path labels, the price on loot roll popups, the Professions recipe list and costs, and the boxes shown while moving frames. Each keeps its own text size. The settings window uses this one too (or Expressway, when an addon such as EllesmereUI shares it). Fonts other addons share through SharedMedia are listed as well, and with EllesmereUI loaded, EllesmereUI font follows the font chosen there."
+L.OPTION_FONT_TOOLTIP = "The font for all of TimmyUI's text. SharedMedia fonts are listed too."
 L.FONT_DEFAULT = "Game default"
 L.FONT_ELLESMERE = "EllesmereUI font"
 L.FONT_ELLESMERE_NAMED = "EllesmereUI font (%s)"
@@ -599,14 +557,12 @@ L.OUTLINE_THICKOUTLINE = "Thick"
 L.OPTION_ICONS = "Show icons"
 L.OPTION_ICONS_TOOLTIP = "Shows the buff's, spell's or item's icon next to its message."
 L.OPTION_GROW = "Layout"
-L.OPTION_GROW_TOOLTIP =
-	"Combat and buff-expired messages stack on one side of the feed's center line, buff-gained messages on the other."
+L.OPTION_GROW_TOOLTIP = "Combat and buff-expired messages on one side of the center line, buff-gained on the other."
 L.GROW_UP = "Combat above, gained buffs below"
 L.GROW_DOWN = "Gained buffs above, combat below"
 L.OPTION_MOVE = "Position"
 L.BUTTON_MOVE = "Move"
-L.OPTION_MOVE_TOOLTIP =
-	"Shows the feed's frame so you can drag it (it also shows in Blizzard's Edit Mode). Arrow keys nudge it while the pointer is over it. Right-click it when you are done."
+L.OPTION_MOVE_TOOLTIP = "Shows the feed so you can drag it. Right-click it when you're done."
 L.OPTION_RESET = "Reset position"
 L.BUTTON_RESET = "Reset"
 L.OPTION_RESET_TOOLTIP = "Puts the feed back under the middle of the screen."
@@ -617,10 +573,8 @@ L.OPTION_TEST_TOOLTIP = "Shows a sample of every enabled message where it would 
 -- Kill Feed page
 L.KILL_FEED = "Kill Feed"
 L.KILL_FEED_ENABLE = "Show kill feed"
-L.KILL_FEED_ENABLE_TOOLTIP =
-	"Lists your killing blows on other players in a frame of its own: your class icon and name, crossed swords, and the player who died. Your pet's killing blows count too."
-L.MOVE_FRAMES_TOOLTIP =
-	"Shows the frames of the feeds, the loot roll panel, the buff counter, the Sit button, the waypoint arrow and the XP bar so you can drag them (they also show in Blizzard's Edit Mode). Right-click one when you are done."
+L.KILL_FEED_ENABLE_TOOLTIP = "Your killing blows on other players, your pet's included, in a feed of their own."
+L.MOVE_FRAMES_TOOLTIP = "Shows TimmyUI's frames so you can drag them. Right-click one when you're done."
 L.KILL_FEED_RESET_TOOLTIP = "Puts the kill feed back above the middle of the screen."
 L.KILL_FEED_TEST_TOOLTIP = "Shows two sample kills in the kill feed."
 L.KILL_FEED_POSITION_RESET = "Kill feed position reset."
@@ -628,10 +582,6 @@ L.SAMPLE_KILLS = { { "Grakkar", "WARRIOR" }, { "Velyndra", "PRIEST" } }
 
 -- Messages page
 L.MESSAGES = "Messages"
-L.MESSAGES_HELP =
-	"Each row shows its message when its event happens. Enter spell IDs for buff events and Spell ready, item IDs for Item ready (several with commas). Spell ready and Item ready show a message when the spell or item comes off cooldown, in combat too (the global cooldown doesn't count). Range shows when a spell fails for being out of range: one line with the spell's icon and how far too far you are, kept up to date as you move; it goes once you're in range. In the open world it's worked out from the game's range checks and your movement (about half a yard off); in dungeons and raids, where the game hides your position, it's a 5-yard step such as \"5-10 yd\"."
-L.MESSAGES_HELP_COMBAT =
-	"Buff gained works in combat for buffs with a duration: the message shows from the moment the buff lands for the time set under Show for (shorter if the buff ends sooner), right under the feed's center line. A buff that expires during combat is announced when combat ends."
 L.ADD_MESSAGE = "Add message"
 L.EVENT = "When"
 L.IDS = "Spell/item IDs"
@@ -641,15 +591,12 @@ L.MESSAGE = "Message"
 L.MESSAGE_DEFAULT = "Default: %s"
 L.MOVE_UP = "Move up"
 L.MOVE_DOWN = "Move down"
-L.MOVE_HELP =
-	"Buffs gained in the same fight show in this order. Put buffs that stay on you longer lower, so a faded message never leaves an empty line above a new one."
+L.MOVE_HELP = "Buffs gained in one fight show in this order."
 L.COLOR = "Color"
 L.SOUND = "Sound"
 L.SOUND_NONE = "None"
-L.SOUND_HELP =
-	"Plays when this message shows (in combat too). The sounds are the game's own, and with EllesmereUI or SharedMedia sound packs installed, theirs too."
-L.SOUND_HELP_BUFF =
-	"Plays the moment one of the buffs lands on you (Buff gained) or leaves you (Buff expired), in combat too: the game plays it itself. The sounds are the game's own, and with EllesmereUI or SharedMedia sound packs installed, theirs too."
+L.SOUND_HELP = "Plays when the message shows, in combat too."
+L.SOUND_HELP_BUFF = "Plays when the buff lands or leaves, in combat too."
 -- The game's own sounds (Alerts/Sounds.lua).
 L.SOUND_MAP_PING = "Map Ping"
 L.SOUND_QUEST_COMPLETE = "Quest Complete"
@@ -663,8 +610,8 @@ L.SOUND_WAR_DRUMS = "War Drums"
 L.COLOR_HELP = "Click to pick a color. Right-click to go back to the default color."
 L.UNKNOWN_IDS = "Unknown spell ID: %s"
 L.UNKNOWN_ITEM_IDS = "Unknown item ID: %s"
-L.NO_SPELLS = "Enter at least one spell ID."
-L.NO_ITEMS = "Enter at least one item ID."
+L.NO_SPELLS = "Enter spell IDs, separated by commas."
+L.NO_ITEMS = "Enter item IDs, separated by commas."
 L.EDIT_IN_COMBAT = "Changes to buff-gained messages apply when combat ends."
 
 -- Mover
@@ -725,8 +672,7 @@ L.TRINKET_BIND_TOP = "Use the top trinket"
 L.TRINKET_BIND_BOTTOM = "Use the bottom trinket"
 L.TRINKET_STANDALONE =
 	"Forever Trinket Menu is enabled, so TimmyUI's trinket bar stays off: the two would fight over your trinkets. To use TimmyUI's, disable Forever Trinket Menu in the AddOns list and reload."
-L.TRINKET_STANDALONE_SHORT =
-	"Off while Forever Trinket Menu is enabled: the two would fight over your trinkets. Disable it in the AddOns list to use this."
+L.TRINKET_STANDALONE_SHORT = "Off while Forever Trinket Menu is enabled. Disable it in the AddOns list to use this."
 L.TRINKET_USAGE =
 	"Usage: /tui trinkets [pause|resume [top|bottom]], /tui trinkets load <queue> top|bottom, /tui trinkets test"
 -- Swaps
@@ -786,8 +732,7 @@ L.HEADER_TRINKET_LIST = "Trinket List"
 L.HEADER_TRINKET_ALERTS = "Ready Alerts"
 L.HEADER_TRINKET_ROTATION = "Rotation"
 L.OPTION_TRINKETS = "Show the trinket bar"
-L.OPTION_TRINKETS_TOOLTIP =
-	"A bar with your two trinkets. Click one (or press its key) to use it. Point at one for a list of your trinkets: click one to put it on (in combat it goes on when the fight ends). Right-click a slot to open its list or cancel its waiting swap; Alt+right-click it to start or stop its rotation. Shift+drag moves the bar. It's the core of the Forever Trinket Menu addon, in TimmyUI's look, and stays off while that addon is enabled."
+L.OPTION_TRINKETS_TOOLTIP = "Your two trinkets: click one to use it, point at it to swap. Shift+drag moves the bar."
 L.OPTION_TRINKET_SHOW = "Show"
 L.OPTION_TRINKET_SHOW_TOOLTIP = "When the bar shows: always, only in combat, or only out of combat."
 L.TRINKET_SHOW_ALWAYS = "Always"
@@ -808,8 +753,7 @@ L.OPTION_TRINKET_BACKGROUND_TOOLTIP = "A dark panel behind the two buttons."
 L.OPTION_TRINKET_NUMBERS = "Cooldown numbers"
 L.OPTION_TRINKET_NUMBERS_TOOLTIP = "The time left on each trinket, written on it."
 L.OPTION_TRINKET_KEYS = "Show keys"
-L.OPTION_TRINKET_KEYS_TOOLTIP =
-	"The key that uses each trinket, top right: its own key (Esc > Options > Keybindings > TimmyUI), or else the key of an action bar button with the trinket or a /use 13 or /use 14 macro."
+L.OPTION_TRINKET_KEYS_TOOLTIP = "Each trinket's key on its button (Key Bindings > TimmyUI)."
 L.OPTION_TRINKET_LOCKED = "Lock the bar"
 L.OPTION_TRINKET_LOCKED_TOOLTIP = "Shift+drag no longer moves the bar. Move frames still does."
 L.TRINKET_RESET_TOOLTIP = "Puts the trinket bar back below the middle of the screen."
@@ -819,14 +763,12 @@ L.BUTTON_TRINKET_BINDINGS = "Key Bindings"
 L.OPTION_TRINKET_BINDINGS_TOOLTIP = "Opens the game's key bindings: the TimmyUI section has a key for each trinket."
 L.TRINKET_BINDINGS_WHERE = "Bind your trinket keys in Esc > Options > Keybindings > TimmyUI."
 L.OPTION_TRINKET_OPEN = "Open the list"
-L.OPTION_TRINKET_OPEN_TOOLTIP =
-	"When a slot's list opens: when you point at the slot, when you point at it with Shift held, or only when you right-click it."
+L.OPTION_TRINKET_OPEN_TOOLTIP = "When a slot's list opens: on hover, on hover with Shift, or on right-click."
 L.TRINKET_OPEN_HOVER = "On hover"
 L.TRINKET_OPEN_SHIFT = "On hover with Shift"
 L.TRINKET_OPEN_CLICK = "On right-click"
 L.OPTION_TRINKET_SIDE = "Opens to the"
-L.OPTION_TRINKET_SIDE_TOOLTIP =
-	"Which side of the bar the list opens on. Auto: away from the edge of the screen (up for a bar below the middle)."
+L.OPTION_TRINKET_SIDE_TOOLTIP = "Which side of the bar the list opens on. Auto: away from the screen's edge."
 L.TRINKET_SIDE_AUTO = "Auto"
 L.TRINKET_SIDE_UP = "Top"
 L.TRINKET_SIDE_DOWN = "Bottom"
@@ -837,8 +779,7 @@ L.OPTION_TRINKET_COLUMNS_TOOLTIP = "How many trinkets the list shows side by sid
 L.OPTION_TRINKET_LIST_SCALE = "List size"
 L.OPTION_TRINKET_LIST_SCALE_TOOLTIP = "The list's size, as a share of the bar's."
 L.OPTION_TRINKET_TIPS = "Item tooltips"
-L.OPTION_TRINKET_TIPS_TOOLTIP =
-	"Where the bar's and the list's trinket tooltips show: next to the button, where the game shows its tooltips, at the mouse, or not at all (the default: they cover the list)."
+L.OPTION_TRINKET_TIPS_TOOLTIP = "Where trinket tooltips show. Off by default, as they cover the list."
 L.TRINKET_TIPS_AUTO = "Next to it"
 L.TRINKET_TIPS_GAME = "Game's place"
 L.TRINKET_TIPS_MOUSE = "At the mouse"
@@ -846,14 +787,12 @@ L.TRINKET_TIPS_OFF = "None"
 L.OPTION_TRINKET_HIDE_WORN = "Hide worn trinkets"
 L.OPTION_TRINKET_HIDE_WORN_TOOLTIP = "The list shows only the trinkets in your bags."
 L.OPTION_TRINKET_KEEP_ORDER = "Keep places"
-L.OPTION_TRINKET_KEEP_ORDER_TOOLTIP =
-	"Each trinket keeps its spot in the list (new ones go last), and a swap puts the trinket you took off where the one you put on was, so icons don't move under the mouse. Otherwise the list is the slot's trinket first, then by name."
+L.OPTION_TRINKET_KEEP_ORDER_TOOLTIP = "Trinkets keep their places in the list, so icons don't move under the mouse."
 L.OPTION_TRINKET_CLASSIC = "Classic clicks"
-L.OPTION_TRINKET_CLASSIC_TOOLTIP =
-	"As the original TrinketMenu: in either list, left-click puts a trinket in the top slot and right-click in the bottom one."
+L.OPTION_TRINKET_CLASSIC_TOOLTIP = "Left-click puts a trinket in the top slot, right-click in the bottom one."
 L.OPTION_TRINKET_SHIFT_HIDES = "Shift+click hides"
 L.OPTION_TRINKET_SHIFT_HIDES_TOOLTIP =
-	"Shift+click a trinket in the list to hide it from the lists (hold Shift over the bar or the list to see the hidden ones, and Shift+click one to show it again). Otherwise Shift+click puts its link in chat."
+	"Shift+click hides a trinket instead of linking it. Hold Shift to see hidden ones."
 L.OPTION_TRINKET_PULSE = "Icon in the middle"
 L.OPTION_TRINKET_PULSE_TOOLTIP = "A ready trinket's icon shows in the middle of the screen for a moment."
 L.OPTION_TRINKET_FLASH = "Flash the button"
@@ -868,26 +807,19 @@ L.OPTION_TRINKET_SOON_TOOLTIP = "A fainter icon (no sound) this many seconds bef
 L.TRINKET_SOON_OFF = "Off"
 L.TRINKET_TEST_TOOLTIP = "Shows the ready alert for your top trinket, with what is switched on."
 L.OPTION_TRINKET_WAIT_EFFECT = "Wait for the effect"
-L.OPTION_TRINKET_WAIT_EFFECT_TOOLTIP =
-	"A trinket you used stays on while its buff (or its totem) lasts, at most 3 minutes, so a swap doesn't end it early."
+L.OPTION_TRINKET_WAIT_EFFECT_TOOLTIP = "A used trinket stays on while its effect lasts, up to 3 minutes."
 L.OPTION_TRINKET_DELAY = "Delay after use"
-L.OPTION_TRINKET_DELAY_TOOLTIP =
-	"A trinket you used stays on at least this long. A trinket can have a longer delay of its own (Rotation tab)."
+L.OPTION_TRINKET_DELAY_TOOLTIP = "A used trinket stays on at least this long."
 L.OPTION_TRINKET_STOP_ON_SWAP = "Stop on a swap by hand"
-L.OPTION_TRINKET_STOP_ON_SWAP_TOOLTIP =
-	"Putting a trinket on yourself switches that slot's rotation off (Alt+right-click the slot to start it again)."
+L.OPTION_TRINKET_STOP_ON_SWAP_TOOLTIP = "Putting on a trinket yourself stops that slot's rotation."
 L.OPTION_TRINKET_HOLD_HAND = "Hold only what I put on"
-L.OPTION_TRINKET_HOLD_HAND_TOOLTIP =
-	"Only a trinket you put on yourself stays on until you use it, whatever the list says. One the rotation put on can be replaced by a higher ready one even before you use it."
+L.OPTION_TRINKET_HOLD_HAND_TOOLTIP = "Only trinkets you put on yourself stay on until you use them."
 L.OPTION_TRINKET_ROTATION = "Rotation lists"
 L.BUTTON_TRINKET_ROTATION = "Edit Rotation"
 L.OPTION_TRINKET_ROTATION_TOOLTIP = "Each slot's list of trinkets, best first, and your saved queues."
 -- The Rotation tab
-L.TRINKET_ROTATION_HELP =
-	"Each slot's trinkets, best first: the rotation keeps the best ready one on (30 s or less left counts as ready) and leaves a ready one on until you use it. Alt+click a trinket in the bar's list to add it here."
 L.TRINKET_ROTATION_MINE = "Rotation for this character"
-L.TRINKET_ROTATION_MINE_TIP =
-	"Each character has its own lists. Out of combat the rotation swaps at once; in combat it queues the swap for the end of the fight."
+L.TRINKET_ROTATION_MINE_TIP = "Each character has its own lists. Swaps in combat wait for the fight to end."
 L.TRINKET_SLOT_ROTATES = "Rotate this slot"
 L.TRINKET_LIST_EMPTY = "No trinkets yet."
 L.TRINKET_ADD = "Add a Trinket"
@@ -897,8 +829,7 @@ L.TRINKET_PRIORITY_TIP = "As soon as it's ready, it takes the place of a lower t
 L.TRINKET_KEEP = "Keep until used"
 L.TRINKET_KEEP_TIP = "While you wear it, the rotation leaves the slot alone until you use it."
 L.TRINKET_ITEM_DELAY = "Its own delay"
-L.TRINKET_ITEM_DELAY_TIP =
-	"Seconds this trinket stays on after you use it (0 to 600), when longer than the general delay. Handy for long effects the addon can't see."
+L.TRINKET_ITEM_DELAY_TIP = "Seconds it stays on after use (0-600), when longer than the general delay."
 L.TRINKET_DELAY_UNIT = "s"
 L.TRINKET_REMOVE = "Take it out of the list"
 L.TRINKET_QUEUES = "Saved Queues"
@@ -922,7 +853,7 @@ L.TRINKET_QUEUE_MISSING = "No saved queue named %s."
 L.HEADER_AH_SALES = "Auction House"
 L.OPTION_AH_SALES = "Auction sales on the minimap"
 L.OPTION_AH_SALES_TOOLTIP =
-	"An Auction House icon (a gold coin) on the minimap while some of your auctions have sold since you last visited a mailbox. Point at it for the week's sales, each item with its price, and their total. It goes with the minimap's other icons, before the mail icon (with EllesmereUI's minimap, under its calendar)."
+	"A coin on the minimap once auctions sell, until you visit a mailbox. Point at it for the sales."
 L.AH_SALES_PREVIEW_TOOLTIP = "Shows the icon for a moment, to see where it goes and what it lists."
 L.SALES_TITLE = "Auction House sales"
 L.SALES_NONE = "No sales in the last 7 days."

@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.1.3] - 2026-12-07
+
+- Settings: the help paragraphs at the top of the Messages, Lists, Rotation, Labels, Performance
+  and Profiles tabs are gone, every page's description is one line, the setup wizard's welcome
+  page is a single line, and every setting's tooltip is a line or two. Pointing at an empty IDs
+  box says to separate IDs with commas. The README keeps the details.
+- Professions > Cooldowns tab: each cooldown's gold per day (its craft's profit over the days
+  between two; a transmute cooldown counts the best transmute that character knows) and, under
+  the list, the total across all your characters. Point at a cooldown for its craft, cost, sell
+  price and profit.
+
 ## [0.1.2] - 2026-12-06
 
 - Buffs: the lists are each profile's own, with its picks for dungeons and raids. Characters

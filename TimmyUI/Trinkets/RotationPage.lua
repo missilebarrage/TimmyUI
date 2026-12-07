@@ -293,9 +293,6 @@ end
 function RotationPage.Attach(host)
 	page = CreateFrame("Frame", nil, host)
 	page:SetAllPoints()
-	local help = Theme.Paragraph(page, 13, WHITE.dim, WIDTH - 330)
-	help:SetPoint("TOPLEFT", PAD, -24)
-	help:SetText(L.TRINKET_ROTATION_HELP)
 	master = Widgets.Toggle(page, Rotation.IsOn, Rotation.SetOn)
 	master:SetPoint("TOPRIGHT", page, "TOPRIGHT", -PAD, -24)
 	local masterLabel = Label(page, L.TRINKET_ROTATION_MINE)
@@ -303,7 +300,7 @@ function RotationPage.Attach(host)
 	Widgets.Tooltip(master, L.TRINKET_ROTATION_MINE, L.TRINKET_ROTATION_MINE_TIP)
 
 	scroll = Widgets.ScrollArea(page)
-	scroll:SetPoint("TOPLEFT", page, "TOPLEFT", PAD, -84)
+	scroll:SetPoint("TOPLEFT", page, "TOPLEFT", PAD, -70)
 	scroll:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -PAD, 16)
 	content = scroll.child
 	content:SetWidth(WIDTH)

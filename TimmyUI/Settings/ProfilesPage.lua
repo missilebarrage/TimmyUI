@@ -266,10 +266,7 @@ function ProfilesPage.Attach(host)
 	content = scroll.child
 	content:SetWidth(WIDTH)
 
-	local help = Theme.Paragraph(content, 13, WHITE.dim, WIDTH)
-	help:SetPoint("TOPLEFT")
-	help:SetText(L.PROFILES_HELP)
-	local y = math.ceil(help:GetStringHeight()) + 24
+	local y = 0
 
 	-- This character's profile.
 	y = Section(L.PROFILES_THIS_CHARACTER, y)
