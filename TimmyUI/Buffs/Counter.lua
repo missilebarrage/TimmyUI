@@ -219,7 +219,7 @@ local function Create()
 		if mouseButton == "RightButton" then
 			Buffs.OpenMenu(self)
 		elseif ns.BuffList and not InCombatLockdown() then
-			ns.BuffList.Toggle(self)
+			ns.BuffList.Toggle()
 		end
 	end)
 	button:SetScript("OnEnter", function(self)

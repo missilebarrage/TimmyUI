@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.5] - 2026-12-08
+
+- Buffs: the counter opens a window of its own in the middle of the screen (it was a popover
+  beside the counter); drag it where you like. Its rows are in three sections: self buffs, party
+  buffs, items. Each item shows how many you have in your bags; the button beside the X switches
+  that to your banks (your bank and the Warbank together), remembered in your profile. A weapon
+  oil or stone has its hand after its name.
+
 ## [0.1.4] - 2026-12-08
 
 - Professions > Cooldowns: **Countdown in chat** (off), as the daily reset's: "Mooncloth on Tim

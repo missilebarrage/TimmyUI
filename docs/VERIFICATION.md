@@ -416,7 +416,7 @@ enchantType 2 and timeLeft in milliseconds.
 
 - [ ] Zone into a dungeon with a priest and a druid in the group: the counter (left of the
       middle) shows 0/4 or so; it isn't there outside instances (unless Show it everywhere is on).
-- [ ] Click it: a checklist with Arcane Intellect ("You"), Fortitude and Divine Spirit (the
+- [ ] Click it: a checklist window with Arcane Intellect ("You"), Fortitude and Divine Spirit (the
       priest's name in white), Mark of the Wild (the druid's name in orange), boxes empty and
       names dimmed light grey (someone here can give them). An item with none in your bags has a
       red name; with some in your bags it is light grey. As each buff lands, its row gets a green
@@ -424,7 +424,8 @@ enchantType 2 and timeLeft in milliseconds.
 - [ ] With two paladins: two blessings expected (Kings and Wisdom on a mage); one paladin: one.
 - [ ] Buffs > Lists: New > Empty list, name it, tick Dungeons. Add an Item row with an elixir's ID, a Weapon
       row with Brilliant Wizard Oil (20749), a food (Nightfin Soup 13931) and a Buff row with Mage
-      Armor's spell ID. The counter counts them; the list shows "N in bags" or "None in bags".
+      Armor's spell ID. The counter counts them; the window shows each item's bags and bank counts
+      (section 40).
 - [ ] Click the elixir's row in the list: you drink it. Click the oil's row: the oil goes on your
       main hand (the game asks first if another enchant is on it). Click the food: you sit and eat;
       Well Fed counts it. Click Arcane Intellect (when missing): cast on you.
@@ -725,5 +726,29 @@ A new file: restart the game (a /reload doesn't load it).
       window lists those (each character in its class colour, the time left or Ready); none 8 hours
       or more away. X and Escape close it. A /reload shows nothing.
 - [ ] Nothing ready within 8 hours: no window at login.
+- [ ] No errors in BugSack.
+
+## 40. The buff checklist window
+
+- [ ] In a dungeon or raid with a list picked, click the buff counter: a window in the middle of
+      the screen (no longer beside the counter) titled "Buffs", with the list's name and the count.
+- [ ] Sections in this order: SELF BUFFS (Mage Armor and other spells of your list), PARTY BUFFS
+      (class buffs, then blessings), ITEMS. A section with nothing in it isn't there.
+- [ ] Items: one column "Bags" with how many are in your bags; none while the buff is missing: a
+      red 0. A weapon oil or stone has its hand in grey right after its name ("Brilliant Wizard Oil
+      Main hand"), ticked or not.
+- [ ] The counts are at the window's right edge, under their heading; an active item's time left is
+      just before its count; self and party buffs have their time (or who can give them) at that
+      same right edge. No hint line at the bottom.
+- [ ] The button beside the X (the banker's purse, dim until pointed at, "Show in banks"): the column
+      turns into "Banks", each item's bank and Warbank count together (a dash for none), matching
+      both banks, away from them too; the button becomes a bag ("Show in bags"). Click again: bags.
+      The choice stays over closing it, a /reload and per profile.
+- [ ] Use an elixir, deposit or withdraw some at the bank with the window open: the counts follow
+      within a second.
+- [ ] Drag it by its header or an empty part: it stays there, also after closing and opening it;
+      a /reload puts it back in the middle. X, Escape and the counter close it.
+- [ ] Clicking rows still uses the item, puts the oil on the weapon or casts the buff.
+- [ ] Pull a mob with it open: it closes, with no error and no "Interface action failed".
 - [ ] No errors in BugSack.
 

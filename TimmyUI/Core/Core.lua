@@ -142,6 +142,7 @@ ns.DEFAULTS = {
 	-- the middle (the loot panel's mirror).
 	buffs = false,
 	buffsEverywhere = false,
+	buffsBanks = false, -- the checklist's item counts: your banks' (off: your bags')
 	buffsX = -360,
 	buffsY = 120,
 	-- The XP bar, low under the middle of the screen.
@@ -224,6 +225,7 @@ local BOOLEANS = {
 	ahSales = true,
 	buffs = true,
 	buffsEverywhere = true,
+	buffsBanks = true,
 	xpBar = true,
 	trinkets = true,
 	trinketBackground = true,

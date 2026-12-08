@@ -1,14 +1,18 @@
--- Buffs: the checklist the counter opens, in the popover look (Core/Popover.lua): every buff you
--- could have, in a fixed order (class buffs, blessings, then the list's entries), each with a
--- box: ticked when it's on you, with the time left (amber in its last five minutes); empty when
--- it's missing, with who can give it (their names in class colour, "You" for you) or how many
--- you carry. A missing one you could fix now (in your bags, yours to cast, someone here can
--- give it) is dimmed light grey; one you can't (none in your bags) has its name in red. It opens
--- beside the counter, towards the side of the screen with room.
+-- Buffs: the checklist window the counter opens, in the popover look (Core/Popover.lua): every buff
+-- you could have, in three sections: self buffs (your list's spells), party buffs (class buffs and
+-- blessings) and items (your list's items and weapon enhancements), each item with how many you
+-- have in your bags or, switched with the header's button beside the X, in your banks (your bank
+-- and the Warbank, the account bank, together; remembered in the profile). Each row has a box:
+-- ticked when the buff is on you, with the time left (amber in its last five minutes); empty when
+-- it's missing, with who can give it (their names in class colour, "You" for you). The hand an oil
+-- goes on follows its name. A missing one you could fix now (in your bags, yours to cast, someone here can give
+-- it) is dimmed light grey; one you can't (none in your bags) has its name in red. It opens in the
+-- middle of the screen and stays where you drag it, until a /reload; its X, Escape or a click on the
+-- counter closes it.
 --
 -- A click uses what a row offers: the item (an elixir, a flask, food), the oil or stone on its
 -- weapon, or the buff when you can cast it yourself (on you). Rows are the game's secure
--- action buttons, so the list opens, changes and closes only out of combat; as a fight starts
+-- action buttons, so the window opens, changes and closes only out of combat; as a fight starts
 -- it closes (the game closes it too, should addon code be too late).
 local _, ns = ...
 local L = ns.L
@@ -17,25 +21,35 @@ local Popover = ns.Popover
 local BuffList = {}
 ns.BuffList = BuffList
 
-local WIDTH = 300
-local ROW = 20
-local ICON = 16
+local WIDTH = 320
+local ROW = 22
+local ICON = 18
 local BOX = 12 -- the check box
-local MAX_LIST = 360 -- the list's most height before it scrolls
+local GAP = 8 -- over a section (but the first)
+local MAX_LIST = 460 -- the list's most height before it scrolls
 local WHEEL = 3 -- rows a mouse wheel notch scrolls
+local EDGE = 6 -- a row's texts from its right end: an item's count, a buff's time left or givers
+local COUNT = 40 -- the count's column; an item's time left sits before it
 local AMBER = { 1, 0.7, 0.2 }
 local GREEN = { 0.4, 0.86, 0.4 }
 local RED = { 1, 0.35, 0.35 }
 local GREY = { 0.72, 0.72, 0.72 } -- missing, but you could fix it now
 local DIM_ICON = 0.5
+local HAND = "ff8c8c8c" -- the hand a weapon enhancement goes on, after its name
 local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
 local TICK = "lootroll-icon-checkmark" -- 15 x 13
 local TICK_TEXTURE = "Interface\\Buttons\\UI-CheckBox-Check" -- the game's, without the atlas
 local ATTRIBUTES = { "type", "item", "macrotext", "spell", "unit" }
+local SECTIONS = { { "self", L.BUFFS_SELF }, { "party", L.BUFF_PARTY }, { "items", L.BUFFS_ITEMS } }
+-- The header's button: what a click shows (the bank while the bags are counted).
+local BAG_ATLAS, BAG_TEXTURE = "bag-main", "Interface\\Buttons\\Button-Backpack-Up"
+local BANK_TEXTURE = "Interface\\Minimap\\Tracking\\Banker"
 
-local popover, frame, list, footer
+local popover, frame, list, toggle
 local fonts
 local rows = {}
+local heading -- the count column's name, on the items' title line
+local placed = false -- put on the screen once (then it stays where it is)
 local ticking = 0 -- the 1 s refresh's generation (while open)
 
 -- Time left: "m:ss" under an hour, "1 h 52 min" over.
@@ -47,14 +61,19 @@ local function Clock(seconds)
 	return string.format("%d:%02d", math.floor(seconds / 60), math.floor(seconds % 60))
 end
 
+-- Tooltips go towards the middle of the screen from the window.
+local function TooltipAnchor()
+	local x = frame:GetCenter()
+	return x and x > UIParent:GetWidth() / 2 and "ANCHOR_LEFT" or "ANCHOR_RIGHT"
+end
+
 -- What a row is, under the mouse: the spell or item, and what a click does.
 local function ShowTooltip(row)
 	local data = row.data
 	if not data then
 		return
 	end
-	-- Towards the middle of the screen.
-	GameTooltip:SetOwner(row, ns.db.buffsX < 0 and "ANCHOR_RIGHT" or "ANCHOR_LEFT")
+	GameTooltip:SetOwner(row, TooltipAnchor())
 	if data.inventory and data.have then
 		GameTooltip:SetInventoryItem("player", data.inventory)
 	elseif data.item then
@@ -107,10 +126,9 @@ local function NewRow(index)
 	row.icon:SetPoint("LEFT", row.check, "RIGHT", 7, 0)
 	row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 	row.hint = Popover.Text(row, fonts.small, "RIGHT")
-	row.hint:SetPoint("RIGHT", row, "RIGHT", -6, 0)
+	row.count = Popover.Text(row, fonts.body, "RIGHT")
+	row.count:SetPoint("RIGHT", row, "RIGHT", -EDGE, 0)
 	row.name = Popover.Text(row, fonts.body)
-	row.name:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
-	row.name:SetPoint("RIGHT", row.hint, "LEFT", -8, 0)
 	row:SetScript("OnEnter", ShowTooltip)
 	row:SetScript("OnLeave", GameTooltip_Hide)
 	rows[index] = row
@@ -132,48 +150,162 @@ local function SetAction(row, action)
 	end
 end
 
--- Lays out `evaluation` (Check.Evaluate): a row per buff, in its fixed order. Out of combat only.
-local function Build(evaluation)
-	local y, used = 0, 0
-	local now = GetTime()
-	for _, data in ipairs(evaluation.rows) do
-		used = used + 1
-		local row = rows[used] or NewRow(used)
-		row.data = data
-		row:ClearAllPoints()
-		row:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -y)
-		row.icon:SetTexture(data.icon or QUESTION)
-		row.name:SetText(data.name)
-		row.check.tick:SetShown(data.have == true)
-		row.icon:SetAlpha((data.have or not data.available) and 1 or DIM_ICON)
+-- How many of item row `data` there are where the window counts now: your bags, or your banks.
+local function Number(data)
+	if ns.db.buffsBanks then
+		return (data.bank or 0) + (data.account or 0)
+	end
+	return data.bags or 0
+end
+
+-- Item row `row`'s count (a buff has none): none in the bags is red while the buff is missing; none
+-- in the banks is a muted dash.
+local function SetCount(row, data, item)
+	local text = row.count
+	text:SetShown(item)
+	if not item then
+		return
+	end
+	local number = Number(data)
+	if number > 0 then
+		text:SetText(tostring(number))
+		text:SetTextColor(1, 1, 1, 0.9)
+	elseif ns.db.buffsBanks then
+		text:SetText("–")
+		text:SetTextColor(1, 1, 1, Popover.MUTED)
+	else
+		text:SetText("0")
 		if data.have then
-			row.name:SetTextColor(1, 1, 1, 0.9)
-			local timed = data.expires and data.expires > 0
-			row.hint:SetText(timed and Clock(data.expires - now) or "")
-			if data.expiring then
-				row.hint:SetTextColor(AMBER[1], AMBER[2], AMBER[3])
-			else
-				row.hint:SetTextColor(1, 1, 1, Popover.DIM)
-			end
+			text:SetTextColor(1, 1, 1, Popover.MUTED)
 		else
-			local color = data.available and GREY or RED
-			row.name:SetTextColor(color[1], color[2], color[3])
-			row.hint:SetText(data.hint or "")
+			text:SetTextColor(RED[1], RED[2], RED[3])
+		end
+	end
+end
+
+-- Row `row` shows `data` at `y` in the list, an item (`item`) with its count.
+local function Fill(row, data, y, now, item)
+	row.data = data
+	row:ClearAllPoints()
+	row:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -y)
+	row.icon:SetTexture(data.icon or QUESTION)
+	row.name:SetText(data.where and data.name .. "  |c" .. HAND .. data.where .. "|r" or data.name)
+	row.hint:ClearAllPoints()
+	row.hint:SetPoint("RIGHT", row, "RIGHT", -(item and EDGE + COUNT or EDGE), 0)
+	row.name:ClearAllPoints()
+	row.name:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
+	row.name:SetPoint("RIGHT", row.hint, "LEFT", -8, 0)
+	SetCount(row, data, item)
+	row.check.tick:SetShown(data.have == true)
+	row.icon:SetAlpha((data.have or not data.available) and 1 or DIM_ICON)
+	if data.have then
+		row.name:SetTextColor(1, 1, 1, 0.9)
+		local timed = data.expires and data.expires > 0
+		row.hint:SetText(timed and Clock(data.expires - now) or "")
+		if data.expiring then
+			row.hint:SetTextColor(AMBER[1], AMBER[2], AMBER[3])
+		else
 			row.hint:SetTextColor(1, 1, 1, Popover.DIM)
 		end
-		SetAction(row, data.action)
-		row:Show()
-		y = y + ROW
+	else
+		local color = data.available and GREY or RED
+		row.name:SetTextColor(color[1], color[2], color[3])
+		row.hint:SetText(data.hint or "")
+		row.hint:SetTextColor(1, 1, 1, Popover.DIM)
 	end
+	SetAction(row, data.action)
+	row:Show()
+end
+
+-- The count column's name, on the items' title line at `y` (nil: no items, hidden).
+local function SetHeading(y)
+	if not heading then
+		heading = Popover.Text(list, fonts.small, "RIGHT")
+		heading:SetTextColor(1, 1, 1, Popover.MUTED)
+	end
+	heading:SetShown(y ~= nil)
+	if y then
+		heading:ClearAllPoints()
+		heading:SetPoint("TOPRIGHT", list, "TOPLEFT", WIDTH - EDGE, -y)
+		heading:SetText(ns.db.buffsBanks and L.BUFFS_BANKS or L.BUFFS_BAGS)
+	end
+end
+
+-- The header's button beside the X: switches the counts between your bags and your banks. Its icon
+-- is what a click shows (the banker's purse while the bags are counted, a bag while the banks
+-- are); dim until pointed at, as the X.
+local function NewToggle()
+	local button = CreateFrame("Button", nil, popover.header)
+	button:SetSize(20, 20)
+	button:SetPoint("RIGHT", popover.close, "LEFT", -4, 0)
+	button.icon = button:CreateTexture(nil, "ARTWORK")
+	button.icon:SetSize(16, 16)
+	button.icon:SetPoint("CENTER")
+	button:SetAlpha(Popover.GLYPH_ALPHA)
+	button:SetScript("OnEnter", function(self)
+		self:SetAlpha(Popover.GLYPH_HOVER_ALPHA)
+		GameTooltip:SetOwner(self, "ANCHOR_TOP")
+		GameTooltip:SetText(ns.db.buffsBanks and L.BUFFS_SHOW_BAGS or L.BUFFS_SHOW_BANKS)
+		GameTooltip:Show()
+	end)
+	button:SetScript("OnLeave", function(self)
+		self:SetAlpha(Popover.GLYPH_ALPHA)
+		GameTooltip:Hide()
+	end)
+	button:SetScript("OnClick", function(self)
+		ns.Set("buffsBanks", not ns.db.buffsBanks)
+		if GameTooltip:GetOwner() == self then
+			self:GetScript("OnEnter")(self) -- what a click shows now
+		end
+	end)
+	return button
+end
+
+local function SetToggle()
+	local icon = toggle.icon
+	if not ns.db.buffsBanks then
+		icon:SetTexCoord(0, 1, 0, 1)
+		icon:SetTexture(BANK_TEXTURE)
+	elseif Popover.HasAtlas(BAG_ATLAS) then
+		icon:SetAtlas(BAG_ATLAS)
+	else
+		icon:SetTexture(BAG_TEXTURE)
+	end
+end
+
+-- Lays out `evaluation` (Check.Evaluate): its sections with their rows. Out of combat only.
+local function Build(evaluation)
+	local sections = { self = {}, party = {}, items = {} }
+	for _, data in ipairs(evaluation.rows) do
+		local section = sections[data.category]
+		section[#section + 1] = data
+	end
+	local now, y, used, titles = GetTime(), 0, 0, 0
+	SetToggle()
+	SetHeading(nil)
+	for _, section in ipairs(SECTIONS) do
+		local key, title = section[1], section[2]
+		if #sections[key] > 0 then
+			titles = titles + 1
+			y = titles > 1 and y + GAP or y
+			if key == "items" then
+				SetHeading(y)
+			end
+			y = popover:Section(titles, title, y)
+			for _, data in ipairs(sections[key]) do
+				used = used + 1
+				Fill(rows[used] or NewRow(used), data, y, now, key == "items")
+				y = y + ROW
+			end
+		end
+	end
+	popover:HideSections(titles + 1)
 	for index = used + 1, #rows do
 		local row = rows[index]
 		row.data = nil
 		SetAction(row, nil)
 		row:Hide()
 	end
-	footer:ClearAllPoints()
-	footer:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -(y + 6))
-	y = y + 6 + ROW
 	local preset = evaluation.preset and evaluation.preset.name or L.BUFFS_NO_PRESET
 	popover.subtitle:SetText(preset .. "  ·  " .. evaluation.active .. "/" .. evaluation.total)
 	popover:Size(WIDTH, y, MAX_LIST)
@@ -191,9 +323,25 @@ local function Create()
 		secure = true,
 	})
 	frame, list = popover.frame, popover.list
-	footer = Popover.Text(list, fonts.small)
-	footer:SetTextColor(1, 1, 1, Popover.MUTED)
-	footer:SetText(L.BUFFS_FOOTER)
+	toggle = NewToggle()
+	-- A window: dragged by its header or any empty part, as /timmy's (not saved over a /reload).
+	frame:SetMovable(true)
+	frame:SetDontSavePosition(true)
+	frame:RegisterForDrag("LeftButton")
+	frame:SetScript("OnDragStart", function(self)
+		if not InCombatLockdown() then
+			self:StartMoving()
+		end
+	end)
+	frame:SetScript("OnDragStop", function(self)
+		self:StopMovingOrSizing()
+		-- Held by its top left corner: it grows and shrinks downwards as rows come and go.
+		local left, top = self:GetLeft(), self:GetTop()
+		if left and top then
+			self:ClearAllPoints()
+			self:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+		end
+	end)
 	frame:HookScript("OnHide", function()
 		ticking = ticking + 1
 	end)
@@ -213,8 +361,8 @@ local function Tick()
 	C_Timer.After(1, Step)
 end
 
---- Opens the list from `owner` (the counter), or closes it. Not in combat.
-function BuffList.Toggle(owner)
+--- Opens the window, or closes it. Not in combat.
+function BuffList.Toggle()
 	if not Popover or InCombatLockdown() then
 		return
 	end
@@ -231,19 +379,24 @@ function BuffList.Toggle(owner)
 	end
 	popover.offset = 0
 	Build(evaluation)
-	Popover.Place(frame, owner, ns.Buffs.Frame(), Popover.GAP, true)
+	if not placed then
+		-- Centred, from its top edge down.
+		placed = true
+		frame:ClearAllPoints()
+		frame:SetPoint("TOP", UIParent, "CENTER", 0, math.floor(frame:GetHeight() / 2))
+	end
 	frame:Show()
 	Tick()
 end
 
---- Shows `evaluation` while the list is open (out of combat only: its buttons are secure).
+--- Shows `evaluation` while the window is open (out of combat only: its buttons are secure).
 function BuffList.Update(evaluation)
 	if frame and frame:IsShown() and not InCombatLockdown() then
 		Build(evaluation)
 	end
 end
 
---- Closes the list (out of combat; in combat the game has closed it).
+--- Closes the window (out of combat; in combat the game has closed it).
 function BuffList.Hide()
 	if frame and frame:IsShown() and not InCombatLockdown() then
 		frame:Hide()
@@ -254,27 +407,39 @@ function BuffList.IsShown()
 	return frame ~= nil and frame:IsShown()
 end
 
---- For tests: { shown, title, subtitle, footer, rows = { { name, checked, nameColor, iconAlpha,
---- hint, hintColor, icon, frame, y, type, item, macrotext, spell, unit } }, offset, range, frame,
---- close, scroll }.
+--- For tests: { shown, title, subtitle, sections = { { title, y } }, heading (the count
+--- column's name, nil when hidden), headingX, headingY, toggle (the header's button), rows = { { name,
+--- category, checked, nameColor, iconAlpha, hint, hintColor, count (nil when hidden), countColor,
+--- icon, frame, y, type, item, macrotext, spell, unit } }, offset, range, frame, close, scroll }.
 function BuffList.Shown()
-	local out = { shown = BuffList.IsShown(), rows = {} }
+	local out = { shown = BuffList.IsShown(), rows = {}, sections = {} }
 	if not frame then
 		return out
 	end
-	out.frame, out.close, out.scroll = frame, popover.close, popover.scroll
+	out.frame, out.close, out.scroll, out.toggle = frame, popover.close, popover.scroll, toggle
 	out.title, out.subtitle = popover.title:GetText(), popover.subtitle:GetText()
-	out.footer = footer:GetText()
 	out.offset, out.range = popover.offset, popover.range
+	for _, section in ipairs(popover.sections) do
+		if section:IsShown() then
+			out.sections[#out.sections + 1] = { title = section:GetText(), y = select(5, section:GetPoint(1)) }
+		end
+	end
+	if heading and heading:IsShown() then
+		out.heading = heading:GetText()
+		out.headingX, out.headingY = select(4, heading:GetPoint(1))
+	end
 	for _, row in ipairs(rows) do
 		if row:IsShown() then
-			out.rows[#out.rows + 1] = {
+			local shown = {
 				name = row.name:GetText(),
+				category = row.data and row.data.category,
 				checked = row.check.tick:IsShown(),
 				nameColor = { row.name:GetTextColor() },
 				iconAlpha = row.icon:GetAlpha(),
 				hint = row.hint:GetText(),
 				hintColor = { row.hint:GetTextColor() },
+				count = row.count:IsShown() and row.count:GetText() or nil,
+				countColor = { row.count:GetTextColor() },
 				icon = row.icon:GetTexture(),
 				frame = row,
 				y = select(5, row:GetPoint(1)),
@@ -284,6 +449,7 @@ function BuffList.Shown()
 				spell = row:GetAttribute("spell"),
 				unit = row:GetAttribute("unit"),
 			}
+			out.rows[#out.rows + 1] = shown
 		end
 	end
 	return out
@@ -295,6 +461,8 @@ function BuffList.Init()
 			Popover.ApplyFonts(fonts)
 		elseif key == "buffs" and not ns.db.buffs then
 			BuffList.Hide()
+		elseif key == "buffsBanks" and ns.Buffs.Result() then
+			BuffList.Update(ns.Buffs.Result())
 		end
 	end)
 end

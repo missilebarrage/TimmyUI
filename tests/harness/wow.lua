@@ -242,8 +242,8 @@ function Region:GetFrameLevel()
 	return self.level or 1
 end
 
--- The frame's centre in UIParent coordinates: anchored CENTER to UIParent, or where a drag
--- left it.
+-- The frame's centre in UIParent coordinates: anchored to UIParent by its CENTER, its TOP (to
+-- UIParent's CENTER) or its TOPLEFT (to UIParent's BOTTOMLEFT), or where a drag left it.
 function Region:GetCenter()
 	if self.center then
 		return self.center[1], self.center[2]
@@ -253,10 +253,27 @@ function Region:GetCenter()
 	if p and p[2] == ui and p[1] == "CENTER" and p[3] == "CENTER" then
 		return ui.w / 2 + p[4], ui.h / 2 + p[5]
 	end
+	if p and p[2] == ui and p[1] == "TOP" and p[3] == "CENTER" then
+		return ui.w / 2 + p[4], ui.h / 2 + p[5] - (self:GetHeight() or 0) / 2
+	end
+	if p and p[2] == ui and p[1] == "TOPLEFT" and p[3] == "BOTTOMLEFT" then
+		return p[4] + (self:GetWidth() or 0) / 2, p[5] - (self:GetHeight() or 0) / 2
+	end
 	if self == ui then
 		return ui.w / 2, ui.h / 2
 	end
 	return nil
+end
+
+-- The frame's edges in UIParent coordinates, where its centre is known.
+function Region:GetLeft()
+	local x = self:GetCenter()
+	return x and x - (self:GetWidth() or 0) / 2
+end
+
+function Region:GetTop()
+	local _, y = self:GetCenter()
+	return y and y + (self:GetHeight() or 0) / 2
 end
 
 -- Textures
@@ -1915,6 +1932,7 @@ function World.new(options)
 	-- Atlases the game has (name -> width, height); options.noAtlases: none.
 	self.atlases = self.options.noAtlases and {}
 		or {
+			["bag-main"] = { 48, 48 },
 			["lootroll-icon-checkmark"] = { 15, 13 },
 			["RedButton-Exit"] = { 24, 24 },
 			["uitools-icon-close"] = { 16, 16 },
@@ -3880,11 +3898,17 @@ function World:BuildItems()
 		end
 		return SPELLS[info.spell] and SPELLS[info.spell][1], info.spell
 	end
-	-- Bags: w.bags[itemID] = how many (options.bags; w:SetBags changes them).
+	-- Bags: w.bags[itemID] = how many (options.bags; w:SetBags changes them); w.bank and
+	-- w.accountBank (the Warbank) the same (options.bank, options.accountBank).
 	self.bags = copy(self.options.bags or {})
-	env.C_Item.GetItemCount = function(item)
+	self.bank = copy(self.options.bank or {})
+	self.accountBank = copy(self.options.accountBank or {})
+	env.C_Item.GetItemCount = function(item, bank, _, _, accountBank)
 		local id = type(item) == "number" and item or tonumber(tostring(item):match("item:(%d+)"))
-		return id and w.bags[id] or 0
+		if not id then
+			return 0
+		end
+		return (w.bags[id] or 0) + (bank and w.bank[id] or 0) + (accountBank and w.accountBank[id] or 0)
 	end
 	-- Gear: w.equipped[inventory slot] = item ID (options.equipped; w:Equip changes it).
 	self.equipped = copy(self.options.equipped or {})

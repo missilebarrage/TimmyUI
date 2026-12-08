@@ -1,9 +1,11 @@
--- Buffs: which of the buffs you could have are on you. Counted:
---   class buffs   a preset's (or your class's default) ones that are on you, or that someone in
---                 the group can give you: their class, online, high enough level, and for a
---                 party-only buff in your party; you yourself once you know the spell
---   blessings     one per paladin who can give one of the kinds you want
---   entries       the preset's items, weapon enhancements and other buffs
+-- Buffs: which of the buffs you could have are on you. Counted, in this order:
+--   self buffs    the preset's buffs by spell (Mage Armor, a shaman's weapon spells...)
+--   party buffs   class buffs, a preset's (or your class's default) ones that are on you, or that
+--                 someone in the group can give you (their class, online, high enough level, and for
+--                 a party-only buff in your party; you yourself once you know the spell), then
+--                 blessings, one per paladin who can give one of the kinds you want
+--   items         the preset's items and weapon enhancements, with how many you have in your bags,
+--                 bank and Warbank (the account bank)
 -- Left out: a scroll a stronger class buff makes needless (Data.STAND_INS: that buff is on you, or
 -- counts here), and a weapon entry with nothing in hand it goes on (a staff's imbue scroll with a
 -- sword, an off-hand oil without an off-hand weapon).
@@ -21,7 +23,6 @@ local MAX_GIVERS = 3 -- names in a hint before "+N"
 local EXPIRING = 300 -- seconds left that count as running out (amber, and a click renews it)
 local WEAPON_CLASS = 2 -- the item class of weapons
 local SLOTS = { main = 16, off = 17 } -- inventory slots
-local RED = "ff5959"
 
 local function Plain(value, kind)
 	if issecretvalue and issecretvalue(value) or type(value) ~= kind then
@@ -235,7 +236,9 @@ local function Slots(paladins, kinds)
 end
 
 -- Adds `row` to the count: to `rows` (the list in its fixed order), and to `have` or `missing`.
-local function Push(out, row)
+-- Adds `row` to the section `category` ("self", "party" or "items").
+local function Push(out, row, category)
+	row.category = category
 	out.rows[#out.rows + 1] = row
 	local list = row.have and out.have or out.missing
 	list[#list + 1] = row
@@ -302,7 +305,7 @@ local function Blessings(out, auras, roster, wanted)
 	-- In the order the blessings are wanted, whether on you or not.
 	for _, kind in ipairs(wanted) do
 		if rows[kind] then
-			Push(out, rows[kind])
+			Push(out, rows[kind], "party")
 		end
 	end
 end
@@ -310,30 +313,33 @@ end
 ------------------------------------------------------------------------------
 -- Entries
 
-local function Count(ids)
-	local total = 0
+-- How many of item `id` you have in your bags, with the banks the flags name (as
+-- C_Item.GetItemCount takes them).
+local function ItemCount(id, bank, uses, reagentBank, accountBank)
+	local ok, count = pcall(C_Item.GetItemCount, id, bank, uses, reagentBank, accountBank)
+	return ok and Plain(count, "number") or 0
+end
+
+-- How many of items `ids` you have: in your bags, in your bank and in your Warbank.
+local function Counts(ids)
+	local bags, bank, account = 0, 0, 0
 	for _, id in ipairs(ids) do
-		local ok, count = pcall(C_Item.GetItemCount, id)
-		total = total + (ok and Plain(count, "number") or 0)
+		local carried = ItemCount(id)
+		bags = bags + carried
+		bank = bank + math.max(0, ItemCount(id, true, false, true) - carried)
+		account = account + math.max(0, ItemCount(id, false, false, false, true) - carried)
 	end
-	return total
+	return bags, bank, account
 end
 
 -- The first of items `ids` in your bags, or nil.
 local function InBags(ids)
 	for _, id in ipairs(ids) do
-		if Count({ id }) > 0 then
+		if ItemCount(id) > 0 then
 			return id
 		end
 	end
 	return nil
-end
-
-local function BagHint(count)
-	if count > 0 then
-		return L.BUFFS_IN_BAGS:format(count)
-	end
-	return "|cff" .. RED .. L.BUFFS_NONE_IN_BAGS .. "|r"
 end
 
 -- What item `id` puts on you: { ids, names } to look for, or nil while its data loads.
@@ -384,7 +390,7 @@ local function ItemRow(entry, index, auras, covers)
 	if not found and Covered(entry.ids, covers) then
 		return nil -- the class buff of its stat is on you, or someone here gives it
 	end
-	local count = Count(entry.ids)
+	local bags, bank, account = Counts(entry.ids)
 	local first = InBags(entry.ids) or entry.ids[1]
 	local row = {
 		key = "entry:" .. index,
@@ -393,16 +399,18 @@ local function ItemRow(entry, index, auras, covers)
 		icon = ns.ItemIcon(first),
 		item = first,
 		food = food,
-		count = count,
+		bags = bags,
+		bank = bank,
+		account = account,
 	}
 	if found then
 		row.have, row.expires = true, found.expires
 	elseif loading then
 		row.hint, row.available = L.BUFFS_LOADING, true
 	else
-		row.hint, row.available = BagHint(count), count > 0
+		row.available = bags > 0
 	end
-	if count > 0 then
+	if bags > 0 then
 		row.action = { type = "item", item = "item:" .. InBags(entry.ids) }
 	end
 	return row
@@ -490,7 +498,7 @@ local function WeaponRow(entry, index)
 		return nil -- none of it goes on this weapon (a staff's scroll, a dagger in hand)
 	end
 	local first = InBags(ids) or ids[1]
-	local count = Count(ids)
+	local bags, bank, account = Counts(ids)
 	local where = entry.slot == "off" and L.BUFFS_OFF_HAND or L.BUFFS_MAIN_HAND
 	local row = {
 		key = "entry:" .. index,
@@ -500,14 +508,16 @@ local function WeaponRow(entry, index)
 			or (GetInventoryItemTexture and GetInventoryItemTexture("player", inventory)),
 		item = first,
 		inventory = inventory,
-		count = count,
+		where = where,
+		bags = bags,
+		bank = bank,
+		account = account,
 	}
 	local ends = WeaponEnchantEnd(entry.slot, WantedEnchants(entry.ids))
 	if ends then
 		row.have, row.expires = true, ends
 	else
-		row.hint = first and (where .. "  ·  " .. BagHint(count)) or where
-		row.available = not first or count > 0
+		row.available = not first or bags > 0
 	end
 	local use = InBags(ids)
 	if use then
@@ -599,11 +609,13 @@ end
 -- The count
 
 --- Everything `preset` (nil: none, the class defaults alone) expects: { total, active, rows (in
---- a fixed order: class buffs, blessings, the preset's entries), have = the rows on you, missing
---- = the rest, nextExpiry }, or { unknown = true } while auras are hidden. A row: { key, kind,
---- have, available (missing, but you could fix it now: in your bags, yours to cast, or someone
---- here can give it), name, icon, hint, expires (GetTime; 0 = no end), expiring, action = the
---- secure button's attributes for a click (nil: none), spell / item / inventory (tooltip) }.
+--- a fixed order: self buffs, party buffs, items), have = the rows on you, missing = the rest,
+--- nextExpiry }, or { unknown = true } while auras are hidden. A row: { key, kind, category ("self",
+--- "party" or "items"), have, available (missing, but you could fix it now: in your bags, yours to
+--- cast, or someone here can give it), name, icon, hint (who can give it, or Loading...), expires
+--- (GetTime; 0 = no end), expiring, where (the hand a weapon enhancement goes on), bags, bank,
+--- account (an item's: how many you have there), action = the secure button's
+--- attributes for a click (nil: none), spell / item / inventory (tooltip) }.
 function Check.Evaluate(preset)
 	local auras = ReadAuras()
 	if not auras then
@@ -612,6 +624,21 @@ function Check.Evaluate(preset)
 	local class = MyClass()
 	local roster, mine = Check.Roster()
 	local out = { rows = {}, have = {}, missing = {}, preset = preset }
+	local entries = preset and preset.entries or {}
+	-- One of the preset's entries, in its section (the next weapon enchant to run out noted).
+	local function Entry(row, category)
+		if row then
+			Push(out, row, category)
+			if row.kind == "weapon" and row.have and (not out.nextExpiry or row.expires < out.nextExpiry) then
+				out.nextExpiry = row.expires
+			end
+		end
+	end
+	for index, entry in ipairs(entries) do
+		if entry.kind == "spell" and #entry.ids > 0 then
+			Entry(SpellRow(entry, index, auras), "self")
+		end
+	end
 	local covers = {} -- class buff keys that are on you or count here (Data.STAND_INS)
 	for _, buff in ipairs(Data.PARTY) do
 		local aura = Find(auras, buff.ids, Data.Names(buff.ids))
@@ -629,7 +656,7 @@ function Check.Evaluate(preset)
 					expires = aura.expires,
 					spell = aura.id,
 					action = CastAction(buff.ids), -- kept only while it runs out
-				})
+				}, "party")
 			else
 				local givers = Givers(roster, mine, buff)
 				if #givers > 0 then
@@ -643,24 +670,17 @@ function Check.Evaluate(preset)
 						available = true, -- someone here can give it
 						spell = buff.ids[1],
 						action = YouAmong(givers) and CastAction(buff.ids) or nil,
-					})
+					}, "party")
 				end
 			end
 		end
 	end
 	Blessings(out, auras, roster, Presets.WantedBlessings(preset, class))
-	for index, entry in ipairs(preset and preset.entries or {}) do
-		local row
+	for index, entry in ipairs(entries) do
 		if entry.kind == "weapon" then
-			row = WeaponRow(entry, index)
-		elseif #entry.ids > 0 then
-			row = (entry.kind == "item" and ItemRow or SpellRow)(entry, index, auras, covers)
-		end
-		if row then
-			Push(out, row)
-			if row.kind == "weapon" and row.have and (not out.nextExpiry or row.expires < out.nextExpiry) then
-				out.nextExpiry = row.expires
-			end
+			Entry(WeaponRow(entry, index), "items")
+		elseif entry.kind == "item" and #entry.ids > 0 then
+			Entry(ItemRow(entry, index, auras, covers), "items")
 		end
 	end
 	-- Running out: amber, and a click renews it (rows with an action keep it only then).

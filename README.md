@@ -334,12 +334,16 @@ tick once they are all up; then the counter turns half see-through). **Show it e
   entry with a shaman's weapon spells (Windfury Weapon, Rockbiter Weapon...) counts the imbue on
   your weapon: in Forever it sits beside an oil too.
 
-Click the counter for the checklist: every buff you could have, in a fixed order (class buffs,
-blessings, then your list's entries), each with a box. A buff on you is ticked, with its time
-left (amber in its last five minutes). A missing one has an empty box, with who can give it (in
-class colours) or how many of the item you carry: dimmed light grey when you could fix it now
-(it's in your bags, yours to cast, or someone here can give it), its name in red when you can't
-(none in your bags). Click a row to use it: a missing elixir, flask or food is used, an oil or
+Click the counter for the checklist window: every buff you could have, in three sections: **self
+buffs** (your list's spells, such as Mage Armor), **party buffs** (class buffs and blessings) and
+**items** (your list's consumables and weapon enhancements), each item with how many you have in
+your bags; the button beside the X switches that to your banks (your bank and the Warbank, the
+account bank, together) and back, remembered in your profile. Each row has
+a box: a buff on you is ticked, with its time left (amber in its last five minutes); a missing one
+has an empty box, with who can give it (in class colours). An oil's hand follows its name. It's dimmed
+light grey when you could fix it now (it's in your bags, yours to cast, or someone here can give
+it), its name in red when you can't (none in your bags). Drag the window by any empty part (it
+stays there until a /reload); its X, Escape or the counter closes it. Click a row to use it: a missing elixir, flask or food is used, an oil or
 stone goes on its weapon (the game asks before replacing another enchant), and a buff you can
 cast yourself is cast on you. A buff running out can be renewed the same way. Right-click the
 counter to pick the profile's list for here, or to open the lists. The counter and the list

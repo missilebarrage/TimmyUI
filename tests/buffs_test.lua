@@ -1,6 +1,7 @@
 -- Buffs: the counter of the buffs on you out of those you could have, what counts (class
 -- buffs from the group, blessings, a preset's items, weapon enhancements and buffs), and the
--- list it opens, whose rows use or cast what's missing.
+-- window it opens (self buffs, party buffs and items with your bags' and banks' counts), whose
+-- rows use or cast what's missing.
 
 local DEADMINES = { name = "The Deadmines", type = "party", map = 36 }
 local HYJAL = { name = "Hyjal Summit", type = "raid", map = 1200 }
@@ -11,7 +12,6 @@ local PALADIN2 = { name = "Brenna", class = "PALADIN" }
 local YOU = "|cff3fc7ebYou|r"
 local VELYNDRA = "|cffffffffVelyndra|r"
 local THANDOR = "|cffff7c0aThandor|r"
-local NONE_IN_BAGS = "|cffff5959None in bags|r"
 
 local function Settle(w)
 	w:Advance(0.05)
@@ -30,6 +30,15 @@ local function Names(rows)
 	local out = {}
 	for i, row in ipairs(rows) do
 		out[i] = row.name
+	end
+	return out
+end
+
+-- The window's section titles.
+local function Titles(list)
+	local out = {}
+	for i, section in ipairs(list.sections) do
+		out[i] = section.title
 	end
 	return out
 end
@@ -192,12 +201,13 @@ test("buffs: a preset's elixir counts once its buff is on you; the bags say how 
 	In(w)
 	local row = ns.Buffs.Result().missing[1]
 	eq(row.name, "Greater Arcane Elixir")
-	eq(row.hint, NONE_IN_BAGS)
+	eq(row.hint, nil)
+	eq(row.bags, 0)
 	eq(row.action, nil, "nothing to use")
 	w:SetBags(13454, 3)
 	Settle(w)
 	row = ns.Buffs.Result().missing[1]
-	eq(row.hint, "3 in bags")
+	eq(row.bags, 3)
 	same({ row.action.type, row.action.item }, { "item", "item:13454" })
 	w:GainAura(17539, 3600)
 	Settle(w)
@@ -236,7 +246,8 @@ test("buffs: an item the game hasn't sent yet is asked for once and counts when 
 	w:Advance(0.5)
 	row = ns.Buffs.Result().missing[1]
 	eq(row.name, "Greater Fire Protection Potion")
-	eq(row.hint, NONE_IN_BAGS)
+	eq(row.hint, nil)
+	eq(row.bags, 0)
 	local asked = 0
 	for _, id in ipairs(w.itemRequests) do
 		asked = asked + (id == 13457 and 1 or 0)
@@ -261,7 +272,9 @@ test("buffs: a weapon enhancement counts by the enchant on that weapon", functio
 	eq(#ns.Buffs.Result().rows, 1, "nor is it listed")
 	local row = ns.Buffs.Result().missing[1]
 	eq(row.name, "Brilliant Wizard Oil")
-	eq(row.hint, "Main hand  ·  " .. NONE_IN_BAGS)
+	eq(row.where, "Main hand")
+	eq(row.hint, nil)
+	eq(row.bags, 0)
 	w:SetBags(20749, 2)
 	Settle(w)
 	row = ns.Buffs.Result().missing[1]
@@ -280,6 +293,10 @@ test("buffs: a weapon enhancement counts by the enchant on that weapon", functio
 	w:WeaponEnchant("off", 1800, 2628, 3)
 	Settle(w)
 	eq(Counter(ns).text, "2/2", "a shaman's imbue counts too")
+	same(Names(Open(ns).rows), {
+		"Brilliant Wizard Oil  |cff8c8c8cMain hand|r",
+		"Brilliant Wizard Oil  |cff8c8c8cOff hand|r",
+	}, "the hand right after the name, on you too")
 end)
 
 test("buffs: an oil and an imbue (poison, Spellstone) on one hand count apart", function()
@@ -321,13 +338,15 @@ test("buffs: what only some weapons take counts with such a weapon; a click uses
 	same(Missing(ns), { "Dense Sharpening Stone" }, "a dagger takes no staff scroll, nor a weightstone")
 	same(Names(ns.Buffs.Result().rows), { "Dense Sharpening Stone" }, "nor is the scroll listed")
 	local stone = ns.Buffs.Result().missing[1]
-	eq(stone.hint, "Main hand  ·  1 in bags", "only what fits counts")
+	eq(stone.where, "Main hand")
+	eq(stone.bags, 1, "only what fits counts")
 	eq(stone.action.macrotext, "/use item:12404\n/use 16")
 	w:Equip(16, 18842) -- a staff
 	Settle(w)
 	same(Missing(ns), { "Scroll of Imbue Precision", "Dense Weightstone" }, "a staff takes both")
 	local missing = ns.Buffs.Result().missing
-	eq(missing[1].hint, "Main hand  ·  " .. NONE_IN_BAGS)
+	eq(missing[1].where, "Main hand")
+	eq(missing[1].bags, 0)
 	eq(missing[1].action, nil)
 	eq(missing[2].action.macrotext, "/use item:12643\n/use 16")
 	w:SetBags(277502, 3)
@@ -386,10 +405,7 @@ test("buffs: a scroll of a class buff's stat is left out while that buff is on y
 		"no Intellect scroll: you cast the stronger Arcane Intellect"
 	)
 	same(Missing(ns), { "Arcane Intellect", "Scroll of Spirit IV", "Scroll of Protection IV" }, "no priest here")
-	same(
-		{ Row(ns, "Scroll of Spirit IV").hint, Row(ns, "Scroll of Spirit IV").action.item },
-		{ "2 in bags", "item:10306" }
-	)
+	same({ Row(ns, "Scroll of Spirit IV").bags, Row(ns, "Scroll of Spirit IV").action.item }, { 2, "item:10306" })
 	eq(Counter(ns).text, "0/3")
 	w:SetGroup("party", { PRIEST })
 	Settle(w)
@@ -638,6 +654,7 @@ test("buffs: the list is a checklist in a fixed order: ticked when on you, missi
 		"Greater Arcane Elixir",
 		"Flask of Supreme Power",
 	})
+	same(Titles(list), { "PARTY BUFFS", "ITEMS" }, "no self buffs in this list")
 	eq(Checks(list.rows), "x----")
 	same(list.rows[1].nameColor, { 1, 1, 1, 0.9 }, "a buff on you: white")
 	same(list.rows[2].nameColor, { 0.72, 0.72, 0.72, 1 }, "missing, but the priest is here: light grey")
@@ -647,9 +664,12 @@ test("buffs: the list is a checklist in a fixed order: ticked when on you, missi
 	eq(list.rows[1].hint, "3:20", "time left")
 	near(list.rows[1].hintColor[2], 0.7, "amber: running out")
 	eq(list.rows[2].hint, VELYNDRA, "who can give it")
-	eq(list.rows[4].hint, "2 in bags")
-	eq(list.rows[5].hint, NONE_IN_BAGS)
-	eq(list.footer, "Right-click the counter to pick a list.")
+	eq(list.heading, "Bags")
+	eq(list.rows[4].count, "2")
+	eq(list.rows[4].hint, "")
+	eq(list.rows[5].count, "0")
+	same(list.rows[5].countColor, { 1, 0.35, 0.35, 1 }, "none in your bags: red")
+	eq(list.rows[2].count, nil, "a buff has no count")
 	w:Advance(1)
 	eq(ns.BuffList.Shown().rows[1].hint, "3:19", "it counts down while open")
 	w.tooltip = {}
@@ -683,25 +703,165 @@ test("buffs: the list is a checklist in a fixed order: ticked when on you, missi
 	ok(not ns.BuffList.IsShown(), "the counter closes it too")
 end)
 
-test("buffs: the list opens towards the side of the screen with room, not anchored to the counter", function()
+test("buffs: the window opens in the middle of the screen and stays where you drag it", function()
 	local w, ns = load({ knownSpells = { 1459 } })
 	In(w)
-	local frame = Open(ns).frame
+	local list = Open(ns)
+	local frame = list.frame
 	local point, relative, relativePoint, x, y = frame:GetPoint(1)
 	eq(relative, w.UIParent, "placed on the screen")
-	eq(point .. " " .. relativePoint, "TOPLEFT BOTTOMLEFT", "top left of the screen: down and to the right")
-	eq(x, 960 - 360 - 36)
-	eq(y, 540 + 120 - 12 - 4)
-	Open(ns)
-	ns.Set("buffsX", 500)
-	ns.Set("buffsY", -300)
-	Open(ns)
-	point, relative, relativePoint, x, y = frame:GetPoint(1)
-	eq(point .. " " .. relativePoint, "BOTTOMRIGHT BOTTOMLEFT", "bottom right: up and to the left")
-	eq(relative, w.UIParent)
-	eq(x, 960 + 500 + 36)
-	eq(y, 540 - 300 + 12 + 4)
+	eq(point .. " " .. relativePoint, "TOP CENTER", "by its top edge: it grows downwards")
+	same({ x, y }, { 0, math.floor(frame:GetHeight() / 2) }, "in the middle")
 	ok(frame.clamped, "kept on the screen")
+	ok(frame.dontSave, "not saved over a /reload")
+	frame.scripts.OnDragStart(frame)
+	frame.center = { 960 + 300, 540 + 100 }
+	frame.scripts.OnDragStop(frame)
+	local width, height = frame:GetWidth(), frame:GetHeight()
+	local dragged = { "TOPLEFT", w.UIParent, "BOTTOMLEFT", 960 + 300 - width / 2, 540 + 100 + height / 2 }
+	same({ frame:GetPoint(1) }, dragged, "held by its top left corner")
+	w.tooltip = {}
+	w:Hover(list.rows[1].frame)
+	same({ w.tooltip[1][1], w.tooltip[1][3] }, { "SetOwner", "ANCHOR_LEFT" }, "right of the middle: towards it")
+	Open(ns)
+	ok(not ns.BuffList.IsShown(), "the counter closes it")
+	Open(ns)
+	same({ frame:GetPoint(1) }, dragged, "opens where it was")
+	w:EnterCombat()
+	frame.scripts.OnDragStart(frame)
+	ok(not frame.moving, "not in combat")
+end)
+
+test("buffs: the window lists self buffs, party buffs, then items with how many are in your bags", function()
+	local w, ns = load({
+		knownSpells = { 1459, 22783 },
+		bags = { [13454] = 2 },
+		bank = { [13454] = 40, [13512] = 3 },
+		accountBank = { [13512] = 7 },
+	})
+	w:SetGroup("party", { PRIEST })
+	Preset(ns, {
+		name = "Arcane Raid",
+		entries = {
+			{ kind = "item", ids = { 13454 } }, -- Greater Arcane Elixir
+			{ kind = "spell", ids = { 22783 } }, -- Mage Armor
+			{ kind = "item", ids = { 13512 } }, -- Flask of Supreme Power
+		},
+	})
+	In(w)
+	local flask = Row(ns, "Flask of Supreme Power")
+	same({ flask.bags, flask.bank, flask.account }, { 0, 3, 7 }, "each apart from the others")
+	eq(flask.action, nil, "none in the bags: nothing to use")
+	local list = Open(ns)
+	same(Titles(list), { "SELF BUFFS", "PARTY BUFFS", "ITEMS" })
+	local order = {}
+	for i, row in ipairs(list.rows) do
+		order[i] = row.category .. " " .. row.name
+	end
+	same(order, {
+		"self Mage Armor",
+		"party Arcane Intellect",
+		"party Power Word: Fortitude",
+		"party Divine Spirit",
+		"items Greater Arcane Elixir",
+		"items Flask of Supreme Power",
+	})
+	eq(list.sections[1].y, 0, "the first title at the top")
+	ok(list.sections[1].y > list.rows[1].y, "each title over its rows")
+	ok(list.rows[1].y > list.sections[2].y and list.sections[2].y > list.rows[2].y)
+	eq(list.heading, "Bags")
+	eq(list.headingY, list.sections[3].y, "on the items' title line")
+	eq(list.headingX, 320 - 6, "over the counts")
+	local function Right(region)
+		local point, _, relativePoint, x = region:GetPoint(1)
+		return point .. " " .. relativePoint .. " " .. x
+	end
+	local buff, item = list.rows[1].frame, list.rows[5].frame
+	eq(Right(item.count), "RIGHT RIGHT -6", "an item's count at the window's right")
+	eq(Right(item.hint), "RIGHT RIGHT -46", "its time left before it")
+	eq(Right(buff.hint), "RIGHT RIGHT -6", "a buff's time left at the window's right")
+	same({ list.frame:GetWidth(), item:GetWidth() }, { 357, 320 }, "a narrow window")
+	eq(list.rows[1].icon, 135991)
+	same({ list.rows[5].count, list.rows[6].count }, { "2", "0" })
+	same(list.rows[6].nameColor, { 1, 0.35, 0.35, 1 }, "none in your bags: red")
+	eq(Missing(ns)[1], "Mage Armor")
+	eq(Counter(ns).icon, 135991, "the counter shows the window's first missing one")
+	w:GainAura(22783, 0)
+	w:SetBags(13454, 0)
+	Settle(w)
+	list = ns.BuffList.Shown()
+	eq(list.rows[1].checked, true)
+	eq(list.rows[1].hint, "", "a buff without an end: no time")
+	eq(list.rows[5].count, "0")
+	w:GainAura(17539, 3600)
+	Settle(w)
+	list = ns.BuffList.Shown()
+	same(list.rows[5].countColor, { 1, 1, 1, 0.41 }, "on you: none left is only muted")
+	local id = ns.BuffPresets.Assigned("dungeon")
+	ns.BuffPresets.RemoveEntry(id, 2) -- Mage Armor
+	ns.BuffPresets.AddEntry(id, { kind = "spell", ids = {} }) -- one without a spell yet
+	Settle(w)
+	list = ns.BuffList.Shown()
+	same(Titles(list), { "PARTY BUFFS", "ITEMS" }, "no self buffs left: their title goes")
+	same(Names(list.rows), {
+		"Arcane Intellect",
+		"Power Word: Fortitude",
+		"Divine Spirit",
+		"Greater Arcane Elixir",
+		"Flask of Supreme Power",
+	})
+end)
+
+test("buffs: the header's button switches the counts between your bags and your banks", function()
+	local w, ns = load({
+		knownSpells = { 1459 },
+		bags = { [13454] = 2 },
+		bank = { [13454] = 40 },
+		accountBank = { [13454] = 5 },
+	})
+	Preset(ns, { name = "D", entries = { { kind = "item", ids = { 13454 } }, { kind = "item", ids = { 13512 } } } })
+	In(w)
+	local list = Open(ns)
+	local toggle = list.toggle
+	same({ toggle:GetPoint(1) }, { "RIGHT", list.close, "LEFT", -4, 0 }, "beside the X")
+	eq(toggle.icon:GetTexture(), "Interface\\Minimap\\Tracking\\Banker", "a click shows the banks")
+	near(toggle:GetAlpha(), 0.7, "dim, as the X")
+	w.tooltip = {}
+	w:Hover(toggle)
+	near(toggle:GetAlpha(), 1)
+	same({ w.tooltip[2][1], w.tooltip[2][2] }, { "SetText", "Show in banks" })
+	w.tooltipOwner = toggle
+	toggle.scripts.OnClick(toggle)
+	eq(w.tooltip[#w.tooltip - 1][2], "Show in bags", "its tooltip follows")
+	eq(ns.db.buffsBanks, true)
+	list = ns.BuffList.Shown()
+	eq(list.heading, "Banks")
+	eq(list.rows[2].count, "45", "your bank and your Warbank together")
+	eq(list.rows[3].count, "–")
+	same(list.rows[3].countColor, { 1, 1, 1, 0.41 }, "none in a bank isn't red")
+	same(list.rows[3].nameColor, { 1, 0.35, 0.35, 1 }, "none in your bags still is")
+	eq(toggle.icon:GetAtlas(), "bag-main", "a click shows the bags")
+	w:Hover(nil)
+	near(toggle:GetAlpha(), 0.7)
+	Open(ns)
+	Open(ns)
+	eq(ns.BuffList.Shown().heading, "Banks", "remembered")
+	ns.Profiles.New("Druid")
+	ns.Set("buffsBanks", false)
+	ns.Profiles.Use("Default")
+	eq(ns.BuffList.Shown().heading, "Banks", "each profile its own")
+	w.tooltipOwner = nil
+	toggle.scripts.OnClick(toggle)
+	list = ns.BuffList.Shown()
+	eq(list.heading, "Bags")
+	eq(list.rows[2].count, "2")
+	eq(toggle.icon:GetTexture(), "Interface\\Minimap\\Tracking\\Banker")
+end)
+
+test("buffs: without the bag atlas, the header's button uses the backpack's texture", function()
+	local w, ns = load({ knownSpells = { 1459 }, noAtlases = true }, { buffsBanks = true })
+	In(w)
+	eq(Open(ns).toggle.icon:GetTexture(), "Interface\\Buttons\\Button-Backpack-Up")
 end)
 
 test("buffs: a click uses a missing item, puts an oil on its weapon or casts your own buff", function()
@@ -724,7 +884,7 @@ test("buffs: a click uses a missing item, puts an oil on its weapon or casts you
 		"Power Word: Fortitude",
 		"Divine Spirit",
 		"Greater Arcane Elixir",
-		"Brilliant Wizard Oil",
+		"Brilliant Wizard Oil  |cff8c8c8cMain hand|r",
 		"Flask of Supreme Power",
 	})
 	same({ rows[1].type, rows[1].spell, rows[1].unit }, { "spell", "Arcane Intellect", "player" }, "cast on you")
