@@ -34,6 +34,7 @@ ns.Integration = {}
 ns.Cooldowns = {}
 ns.CooldownLines = {}
 ns.CooldownTab = {}
+ns.CooldownReminder = {}
 ns.Options = {}
 
 --- Localized strings. Locales/enUS.lua is the source of truth; a missing key shows the key itself.

@@ -89,6 +89,7 @@ Professions\UI\Prices.lua
 Professions\UI\PriceDetail.lua
 Professions\UI\Cooldowns.lua
 Professions\UI\CooldownTab.lua
+Professions\UI\CooldownReminder.lua
 Professions\UI\Integration.lua
 Professions\UI\Options.lua
 Professions\Init.lua

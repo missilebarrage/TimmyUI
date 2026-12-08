@@ -500,7 +500,12 @@ login, after one of these crafts, and when a profession window opens (a characte
 made one shows up once it does, or once its profession window has been open). **Say when
 cooldowns are ready** (off): a chat line such as `Ready on Tim Ashvale: Mooncloth.` once each time one is
 ready, also for your other characters, and at login for those that came ready while you were
-away. `/cf cd` (or **Your characters' cooldowns > Show**) lists them all with the time left;
+away. **Countdown in chat** (off): as the daily reset's, `Mooncloth on Tim Ashvale ready in 10
+minutes.` 1 hour, 30, 10, 5 and 1 minute before each cooldown is ready, then the ready line (a line
+due during a fight comes when it ends). **Reminder at login** (off): at your first login of a
+session (not a /reload), a window with every character's cooldowns that are ready or will be within
+8 hours, each with the time left; its X or Escape closes it. `/cf cd` (or **Your characters'
+cooldowns > Show**) lists them all with the time left;
 `/cf cd forget <name>` drops a character you deleted (its first name and surname; a first name
 alone drops everyone who has it). Characters are named with their surname on WoW Forever, where
 first names repeat. The **Cooldowns tab** (a pocket watch, under the Prices tab on the Professions

@@ -82,6 +82,8 @@ describe("Database", function()
 			ignoreStale = false,
 			pricesTab = true,
 			cooldownAlerts = true,
+			cooldownCountdown = false,
+			cooldownReminder = false,
 			cooldownsTab = true,
 		})
 		expect(db.ui.collapsed[2948][2583]).toBe(true)

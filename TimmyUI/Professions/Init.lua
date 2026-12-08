@@ -54,6 +54,7 @@ for _, module in ipairs({
 	ns.SideTabs,
 	ns.Cooldowns,
 	ns.CooldownLines,
+	ns.CooldownReminder,
 }) do
 	Events.On("PLAYER_LOGIN", function()
 		if not ns.OldAddonLoaded() then

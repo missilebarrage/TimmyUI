@@ -30,8 +30,11 @@ Database.DEFAULTS = {
 	staleDays = 7,
 	ignoreStale = false,
 	pricesTab = false, -- the Prices tab on the Professions window's right side
-	-- Cooldowns: a chat line when one is ready, and the tab that lists them.
+	-- Cooldowns: a chat line when one is ready, a countdown to it, a reminder at login, and the
+	-- tab that lists them.
 	cooldownAlerts = false,
+	cooldownCountdown = false, -- chat lines 1 hour, 30, 10, 5 and 1 minute before one is ready
+	cooldownReminder = false, -- at login, a window with those ready within 8 hours
 	cooldownsTab = false, -- the Cooldowns tab under the Prices tab
 }
 

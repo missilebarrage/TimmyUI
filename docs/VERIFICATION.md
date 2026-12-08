@@ -711,3 +711,19 @@ New files: restart the game fully (not just /reload).
 - [ ] After an Auctionator scan, the amounts follow (the tab open).
 - [ ] No errors in BugSack.
 
+## 39. Cooldown countdown and login reminder
+
+A new file: restart the game (a /reload doesn't load it).
+
+- [ ] /timmy > Professions, under Cooldowns: Countdown in chat and Reminder at login, both off.
+- [ ] Countdown in chat on, with a cooldown (any character's) ready in a bit over an hour: chat
+      says "<cooldown> on <character> ready in 1 hour.", then 30, 10, 5 minutes and 1 minute, then
+      "Ready on <character>: <cooldown>." (once, also with Say when cooldowns are ready on).
+- [ ] A line due during a fight comes as the fight ends, with the minutes left then.
+- [ ] Reminder at login on: log out and in (not a /reload) with a cooldown ready or under 8 hours
+      away: a few seconds after the loading screen, a "Profession cooldowns · within 8 hours"
+      window lists those (each character in its class colour, the time left or Ready); none 8 hours
+      or more away. X and Escape close it. A /reload shows nothing.
+- [ ] Nothing ready within 8 hours: no window at login.
+- [ ] No errors in BugSack.
+

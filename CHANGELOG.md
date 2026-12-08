@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.4] - 2026-12-08
+
+- Professions > Cooldowns: **Countdown in chat** (off), as the daily reset's: "Mooncloth on Tim
+  Ashvale ready in 10 minutes." 1 hour, 30, 10, 5 and 1 minute before each cooldown is ready, then
+  the ready line. **Reminder at login** (off): at the first login of a session, a window with every
+  character's cooldowns that are ready or will be within 8 hours.
+
 ## [0.1.3] - 2026-12-07
 
 - Settings: the help paragraphs at the top of the Messages, Lists, Rotation, Labels, Performance
