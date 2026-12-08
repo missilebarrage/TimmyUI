@@ -6,6 +6,8 @@
 --   blessings  the paladin blessings it wants, the most wanted first (nil: the defaults)
 --   entries    items (elixirs, flasks, food: their buff counts), weapon enhancements (oils,
 --              stones: a temporary enchant on that weapon counts) and other buffs (by spell)
+--   potions    items that only have to be in your bags (mana potions, Dark and Demonic Runes...):
+--              { ids } each, any of them counts; never counted as buffs
 -- The profile picks one for dungeons and one for raids. Saved in each profile: buffPresets (the
 -- lists), buffPresetNext (the next list's ID) and buffPicks = { dungeon = ID, raid = ID }.
 -- A preset travels as an export string: "!TUIB1!" and the game's own encoding (CBOR,
@@ -19,6 +21,7 @@ ns.BuffPresets = Presets
 
 local MAX_PRESETS = 50
 local MAX_ENTRIES = 40
+local MAX_POTIONS = 20
 local MAX_NAME_LETTERS = 32
 local MAX_BLESSINGS = 3
 local MAX_STRING = 20000 -- letters in a pasted export string
@@ -78,12 +81,20 @@ local function SanitizeEntry(raw)
 	return entry
 end
 
+-- A clean potion (its items, the best first), or nil.
+local function SanitizePotion(raw)
+	if type(raw) ~= "table" then
+		return nil
+	end
+	return { kind = "potion", ids = ns.ParseSpellIDs(type(raw.ids) == "table" and raw.ids or {}) }
+end
+
 --- A clean copy of a preset (without its ID), or nil when it can't be used.
 function Presets.Sanitize(raw)
 	if type(raw) ~= "table" then
 		return nil
 	end
-	local clean = { name = CleanName(raw.name) or L.BUFFS_PRESET_NAME, party = {}, entries = {} }
+	local clean = { name = CleanName(raw.name) or L.BUFFS_PRESET_NAME, party = {}, entries = {}, potions = {} }
 	if type(raw.party) == "table" then
 		for key, on in pairs(raw.party) do
 			if Data.BY_KEY[key] and type(on) == "boolean" then
@@ -107,6 +118,14 @@ function Presets.Sanitize(raw)
 				break
 			end
 			clean.entries[#clean.entries + 1] = SanitizeEntry(rawEntry)
+		end
+	end
+	if type(raw.potions) == "table" then
+		for _, rawPotion in ipairs(raw.potions) do
+			if #clean.potions == MAX_POTIONS then
+				break
+			end
+			clean.potions[#clean.potions + 1] = SanitizePotion(rawPotion)
 		end
 	end
 	return clean
@@ -230,6 +249,30 @@ function Presets.MoveToProfiles(db)
 				profile.buffPresets, profile.buffPresetNext = lists, nextID
 				profile.buffPicks = picker[name] and picksFor[picker[name]] or nil
 			end
+		end
+	end
+end
+
+--- Until 0.1.5 lists had no potions (at ADDON_LOADED, after MoveToProfiles): one still named after a
+--- built-in preset (Templates.lua; "Arcane Mage: Raid", or a copy of it, "Arcane Mage: Raid (2)")
+--- gets that preset's. Presets.CleanProfile, run right after, gives every list potions of its own (maybe
+--- none), so this happens once.
+function Presets.AddPotions(db)
+	local potions = {}
+	for _, template in ipairs(Data.TEMPLATES) do
+		potions[template.name] = template.preset.potions
+	end
+	local function Fill(lists)
+		for _, list in ipairs(type(lists) == "table" and lists or {}) do
+			if type(list) == "table" and list.potions == nil and type(list.name) == "string" then
+				list.potions = potions[(list.name:gsub(" %(%d+%)$", ""))]
+			end
+		end
+	end
+	Fill(db.buffPresets)
+	for _, profile in pairs(type(db.profiles) == "table" and db.profiles or {}) do
+		if type(profile) == "table" then
+			Fill(profile.buffPresets)
 		end
 	end
 end
@@ -405,24 +448,41 @@ function Presets.ResetParty(id)
 end
 
 ------------------------------------------------------------------------------
--- Entries
+-- Entries and potions: the functions below take `which` list they mean, "entries" (unless given)
+-- or "potions".
+
+-- Preset `preset`'s list `which`, how its entries are cleaned, and how many it holds.
+local function Lists(preset, which)
+	if which == "potions" then
+		return preset.potions, SanitizePotion, MAX_POTIONS
+	end
+	return preset.entries, SanitizeEntry, MAX_ENTRIES
+end
 
 --- Adds an entry to preset `id`. Returns its index, or nil.
-function Presets.AddEntry(id, raw)
+function Presets.AddEntry(id, raw, which)
 	local preset = Find(id)
-	local entry = SanitizeEntry(raw)
-	if not (preset and entry) or #preset.entries >= MAX_ENTRIES then
+	if not preset then
 		return nil
 	end
-	preset.entries[#preset.entries + 1] = entry
+	local list, Clean, most = Lists(preset, which)
+	local entry = Clean(raw)
+	if not entry or #list >= most then
+		return nil
+	end
+	list[#list + 1] = entry
 	Changed()
-	return #preset.entries
+	return #list
 end
 
 --- Changes some fields of entry `index` of preset `id` (kind, ids, slot).
-function Presets.UpdateEntry(id, index, fields)
+function Presets.UpdateEntry(id, index, fields, which)
 	local preset = Find(id)
-	local entry = preset and preset.entries[index]
+	if not preset then
+		return false
+	end
+	local list, Clean = Lists(preset, which)
+	local entry = list[index]
 	if not entry then
 		return false
 	end
@@ -430,7 +490,7 @@ function Presets.UpdateEntry(id, index, fields)
 	for key, value in pairs(fields) do
 		merged[key] = value
 	end
-	local clean = SanitizeEntry(merged)
+	local clean = Clean(merged)
 	if not clean then
 		return false
 	end
@@ -441,9 +501,9 @@ function Presets.UpdateEntry(id, index, fields)
 end
 
 --- Moves entry `index` one place up (-1) or down (+1).
-function Presets.MoveEntry(id, index, offset)
+function Presets.MoveEntry(id, index, offset, which)
 	local preset = Find(id)
-	local entries = preset and preset.entries
+	local entries = preset and Lists(preset, which)
 	local target = index + offset
 	if not (entries and entries[index] and entries[target]) then
 		return false
@@ -453,12 +513,13 @@ function Presets.MoveEntry(id, index, offset)
 	return true
 end
 
-function Presets.RemoveEntry(id, index)
+function Presets.RemoveEntry(id, index, which)
 	local preset = Find(id)
-	if not (preset and preset.entries[index]) then
+	local entries = preset and Lists(preset, which)
+	if not (entries and entries[index]) then
 		return false
 	end
-	table.remove(preset.entries, index)
+	table.remove(entries, index)
 	Changed()
 	return true
 end
@@ -466,11 +527,13 @@ end
 --- Whether item `itemID` is in any preset (its data arriving matters then).
 function Presets.HasItem(itemID)
 	for _, preset in ipairs(ns.db.buffPresets) do
-		for _, entry in ipairs(preset.entries) do
-			if entry.kind ~= "spell" then
-				for _, id in ipairs(entry.ids) do
-					if id == itemID then
-						return true
+		for _, entries in ipairs({ preset.entries, preset.potions }) do
+			for _, entry in ipairs(entries) do
+				if entry.kind ~= "spell" then
+					for _, id in ipairs(entry.ids) do
+						if id == itemID then
+							return true
+						end
 					end
 				end
 			end
@@ -555,7 +618,7 @@ function Presets.Export(id)
 		return nil
 	end
 	local data = { v = VERSION, name = preset.name, party = preset.party, entries = preset.entries }
-	data.blessings = preset.blessings
+	data.blessings, data.potions = preset.blessings, preset.potions -- TimmyUI up to 0.1.5 skips the potions
 	local ok, text = pcall(function()
 		return PREFIX .. E.EncodeBase64(E.CompressString(E.SerializeCBOR(data), Deflate()))
 	end)

@@ -28,6 +28,8 @@ local COLORS = Popover.COLORS
 local ACCENT = { 0.863, 0.655, 0.498 } -- EllesmereUI Forever's accent (#DCA77F), without EllesmereUI
 Popover.DIM, Popover.MUTED = 0.53, 0.41 -- white text strengths
 local CLOSE_ATLAS = "uitools-icon-close" -- the game's thin close X (the one EllesmereUI uses too)
+local TICK_ATLAS = "lootroll-icon-checkmark" -- 15 x 13
+local TICK_TEXTURE = "Interface\\Buttons\\UI-CheckBox-Check" -- the game's, without the atlas
 Popover.GLYPH_ALPHA, Popover.GLYPH_HOVER_ALPHA = 0.7, 1
 
 --- EllesmereUI's accent while it is loaded, else its Forever default: r, g, b.
@@ -156,6 +158,24 @@ function Popover.CloseGlyph(button)
 	button.strokes = strokes
 end
 
+--- A small check box in `parent`: dark with a hairline edge, its green tick in box.tick.
+function Popover.CheckBox(parent, size)
+	local box = CreateFrame("Frame", nil, parent)
+	box:SetSize(size, size)
+	Popover.Fill(box, { 0, 0, 0, 0.45 })
+	Popover.Border(box, { 1, 1, 1, 0.3 })
+	box.tick = box:CreateTexture(nil, "OVERLAY")
+	if Popover.HasAtlas(TICK_ATLAS) then
+		box.tick:SetAtlas(TICK_ATLAS)
+		box.tick:SetSize(13, 11)
+	else
+		box.tick:SetTexture(TICK_TEXTURE)
+		box.tick:SetSize(18, 18)
+	end
+	box.tick:SetPoint("CENTER", box, "CENTER", 0, 0)
+	return box
+end
+
 --- Opens `frame` next to `owner`, towards the side of the screen with the most room (judged
 --- by `reference`, the frame the owner sits on): down when it is in the top half, up in the
 --- bottom one; right in the left half, left in the right one. `absolute`: placed on the
@@ -217,17 +237,22 @@ function Methods:ScrollTo(value)
 	self:UpdateThumb()
 end
 
---- Sizes the popover for a list `listHeight` high, `width` wide, scrolling past `maxView`;
---- the scroll stays where it was (within the new list).
-function Methods:Size(width, listHeight, maxView)
-	self.listHeight = listHeight
-	self.viewHeight = math.min(maxView, listHeight)
+--- The list `width` wide and `listHeight` high, in a view `viewHeight` high; the scroll stays where it
+--- was (within the new list).
+function Methods:Fit(width, listHeight, viewHeight)
+	self.listHeight, self.viewHeight = listHeight, viewHeight
 	self.list:SetSize(width, listHeight)
-	self.scroll:SetSize(width, self.viewHeight)
-	self.frame:SetSize(width + 2 * Popover.PAD + Popover.BAR + 6, Popover.HEADER + 8 + self.viewHeight + Popover.PAD)
-	self.range = math.max(0, listHeight - self.viewHeight)
-	self.title:SetTextColor(Popover.Accent())
+	self.scroll:SetSize(width, viewHeight)
+	self.range = math.max(0, listHeight - viewHeight)
 	self:ScrollTo(self.offset)
+end
+
+--- Sizes the popover for a list `width` wide and `listHeight` high, scrolling past `maxView`.
+function Methods:Size(width, listHeight, maxView)
+	local view = math.min(maxView, listHeight)
+	self.frame:SetSize(width + 2 * Popover.PAD + Popover.BAR + 6, Popover.HEADER + 8 + view + Popover.PAD)
+	self.title:SetTextColor(Popover.Accent())
+	self:Fit(width, listHeight, view)
 end
 
 --- Section `index`'s title, upper case in the accent colour, at `y` in the list. Returns the y
@@ -253,16 +278,59 @@ function Methods:HideSections(index)
 	end
 end
 
+--- Makes the popover a window: dragged by its header or any empty part (not saved over a /reload), and
+--- held by its top left corner from then on, so it grows and shrinks downwards. A secure one isn't
+--- dragged in combat.
+function Methods:Window()
+	local frame, secure = self.frame, self.secure
+	frame:SetMovable(true)
+	frame:SetDontSavePosition(true)
+	frame:RegisterForDrag("LeftButton")
+	frame:SetScript("OnDragStart", function()
+		if not (secure and InCombatLockdown()) then
+			frame:StartMoving()
+		end
+	end)
+	frame:SetScript("OnDragStop", function()
+		frame:StopMovingOrSizing()
+		local left, top = frame:GetLeft(), frame:GetTop()
+		if left and top then
+			frame:ClearAllPoints()
+			frame:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+		end
+	end)
+end
+
+--- A list on `frame` that scrolls with the mouse wheel, `step()` pixels a notch, with a thin scroll bar
+--- right of it: { scroll (for the caller to place), list, track, thumb, sections, fonts, offset, range,
+--- viewHeight } with the methods Fit, ScrollTo, Section and HideSections.
+function Popover.Scroll(frame, fonts, step)
+	local p = { sections = {}, fonts = fonts, offset = 0, range = 0, viewHeight = 0, listHeight = 0 }
+	setmetatable(p, { __index = Methods })
+	p.scroll = CreateFrame("ScrollFrame", nil, frame)
+	p.scroll:EnableMouseWheel(true)
+	p.scroll:SetScript("OnMouseWheel", function(_, delta)
+		p:ScrollTo(p.offset - delta * step())
+	end)
+	p.list = CreateFrame("Frame", nil, p.scroll)
+	p.scroll:SetScrollChild(p.list)
+	p.track = frame:CreateTexture(nil, "ARTWORK")
+	p.track:SetWidth(Popover.BAR)
+	p.track:SetPoint("TOPLEFT", p.scroll, "TOPRIGHT", 6, 0)
+	p.track:SetPoint("BOTTOMLEFT", p.scroll, "BOTTOMRIGHT", 6, 0)
+	p.track:SetColorTexture(unpack(COLORS.track))
+	p.thumb = frame:CreateTexture(nil, "OVERLAY")
+	p.thumb:SetWidth(Popover.BAR)
+	p.thumb:SetColorTexture(unpack(COLORS.thumb))
+	return p
+end
+
 --- A new popover (hidden, on UIParent): spec = { name (its global name, which Escape closes),
 --- title, fonts (Popover.NewFonts), wheelStep = function() -> pixels a mouse wheel notch
 --- scrolls, secure = a SecureHandlerStateTemplate frame for secure buttons inside (it hides
 --- itself as combat starts) }. Returns { frame, header, title, subtitle, close, scroll, list,
 --- track, thumb, sections, offset, range, ... } with the methods above.
 function Popover.New(spec)
-	local p = setmetatable({ sections = {}, offset = 0, range = 0, viewHeight = 0, listHeight = 0 }, {
-		__index = Methods,
-	})
-	p.fonts = spec.fonts
 	local frame
 	if spec.secure then
 		frame = CreateFrame("Frame", spec.name, UIParent, "SecureHandlerStateTemplate")
@@ -272,7 +340,6 @@ function Popover.New(spec)
 	else
 		frame = CreateFrame("Frame", spec.name, UIParent)
 	end
-	p.frame = frame
 	frame:SetFrameStrata("DIALOG")
 	frame:SetToplevel(true)
 	frame:SetClampedToScreen(true)
@@ -286,7 +353,9 @@ function Popover.New(spec)
 	header:SetPoint("TOPRIGHT")
 	header:SetHeight(Popover.HEADER)
 	header.fill = Popover.Fill(header, COLORS.header)
-	p.header = header
+	local p = Popover.Scroll(frame, spec.fonts, spec.wheelStep)
+	p.frame, p.header, p.secure = frame, header, spec.secure
+	p.scroll:SetPoint("TOPLEFT", Popover.PAD, -(Popover.HEADER + 8))
 	p.title = Popover.Text(header, spec.fonts.title)
 	p.title:SetPoint("LEFT", 12, 0)
 	p.title:SetText(spec.title)
@@ -300,23 +369,6 @@ function Popover.New(spec)
 	p.close:SetScript("OnClick", function()
 		frame:Hide()
 	end)
-
-	p.scroll = CreateFrame("ScrollFrame", nil, frame)
-	p.scroll:SetPoint("TOPLEFT", Popover.PAD, -(Popover.HEADER + 8))
-	p.scroll:EnableMouseWheel(true)
-	p.scroll:SetScript("OnMouseWheel", function(_, delta)
-		p:ScrollTo(p.offset - delta * spec.wheelStep())
-	end)
-	p.list = CreateFrame("Frame", nil, p.scroll)
-	p.scroll:SetScrollChild(p.list)
-	p.track = frame:CreateTexture(nil, "ARTWORK")
-	p.track:SetWidth(Popover.BAR)
-	p.track:SetPoint("TOPLEFT", p.scroll, "TOPRIGHT", 6, 0)
-	p.track:SetPoint("BOTTOMLEFT", p.scroll, "BOTTOMRIGHT", 6, 0)
-	p.track:SetColorTexture(unpack(COLORS.track))
-	p.thumb = frame:CreateTexture(nil, "OVERLAY")
-	p.thumb:SetWidth(Popover.BAR)
-	p.thumb:SetColorTexture(unpack(COLORS.thumb))
 	-- Escape closes it, as it does the game's own windows.
 	if spec.name and type(UISpecialFrames) == "table" then
 		table.insert(UISpecialFrames, spec.name)

@@ -7,7 +7,7 @@ test("settings: a window with the pages by group, Messages on an Alerts tab", fu
 	for _, group in ipairs(ns.SettingsPages.GROUPS) do
 		groups[#groups + 1] = group.name
 	end
-	same(groups, { "Alerts & Combat", "Travel", "Questing", "Dungeons & Raids", "Economy", "Interface" })
+	same(groups, { "Alerts & Combat", "Travel", "Questing", "Dungeons & Raids", "Social", "Economy", "Interface" })
 	for _, key in ipairs({
 		"alerts",
 		"pvp",
@@ -18,6 +18,7 @@ test("settings: a window with the pages by group, Messages on an Alerts tab", fu
 		"dungeons",
 		"buffs",
 		"loot",
+		"guild",
 		"professions",
 		"mail",
 		"general",

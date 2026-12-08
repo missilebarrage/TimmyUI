@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: TimmyUI
-## Notes: Useful UI elements, quality of life and helper features, each off until you pick it (/timmy): alerts (your messages and sounds for buffs, cooldowns, combat and out-of-range casts), kill feed, flight path labels and departures, /way waypoints, error muting, a daily reset countdown, quest auto accept, complete and share, an XP bar, a trinket bar (swaps, combat queue, rotation), reset announcements, a modern Dungeon Tracker, a buff counter with presets, loot rolls, bind confirmations, mail and auction sales on the minimap, profession profits.
+## Notes: Useful UI elements, quality of life and helper features, each off until you pick it (/timmy): alerts (your messages and sounds for buffs, cooldowns, combat and out-of-range casts), kill feed, flight path labels and departures, /way waypoints, error muting, a daily reset countdown, guild roster search, filters and a changelog of who joined and left, quest auto accept, complete and share, an XP bar, a trinket bar (swaps, combat queue, rotation), reset announcements, a modern Dungeon Tracker, a buff counter with presets, loot rolls, bind confirmations, mail and auction sales on the minimap, profession profits.
 ## Author: Tim
 ## Version: @project-version@
 ## IconTexture: Interface\Icons\INV_Misc_Note_01
@@ -39,6 +39,11 @@ Trinkets\List.lua
 Trinkets\Alerts.lua
 Trinkets\Trinkets.lua
 Misc\DailyReset.lua
+Guild\Log.lua
+Guild\LogList.lua
+Guild\LogWindow.lua
+Guild\LogTab.lua
+Guild\Roster.lua
 Quests\Quests.lua
 XP\XPBar.lua
 Dungeons\Dungeons.lua
@@ -103,6 +108,7 @@ Settings\Pages.lua
 Settings\Window.lua
 Settings\Wizard.lua
 Settings\ProfilesPage.lua
+Settings\MinimapButton.lua
 Core\Options.lua
 Core\Commands.lua
 Core\Init.lua

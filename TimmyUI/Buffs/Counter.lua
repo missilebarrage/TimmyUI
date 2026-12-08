@@ -110,7 +110,8 @@ function Buffs.Refresh()
 	if InScope() and not inCombat and not Restricted() and not ns.AurasSecret() then
 		evaluation = Check.Evaluate((Presets.Active()))
 	end
-	if not evaluation or evaluation.unknown or evaluation.total == 0 then
+	-- With potions but no buff to count, it stays (0/0): it opens the window that shows them.
+	if not evaluation or evaluation.unknown or #evaluation.rows == 0 then
 		HideNow()
 		ArmTimer(nil)
 		return

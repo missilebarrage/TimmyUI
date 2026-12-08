@@ -6,6 +6,7 @@
 --                 blessings, one per paladin who can give one of the kinds you want
 --   items         the preset's items and weapon enhancements, with how many you have in your bags,
 --                 bank and Warbank (the account bank)
+-- After them, not counted: the preset's potions, with whether they're in your bags and how many you have.
 -- Left out: a scroll a stronger class buff makes needless (Data.STAND_INS: that buff is on you, or
 -- counts here), and a weapon entry with nothing in hand it goes on (a staff's imbue scroll with a
 -- sword, an off-hand oil without an off-hand weapon).
@@ -235,8 +236,8 @@ local function Slots(paladins, kinds)
 	return count
 end
 
--- Adds `row` to the count: to `rows` (the list in its fixed order), and to `have` or `missing`.
--- Adds `row` to the section `category` ("self", "party" or "items").
+-- Adds `row` to the section `category` ("self", "party" or "items") of `rows` (the list in its fixed
+-- order), and to the count: to `have` or `missing`.
 local function Push(out, row, category)
 	row.category = category
 	out.rows[#out.rows + 1] = row
@@ -342,6 +343,23 @@ local function InBags(ids)
 	return nil
 end
 
+-- A row for items `ids`: named after the first one in your bags (or the first of them), with how many
+-- of them you have.
+local function ItemsRow(key, kind, ids)
+	local first = InBags(ids) or ids[1]
+	local bags, bank, account = Counts(ids)
+	return {
+		key = key,
+		kind = kind,
+		name = ns.ItemName(first) or L.UNKNOWN_ITEM:format(first),
+		icon = ns.ItemIcon(first),
+		item = first,
+		bags = bags,
+		bank = bank,
+		account = account,
+	}
+end
+
 -- What item `id` puts on you: { ids, names } to look for, or nil while its data loads.
 local function ItemBuff(id)
 	local listed = Data.ITEM_BUFFS[id]
@@ -359,7 +377,7 @@ local function ItemBuff(id)
 	end
 	if Data.IsFoodSpell(name) then
 		local wellFed = Data.WellFedName()
-		return { ids = {}, names = wellFed and { [wellFed] = true } or {}, food = true }
+		return { ids = {}, names = wellFed and { [wellFed] = true } or {} }
 	end
 	return { ids = { spell }, names = name and { [name] = true } or nil }
 end
@@ -377,11 +395,10 @@ local function Covered(ids, covers)
 end
 
 local function ItemRow(entry, index, auras, covers)
-	local found, loading, food
+	local found, loading
 	for _, id in ipairs(entry.ids) do
 		local buff = ItemBuff(id)
 		if buff then
-			food = food or buff.food
 			found = found or Find(auras, buff.ids, buff.names)
 		else
 			loading = true
@@ -390,29 +407,25 @@ local function ItemRow(entry, index, auras, covers)
 	if not found and Covered(entry.ids, covers) then
 		return nil -- the class buff of its stat is on you, or someone here gives it
 	end
-	local bags, bank, account = Counts(entry.ids)
-	local first = InBags(entry.ids) or entry.ids[1]
-	local row = {
-		key = "entry:" .. index,
-		kind = "item",
-		name = ns.ItemName(first) or L.UNKNOWN_ITEM:format(first),
-		icon = ns.ItemIcon(first),
-		item = first,
-		food = food,
-		bags = bags,
-		bank = bank,
-		account = account,
-	}
+	local row = ItemsRow("entry:" .. index, "item", entry.ids)
 	if found then
 		row.have, row.expires = true, found.expires
 	elseif loading then
 		row.hint, row.available = L.BUFFS_LOADING, true
 	else
-		row.available = bags > 0
+		row.available = row.bags > 0
 	end
-	if bags > 0 then
-		row.action = { type = "item", item = "item:" .. InBags(entry.ids) }
+	if row.bags > 0 then
+		row.action = { type = "item", item = "item:" .. row.item }
 	end
+	return row
+end
+
+-- One of the preset's potions: yours once any of its items is in your bags. No action: a click on a
+-- checklist shouldn't drink it.
+local function PotionRow(potion, index)
+	local row = ItemsRow("potion:" .. index, "potion", potion.ids)
+	row.category, row.have = "potions", row.bags > 0
 	return row
 end
 
@@ -609,13 +622,14 @@ end
 -- The count
 
 --- Everything `preset` (nil: none, the class defaults alone) expects: { total, active, rows (in
---- a fixed order: self buffs, party buffs, items), have = the rows on you, missing = the rest,
---- nextExpiry }, or { unknown = true } while auras are hidden. A row: { key, kind, category ("self",
---- "party" or "items"), have, available (missing, but you could fix it now: in your bags, yours to
---- cast, or someone here can give it), name, icon, hint (who can give it, or Loading...), expires
---- (GetTime; 0 = no end), expiring, where (the hand a weapon enhancement goes on), bags, bank,
---- account (an item's: how many you have there), action = the secure button's
---- attributes for a click (nil: none), spell / item / inventory (tooltip) }.
+--- a fixed order: self buffs, party buffs, items, potions), have = the buffs on you, missing = the
+--- rest of them (neither has the potions), nextExpiry }, or { unknown = true } while auras are hidden.
+--- A row: { key, kind, category ("self", "party", "items" or "potions"), have (a potion: in your
+--- bags), available (missing, but you could fix it now: in your bags, yours to cast, or someone here
+--- can give it), name, icon, hint (who can give it, or Loading...), expires (GetTime; 0 = no end),
+--- expiring, where (the hand a weapon enhancement goes on), bags, bank, account (an item's or a
+--- potion's: how many you have there), action = the secure button's attributes for a click (nil:
+--- none), spell / item / inventory (tooltip) }.
 function Check.Evaluate(preset)
 	local auras = ReadAuras()
 	if not auras then
@@ -681,6 +695,11 @@ function Check.Evaluate(preset)
 			Entry(WeaponRow(entry, index), "items")
 		elseif entry.kind == "item" and #entry.ids > 0 then
 			Entry(ItemRow(entry, index, auras, covers), "items")
+		end
+	end
+	for index, potion in ipairs(preset and preset.potions or {}) do
+		if #potion.ids > 0 then
+			out.rows[#out.rows + 1] = PotionRow(potion, index)
 		end
 	end
 	-- Running out: amber, and a click renews it (rows with an action keep it only then).

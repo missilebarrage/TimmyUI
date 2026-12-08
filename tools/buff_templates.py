@@ -5,8 +5,8 @@ The presets (TimmyUI/Buffs/Templates.lua, read through buff_templates_dump.lua) 
 Wowhead's class guides. This checks every one against the client's tables (wago.tools, the
 pinned "buffs" build in inputs.json): each item exists and does what its entry expects (an item
 entry's use spell puts a buff on you, or is food, which gives Well Fed; a weapon entry's item
-enchants a weapon), each buff's spell exists, and names, kinds and limits are what the addon
-accepts.
+enchants a weapon), each buff's spell exists, each potion (which only has to be in your bags) is an
+item you can use, and names, kinds and limits are what the addon accepts.
 
 It also checks Data.STAND_INS, the scrolls a class buff makes needless (a scroll of a stat
 doesn't stack with the class buff of that stat): each listed item is a scroll whose only effect
@@ -58,6 +58,7 @@ WEAPON_ITEMS = ROOT / "TimmyUI" / "Buffs" / "WeaponItems.lua"
 WEAPON_SPELL_NAMES = {"Windfury Weapon", "Rockbiter Weapon", "Flametongue Weapon", "Frostbrand Weapon"}  # shaman
 MAX_NAME_LETTERS = 32
 MAX_ENTRIES = 40
+MAX_POTIONS = 20
 MAX_IDS = 20
 
 
@@ -271,6 +272,17 @@ def problems(data, tables):
                     out.append(f"{at}: item {id_} enchants a weapon: use a weapon entry")
                 elif kind == "weapon" and role not in ("enchant", "imbue"):
                     out.append(f"{at}: item {id_} doesn't enchant a weapon")
+        potions = preset.get("potions") or []
+        if not 1 <= len(potions) <= MAX_POTIONS:
+            out.append(f"{where}: {len(potions)} potions, 1-{MAX_POTIONS} are needed")
+        for index, potion in enumerate(potions, 1):
+            at = f"{where} potion {index}"
+            ids = potion.get("ids") or []
+            if not ids or len(ids) > MAX_IDS or len(set(ids)) != len(ids):
+                out.append(f"{at}: 1-{MAX_IDS} different IDs are needed")
+            for id_ in ids:
+                if id_ not in tables.items or not tables.item_spells.get(id_):
+                    out.append(f"{at}: item {id_} doesn't exist or can't be used")
     return out
 
 
@@ -307,6 +319,8 @@ def describe(data, tables):
                 what = [f"{i} {tables.item_names.get(i, '?')}" for i in entry["ids"]]
             slot = f" ({entry['slot']} hand)" if entry["kind"] == "weapon" else ""
             lines.append(f"  {entry['kind']}{slot}: {'; '.join(what) or 'any'}")
+        for potion in preset.get("potions") or []:
+            lines.append("  potion: " + "; ".join(f"{i} {tables.item_names.get(i, '?')}" for i in potion["ids"]))
     return lines
 
 

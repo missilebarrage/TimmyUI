@@ -68,6 +68,7 @@ test("auction sales: a sale shows the icon under EllesmereUI's calendar; the mai
 	eq(Y(icon), -42, "right under the calendar")
 	eq(Y(eui._mail), -63, "the mail icon one place on")
 	eq(icon.icon:GetAtlas(), "coin-gold")
+	eq(icon:GetName(), nil, "EllesmereUI hides named buttons in its group of addon buttons")
 	same({ icon.w, icon.h }, { 21, 21 }, "EllesmereUI's size")
 	w:EllesmereLayout()
 	eq(Y(eui._mail), -63, "EllesmereUI laid its icons out again: moved on again")

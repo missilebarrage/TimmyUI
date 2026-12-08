@@ -1,5 +1,5 @@
--- /timmy > Buffs and its Lists tab: the presets, their party buffs and entries, the profile's
--- picks, and the export and import window.
+-- /timmy > Buffs and its Lists tab: the presets, their party buffs, entries and potions, the
+-- profile's picks, and the export and import window.
 
 local function Show(ns)
 	assert(ns.Window.Open("buffs", "lists"))
@@ -152,6 +152,153 @@ test("buff presets page: entry rows take a kind, IDs, a weapon's hand; remove an
 	ok(not rows[2]:IsShown())
 end)
 
+-- The shown labels of `rows`.
+local function Labels(rows)
+	local out = {}
+	for _, row in ipairs(rows) do
+		if row:IsShown() then
+			out[#out + 1] = row.label:GetText()
+		end
+	end
+	return out
+end
+
+test("buff presets page: the potions have their own rows under the entries: IDs and names", function()
+	local w, ns = load()
+	local id = ns.BuffPresets.Add({ name = "Arcane", entries = { { kind = "item", ids = { 13454 } } } })
+	local controls = Show(ns)
+	local preset = ns.BuffPresets.Get(id)
+	eq(controls.addPotion:GetText(), "Add potion")
+	same({ controls.addPotion:GetPoint(1) }, { "LEFT", controls.add, "RIGHT", 10, 0 }, "beside Add entry")
+	local entries, rows = ns.BuffsPage.Rows(), ns.BuffsPage.Rows("potions")
+	same(Labels(rows), {})
+	controls.addPotion:Click()
+	local row = rows[1]
+	ok(row.ids:HasFocus(), "ready for IDs")
+	eq(row.label:GetText(), "Enter IDs")
+	eq(row.slot, nil, "no kind or hand to pick")
+	row.ids:SetText("13444, 13443, 99999999")
+	row.ids.scripts.OnEnterPressed(row.ids)
+	same(preset.potions[1].ids, { 13444, 13443, 99999999 })
+	eq(row.label:GetText(), "Major Mana Potion, Superior Mana Potion, Item 99999999")
+	same({ row.ids:GetTextColor() }, { 1, 0.35, 0.35, 1 }, "an unknown ID shows red")
+	eq(row.icon:GetTexture(), 113444)
+	w.tooltip = {}
+	row.ids.scripts.OnEnter(row.ids)
+	same({ w.tooltip[2][1], w.tooltip[2][2] }, { "SetText", "Item IDs" })
+	same({ w.tooltip[3][1], w.tooltip[3][2], w.tooltip[3][3] }, { "AddDoubleLine", "13444", "Major Mana Potion" })
+	row.ids:SetFocus()
+	row.ids:SetText("13444")
+	row.ids.scripts.OnEscapePressed(row.ids)
+	eq(row.ids:GetText(), "13444, 13443, 99999999", "Escape keeps what was there")
+	controls.addPotion:Click()
+	rows[2].ids:SetText("20520 12662")
+	rows[2].ids:ClearFocus()
+	same(Labels(rows), { "Major Mana Potion, Superior Mana Potion, Item 99999999", "Dark Rune, Demonic Rune" })
+	ok(not rows[1].up:IsEnabled())
+	ok(rows[1].down:IsEnabled())
+	ok(not rows[2].down:IsEnabled())
+	rows[2].up:Click()
+	eq(Labels(rows)[1], "Dark Rune, Demonic Rune")
+	rows[2].remove:Click()
+	same(Labels(rows), { "Dark Rune, Demonic Rune" })
+	eq(#preset.potions, 1)
+	same(Labels(entries), { "Greater Arcane Elixir" }, "the entries as they were")
+	ok(not entries[1].down:IsEnabled(), "potions aren't entries")
+	local other = ns.BuffPresets.Add({
+		name = "Other",
+		entries = { { kind = "weapon", slot = "off", ids = { 20749 } } },
+		potions = { { ids = { 250937 } } },
+	})
+	ns.BuffsPage.Select(other)
+	same(Labels(rows), { "Major Spellblasting Potion" }, "each list its own")
+	same(Labels(entries), { "Brilliant Wizard Oil" })
+	same({ entries[1].kind:GetText(), entries[1].slot:GetText() }, { "Weapon", "Off hand" })
+	ns.BuffPresets.Remove(other)
+	ns.BuffPresets.Remove(id)
+	ok(not controls.addPotion:IsShown(), "no list: nothing to add to")
+end)
+
+test("buff presets page: the potions' table follows the entries; a new row scrolls into view", function()
+	local _, ns = load()
+	local entries = {}
+	for i = 1, 10 do
+		entries[i] = { kind = "item", ids = { 13454 } }
+	end
+	local id = ns.BuffPresets.Add({ name = "Arcane", entries = entries, potions = { { ids = { 13444 } } } })
+	local controls = Show(ns)
+	local tables, scroll = ns.BuffsPage.Tables()
+	local function Top(which)
+		return -select(5, tables[which]:GetPoint(1))
+	end
+	local first = Top("entries")
+	local party = math.ceil(#ns.BuffData.PARTY / 3) * 28
+	eq(first, 30 + party + 6 + 28 + 20, "under the party buffs and the blessings")
+	eq(tables.entries:GetHeight(), 50 + 10 * 36, "its title and column names, then its rows")
+	eq(Top("potions"), first + 50 + 10 * 36 + 24)
+	eq(scroll.contentHeight, Top("potions") + 50 + 36 + 8, "down to the last potion")
+	local row = tables.entries.rows[3]
+	same({ row:GetPoint(1) }, { "TOPLEFT", tables.entries, "TOPLEFT", 0, -50 - 2 * 36 })
+	same({ row:GetSize() }, { 850, 36 })
+	-- Where a row's names start: after its icon and its IDs.
+	local function Names(which)
+		row = tables[which].rows[1]
+		local icon, ids, label = select(4, row.icon:GetPoint(1)), select(4, row.ids:GetPoint(1)), row.label
+		return icon + row.icon:GetWidth() + ids + row.ids:GetWidth() + select(4, label:GetPoint(1))
+	end
+	eq(Names("entries"), 320)
+	eq(Names("potions"), 320, "in line with the entries'")
+	ok(row.ids.maxLetters >= #string.rep("1249520, ", 20) - 2, "room for 20 IDs")
+	eq(tables.potions:GetWidth(), 850)
+	local texts = {}
+	for _, region in ipairs({ tables.potions:GetRegions() }) do
+		local text = region:GetText()
+		texts[#texts + 1] = text ~= "" and text or nil -- not its rule
+	end
+	same(texts, { "POTIONS", "IDS", "ANY OF" })
+	ns.BuffPresets.RemoveEntry(id, 1)
+	eq(Top("potions"), first + 50 + 9 * 36 + 24, "up as an entry goes")
+	scroll:SetHeight(300)
+	scroll:Update()
+	eq(scroll.offset, 0)
+	controls.addPotion:Click()
+	local potion = Top("potions") + 50 + 36 -- the second one's top
+	eq(scroll.offset, potion + 36 + 8 - 300, "its row at the bottom")
+	eq(scroll.offset, scroll.range, "the list's end")
+	controls.add:Click()
+	local entry = first + 50 + 9 * 36 -- the tenth one's top
+	ok(entry >= scroll.offset and entry + 36 <= scroll.offset + 300, "an entry's row, above the potions")
+	scroll:ScrollTo(scroll.range)
+	local offset = scroll.offset
+	ns.BuffPresets.RemoveEntry(id, 10)
+	for _ = 1, 8 do
+		ns.BuffPresets.AddEntry(id, { ids = {} }, "potions")
+	end
+	scroll:ScrollTo(scroll.range)
+	ok(scroll.offset > offset and scroll.offset > entry, "only potions in view")
+	controls.add:Click()
+	eq(scroll.offset, entry, "up to the new entry")
+end)
+
+test("buff presets page: a full list says so, until the next row", function()
+	local _, ns = load()
+	local potions = {}
+	for i = 1, 20 do
+		potions[i] = { ids = { 13444 } }
+	end
+	local id = ns.BuffPresets.Add({ name = "Arcane", potions = potions })
+	local controls = Show(ns)
+	controls.addPotion:Click()
+	eq(controls.status:GetText(), "A list holds up to 20 potions.")
+	eq(#ns.BuffPresets.Get(id).potions, 20)
+	for i = 1, 40 do
+		controls.add:Click()
+		eq(controls.status:GetText(), "", "entry " .. i)
+	end
+	controls.add:Click()
+	eq(controls.status:GetText(), "A list holds up to 40 entries.")
+end)
+
 test("buff presets page: Delete asks once, then deletes", function()
 	local w, ns = load()
 	local id = ns.BuffPresets.Add({ name = "Arcane" })
@@ -232,7 +379,11 @@ end)
 
 test("buff presets page: Import previews a pasted preset, adds it and edits it", function()
 	local w, ns = load()
-	local source = ns.BuffPresets.Add({ name = "Arcane", entries = { { kind = "item", ids = { 13454 } } } })
+	local source = ns.BuffPresets.Add({
+		name = "Arcane",
+		entries = { { kind = "item", ids = { 13454 } } },
+		potions = { { ids = { 13444 } }, { ids = { 20520 } } },
+	})
 	local text = ns.BuffPresets.Export(source)
 	local controls = Show(ns)
 	controls.import.scripts.OnClick(controls.import)
@@ -245,7 +396,7 @@ test("buff presets page: Import previews a pasted preset, adds it and edits it",
 	ok(not share.primary:IsEnabled())
 	w:Type(share.box, text)
 	share = ns.BuffShare.Shown()
-	eq(share.status, 'Arcane: 1 entries, 0 party buff changes. Added as "Arcane (2)".')
+	eq(share.status, 'Arcane: 1 entries, 2 potions, 0 party buff changes. Added as "Arcane (2)".')
 	ok(share.primary:IsEnabled())
 	share.primary.scripts.OnClick(share.primary)
 	ok(not ns.BuffShare.Shown().shown, "done")
@@ -353,6 +504,9 @@ test("buff presets page: built-in presets for every class and spec, a dungeon an
 	eq(preset.name, "Arcane Mage: Raid")
 	eq(#preset.entries, 13)
 	same(preset.entries[1].ids, { 13512 }, "Flask of Supreme Power first")
+	eq(#preset.potions, 5)
+	same(preset.potions[1].ids, { 250937, 250936 }, "Spellblasting potions first")
+	eq(Labels(ns.BuffsPage.Rows("potions"))[3], "Dark Rune, Demonic Rune")
 	local rows = ns.BuffsPage.Rows()
 	eq(rows[12].label:GetText(), "Scroll of Spirit IV (only without Divine Spirit)", "a scroll Divine Spirit covers")
 	eq(rows[10].label:GetText(), "Scroll of Protection IV", "nothing covers an armor scroll")

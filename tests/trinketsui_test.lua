@@ -850,7 +850,7 @@ test(
 		})
 		eq(ns.db.trinketTips, "OFF")
 		eq(w.env.TimmyUIDB.profiles.Mouse.trinketTips, "MOUSE", "a pick of another place is kept")
-		eq(w.env.TimmyUIDB.schema, 3)
+		eq(w.env.TimmyUIDB.schema, 4)
 		local _, ns2 = load(nil, { schema = 3, profiles = { Default = { trinketTips = "AUTO" } } })
 		eq(ns2.db.trinketTips, "AUTO", "picked since: kept")
 	end

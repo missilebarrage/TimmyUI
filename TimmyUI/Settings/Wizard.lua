@@ -1,9 +1,9 @@
--- The setup wizard. TimmyUI starts with every feature off: on a new install, half a second after
--- the loading screen and out of combat, this lists its features on cards by group, to tick the
--- ones wanted (pointing at one tells what it does). Nothing changes until Finish, which switches
--- the ticked ones on at once (no reload). Skip setup leaves everything off; Escape puts it off
--- until the next loading screen. /timmy setup, or Setup Wizard in the settings window, opens it
--- again, ticked as things are, to switch features on or off.
+-- The setup wizard. TimmyUI starts with every feature off but the minimap button: on a new install,
+-- half a second after the loading screen and out of combat, this lists its features on cards by
+-- group, to tick the ones wanted (pointing at one tells what it does). Nothing changes until Finish,
+-- which switches the ticked ones on at once (no reload). Skip setup leaves everything as it is; Escape
+-- puts it off until the next loading screen. /timmy setup, or Setup Wizard in the settings window,
+-- opens it again, ticked as things are, to switch features on or off.
 local _, ns = ...
 local L = ns.L
 local Theme = ns.Theme
@@ -14,7 +14,7 @@ local WHITE = Theme.WHITE
 local Wizard = {}
 ns.Wizard = Wizard
 
-local WIDTH, HEIGHT = 940, 754
+local WIDTH, HEIGHT = 940, 768
 local PAD = 40
 local TOP = 150 -- the header: progress, step, title, subtitle
 local BOTTOM = 96 -- the footer: Back, Next
@@ -116,6 +116,18 @@ local function Cards()
 	buffs.available = function()
 		return ns.Buffs ~= nil
 	end
+	local guildSearch = Setting("guildSearch", L.OPTION_GUILD_SEARCH_TOOLTIP)
+	guildSearch.available = function()
+		return ns.GuildRoster ~= nil
+	end
+	local guildLog = Setting("guildLog", L.OPTION_GUILD_LOG_TOOLTIP)
+	guildLog.available = function()
+		return ns.GuildLog ~= nil
+	end
+	local minimapButton = Setting("minimapButton", L.OPTION_MINIMAP_BUTTON_TOOLTIP)
+	minimapButton.available = function()
+		return ns.MinimapButton ~= nil
+	end
 	-- The trinket bar, unless Forever Trinket Menu (the same job) is loaded.
 	local trinkets = Setting("trinkets", L.OPTION_TRINKETS_TOOLTIP)
 	trinkets.available = function()
@@ -130,7 +142,7 @@ local function Cards()
 		},
 		{
 			step = 2,
-			column = 1,
+			column = 2,
 			name = L.GROUP_TRAVEL,
 			features = {
 				Setting("flightLabels", L.OPTION_FLIGHT_LABELS_TOOLTIP),
@@ -151,9 +163,10 @@ local function Cards()
 		},
 		{
 			step = 2,
-			column = 2,
+			column = 1,
 			name = L.GROUP_INTERFACE,
 			features = {
+				minimapButton,
 				Setting("tipIDs", L.OPTION_TIP_IDS_TOOLTIP),
 				Setting("muteErrors", L.OPTION_MUTE_ERRORS_TOOLTIP),
 				Setting("sitButton", L.OPTION_SIT_BUTTON_TOOLTIP),
@@ -173,6 +186,7 @@ local function Cards()
 				Setting("rememberBinds", L.OPTION_REMEMBER_BINDS_TOOLTIP),
 			},
 		},
+		{ step = 3, column = 1, name = L.GROUP_SOCIAL, features = { guildSearch, guildLog } },
 		{
 			step = 3,
 			column = 2,
@@ -445,7 +459,7 @@ function Wizard.Finish()
 	ns.Print(on > 0 and L.WIZARD_FINISHED:format(on) or L.WIZARD_FINISHED_NONE)
 end
 
---- Skip setup (first run: everything stays off), or Cancel when opened again: nothing changes.
+--- Skip setup on the first run, or Cancel when opened again: nothing changes.
 function Wizard.Skip()
 	local first = not ns.db.setupDone
 	ns.db.setupDone = true

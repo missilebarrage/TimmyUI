@@ -144,6 +144,10 @@ function Commands.Run(input)
 		if ns.Trinkets then
 			ns.Trinkets.Command(rest)
 		end
+	elseif command == "guild" then
+		if ns.GuildLogWindow then
+			ns.GuildLogWindow.Toggle()
+		end
 	elseif command == "list" then
 		ListRules()
 	elseif command == "status" then

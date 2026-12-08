@@ -1,7 +1,7 @@
 -- Buffs: the counter of the buffs on you out of those you could have, what counts (class
 -- buffs from the group, blessings, a preset's items, weapon enhancements and buffs), and the
--- window it opens (self buffs, party buffs and items with your bags' and banks' counts), whose
--- rows use or cast what's missing.
+-- window it opens (self buffs, party buffs, items and potions, these two with your bags' and
+-- banks' counts), whose rows use or cast what's missing.
 
 local DEADMINES = { name = "The Deadmines", type = "party", map = 36 }
 local HYJAL = { name = "Hyjal Summit", type = "raid", map = 1200 }
@@ -856,6 +856,114 @@ test("buffs: the header's button switches the counts between your bags and your 
 	eq(list.heading, "Bags")
 	eq(list.rows[2].count, "2")
 	eq(toggle.icon:GetTexture(), "Interface\\Minimap\\Tracking\\Banker")
+end)
+
+test("buffs: the window ends with the list's potions: ticked when in your bags, never counted", function()
+	local w, ns = load({
+		knownSpells = { 1459 },
+		bags = { [13454] = 1, [13443] = 5, [13444] = 2, [12662] = 3 },
+		bank = { [250936] = 4 },
+		accountBank = { [250937] = 1, [13444] = 20 },
+	})
+	Preset(ns, {
+		name = "Arcane Raid",
+		entries = { { kind = "item", ids = { 13454 } } },
+		potions = {
+			{ ids = { 250937, 250936 } }, -- Major, Superior Spellblasting Potion
+			{ ids = {} }, -- one without an item yet
+			{ ids = { 13444, 13443 } }, -- Major, Superior Mana Potion
+			{ ids = { 20520, 12662 } }, -- Dark Rune, Demonic Rune
+		},
+	})
+	In(w)
+	eq(Counter(ns).text, "0/2", "Arcane Intellect and the elixir")
+	local list = Open(ns)
+	eq(list.subtitle, "Arcane Raid  ·  0/2")
+	same(Titles(list), { "PARTY BUFFS", "ITEMS", "POTIONS" })
+	same(Names(list.rows), {
+		"Arcane Intellect",
+		"Greater Arcane Elixir",
+		"Major Spellblasting Potion",
+		"Major Mana Potion",
+		"Demonic Rune",
+	}, "each the best one in your bags, or the best")
+	eq(Checks(list.rows), "---xx")
+	same({ list.rows[3].count, list.rows[4].count, list.rows[5].count }, { "0", "7", "3" }, "any of them counts")
+	eq(list.rows[3].category, "potions")
+	eq(list.rows[3].icon, 350937)
+	same(list.rows[2].nameColor, { 0.72, 0.72, 0.72, 1 }, "the one elixir in your bags: light grey")
+	same(list.rows[3].nameColor, { 1, 0.35, 0.35, 1 }, "a potion not in your bags: red")
+	same(list.rows[3].countColor, { 1, 0.35, 0.35, 1 })
+	same(list.rows[4].nameColor, { 1, 1, 1, 0.9 }, "in your bags: white")
+	same(list.rows[4].countColor, { 1, 1, 1, 0.9 })
+	same({ list.rows[3].iconAlpha, list.rows[4].iconAlpha }, { 1, 1 })
+	same({ list.rows[3].hint, list.rows[4].hint }, { "", "" })
+	eq(list.headingY, list.sections[2].y, "one column of counts, named once, over the items")
+	w.tooltip = {}
+	w:Hover(list.rows[4].frame)
+	same({ w.tooltip[2][1], w.tooltip[2][2] }, { "SetItemByID", 13444 })
+	eq(w.tooltip[3][1], "Show", "no click to offer")
+	eq(list.rows[4].type, nil, "a click doesn't drink it")
+	w:GainAura(10157, 3600)
+	w:GainAura(17539, 3600)
+	Settle(w)
+	eq(Counter(ns).text, "2/2", "missing potions don't hold it back")
+	ok(Counter(ns).tick)
+	w:SetBags(250936, 1)
+	w:SetBags(12662, 0)
+	Settle(w)
+	list = ns.BuffList.Shown()
+	eq(Checks(list.rows), "xxxx-", "as your bags change")
+	eq(list.rows[3].name, "Superior Spellblasting Potion", "the one you have")
+	eq(list.rows[5].name, "Dark Rune", "none: the best")
+	list.toggle.scripts.OnClick(list.toggle)
+	list = ns.BuffList.Shown()
+	same({ list.rows[3].count, list.rows[4].count, list.rows[5].count }, { "5", "20", "–" }, "in your banks")
+	eq(Checks(list.rows), "xxxx-", "the ticks stay your bags'")
+end)
+
+test("buffs: a list of potions alone keeps the counter, which opens them", function()
+	local w, ns = load()
+	local id = Preset(ns, { name = "Potions", potions = { { ids = { 13457 } } } })
+	In(w)
+	same({ Counter(ns).text, Counter(ns).tick }, { "0/0", true })
+	local list = Open(ns)
+	same(Titles(list), { "POTIONS" })
+	same({ list.heading, list.headingY }, { "Bags", 0 }, "the counts named over them")
+	same(Names(list.rows), { "Item 13457" })
+	w:Advance(0.5)
+	same(Names(ns.BuffList.Shown().rows), { "Greater Fire Protection Potion" }, "its name once the game sends it")
+	ns.BuffPresets.RemoveEntry(id, 1, "potions")
+	Settle(w)
+	ok(not Counter(ns).shown, "nothing left to show")
+	ok(not ns.BuffList.IsShown())
+end)
+
+test("buffs: the window fits a raid's whole list; a longer one, or a small screen, scrolls", function()
+	local w, ns = load()
+	local entries, potions = {}, {}
+	for i = 1, 22 do
+		entries[i] = { kind = "item", ids = { 13454 } }
+	end
+	for i = 1, 5 do
+		potions[i] = { ids = { 13444 } }
+	end
+	local id = Preset(ns, { name = "Raid", entries = entries, potions = potions })
+	In(w)
+	local list = Open(ns)
+	local height = 2 * 20 + 8 + 27 * 22 -- titles, the gap between them, rows
+	eq(list.scroll:GetHeight(), height)
+	eq(list.range, 0, "all in view")
+	for _ = 1, 5 do
+		ns.BuffPresets.AddEntry(id, { ids = { 13444 } }, "potions")
+	end
+	Settle(w)
+	list = ns.BuffList.Shown()
+	eq(list.scroll:GetHeight(), 700)
+	eq(list.range, height + 5 * 22 - 700)
+	w.UIParent:SetHeight(768)
+	ns.Buffs.Refresh()
+	eq(ns.BuffList.Shown().scroll:GetHeight(), 537, "at most 70% of the screen")
 end)
 
 test("buffs: without the bag atlas, the header's button uses the backpack's texture", function()

@@ -1,5 +1,28 @@
 # Changelog
 
+## [0.1.6] - 2026-12-08
+
+- Buffs: each list has **Potions**, items you want in your bags rather than on you (mana potions,
+  Dark and Demonic Runes, Spellblasting potions...). The checklist window shows them in a section
+  at its end, ticked while you have any, with the same bags and banks counts. They never count as
+  buffs, and clicking one doesn't drink it. Edit them under the entries on the Lists tab (**Add
+  potion**). Every built-in preset has its spec's; your lists still named after a preset get that
+  preset's, once. Export text carries them.
+- The checklist window grows to fit a raid's whole list before it scrolls (it stopped at about 17
+  rows), up to 70% of the screen's height.
+- New **Guild** page:
+  - **Search and filters** (off): on the guild roster, a search box for part of a name and, in place of
+    Show Offline Members, a Filters button: everyone, online or offline, and any classes. Clicking a
+    member opens them as in the roster (rank, notes, the right-click menu).
+  - **Keep a changelog** (off): who joined your guild and who left it, also while you were offline, with
+    who removed or invited them as far as the game's log knows. It shows at login when something
+    happened while you were away; the full changelog is a tab of the guild window, below Info, and
+    `/tui guild`.
+- General > **Minimap button** (on): Timmy on the minimap; a click opens the settings, a drag moves
+  it along the edge. With EllesmereUI's minimap it is in the group of addon buttons.
+- Mail: with EllesmereUI's minimap, the auction sales icon no longer disappears into its group of
+  addon buttons.
+
 ## [0.1.5] - 2026-12-08
 
 - Buffs: the counter opens a window of its own in the middle of the screen (it was a popover

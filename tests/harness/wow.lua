@@ -438,6 +438,11 @@ function Region:GetStringWidth()
 	return count * size * 0.6
 end
 
+-- Whether a text set to one line is cut off at its width.
+function Region:IsTruncated()
+	return (self.w or 0) > 0 and self:GetStringWidth() > self.w
+end
+
 function Region:GetStringHeight()
 	return self.font and self.font.size or 12
 end
@@ -744,6 +749,12 @@ function Frame:SetHitRectInsets(...)
 	self.hitRectInsets = { ... }
 end
 
+-- In front of the frames of its strata: the last one raised has the highest w.raised.
+function Frame:Raise()
+	self.world.raised = (self.world.raised or 0) + 1
+	self.raised = self.world.raised
+end
+
 function Frame:Enable()
 	self:SetEnabled(true)
 end
@@ -774,7 +785,9 @@ end
 -- sends it: OnClick and its hooks run for each half the button is registered for (press, then
 -- release) with (self, mouse, down). A secure action button acts on the release of a mouse
 -- click: its "*type<n>" (or "type<n>", "type") attribute's action goes to w.secureActions (a
--- macro: its text).
+-- macro: its text). PreClick and PostClick run around them. An InsecureActionButtonTemplate button
+-- acts out of combat only, on the press unless its "useOnKeyDown" attribute is false: type "click"
+-- clicks its "clickbutton" as the game does.
 function Frame:Press(mouse)
 	mouse = mouse or "LeftButton"
 	local w = self.world
@@ -789,6 +802,18 @@ function Frame:Press(mouse)
 	local number = ({ LeftButton = 1, RightButton = 2, MiddleButton = 3 })[mouse]
 	for _, down in ipairs({ true, false }) do
 		if Registered(down) then
+			if self.scripts.PreClick then
+				self.scripts.PreClick(self, mouse, down)
+			end
+			if rawget(self, "template") == "InsecureActionButtonTemplate" and not w.combatLockdown then
+				local attr = self.attributes or {}
+				assert(attr.type == "click", "only clicks are modelled")
+				if down == (attr.useOnKeyDown ~= false) and attr.clickbutton then
+					w.secureExecution = true
+					attr.clickbutton:Click(mouse)
+					w.secureExecution = false
+				end
+			end
 			if rawget(self, "protected") and not down then
 				local attr = self.attributes or {}
 				local kind = attr["*type" .. number] or attr["type" .. number] or attr.type
@@ -806,6 +831,9 @@ function Frame:Press(mouse)
 			end
 			for _, hook in ipairs(self.hooks.OnClick or {}) do
 				hook(self, mouse, down)
+			end
+			if self.scripts.PostClick then
+				self.scripts.PostClick(self, mouse, down)
 			end
 		end
 	end
@@ -1675,6 +1703,13 @@ local ITEMS = {
 	[10305] = { name = "Scroll of Protection IV", spell = 12175, subclass = 4 },
 	[12404] = { name = "Dense Sharpening Stone", subclass = 8 },
 	[12643] = { name = "Dense Weightstone", subclass = 8 },
+	-- Potions and runes (a buff list's potions)
+	[250937] = { name = "Major Spellblasting Potion", subclass = 1 },
+	[250936] = { name = "Superior Spellblasting Potion", subclass = 1 },
+	[13444] = { name = "Major Mana Potion", subclass = 1 },
+	[13443] = { name = "Superior Mana Potion", subclass = 1 },
+	[20520] = { name = "Dark Rune", subclass = 8 },
+	[12662] = { name = "Demonic Rune", subclass = 8 },
 	-- Gear for the weapon slots
 	[18842] = { name = "Staff of Dominance", class = 2, subclass = 10 },
 	[18878] = { name = "Sorcerous Dagger", class = 2, subclass = 15 },
@@ -1724,6 +1759,7 @@ World.ITEMS = ITEMS
 local KNOWN_EVENTS = {
 	ADDON_LOADED = true,
 	PLAYER_LOGIN = true,
+	PLAYER_LOGOUT = true,
 	UI_SCALE_CHANGED = true,
 	DISPLAY_SIZE_CHANGED = true,
 	PLAYER_ENTERING_WORLD = true,
@@ -1980,7 +2016,9 @@ function World.new(options)
 		return font
 	end
 	env.CreateFrame = function(kind, name, parent, template)
-		return w:CreateFrame(kind, name, parent, template)
+		local frame = w:CreateFrame(kind, name, parent, template)
+		frame.byAddon = true
+		return frame
 	end
 	env.C_AddOns = {
 		GetAddOnMetadata = function(name, field)
@@ -2678,6 +2716,9 @@ function World.new(options)
 	self:BuildTrinkets()
 	self:BuildAuctions()
 	self:BuildLoot()
+	if self.options.guild then
+		self:BuildGuild()
+	end
 	return self
 end
 
@@ -2763,8 +2804,43 @@ function World:CreateFrame(kind, name, parent, template)
 	if type(template) == "string" and template:find("Secure") then
 		f.protected = true
 	end
+	-- SecureHandlerBaseTemplate: a snippet run as the game's own code, out of combat only
+	-- (w.snippets counts them).
+	if template == "SecureHandlerBaseTemplate" then
+		local refs = {}
+		function f.GetFrameRef(_, label)
+			return refs[label]
+		end
+		function f.SetFrameRef(_, label, frame)
+			assert(not self.combatLockdown, "Cannot use SecureHandlers API during combat")
+			refs[label] = frame
+		end
+		function f.Execute(_, body)
+			assert(not self.combatLockdown, "Cannot use SecureHandlers API during combat")
+			local chunk = assert(loadstring(body))
+			setfenv(chunk, { self = f })
+			self.snippets = (self.snippets or 0) + 1
+			self.secureExecution = true
+			local ok, err = pcall(chunk)
+			self.secureExecution = false
+			if not ok then
+				table.insert(self.errors, err)
+			end
+		end
+	end
 	if type(template) == "string" and template:find("UIPanelButtonTemplate") then
 		f.Text = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+	end
+	-- A tab on a window's right side: its art, then the icon on it.
+	if template == "RightSideTabTemplate" then
+		f:SetSize(32, 32)
+		f:CreateTexture(nil, "BORDER"):SetTexture("Interface\\SpellBook\\SpellBook-SkillLineTab")
+		f.Icon = f:CreateTexture(nil, "ARTWORK")
+		f.Icon:SetSize(30, 30)
+		f.Icon:SetPoint("CENTER")
+		f.IconOverlay = f:CreateTexture(nil, "ARTWORK")
+		f.IconOverlay:Hide()
+		f:SetHighlightTexture("Interface\\Buttons\\ButtonHilight-Square", "ADD")
 	end
 	if type(template) == "string" and template:find("BackdropTemplate") then
 		for method, fn in pairs(Backdrop) do
@@ -2820,12 +2896,16 @@ function World:VisibilityChanged()
 		if visible ~= f.wasVisible then
 			f.wasVisible = visible
 			local name = visible and "OnShow" or "OnHide"
+			-- An addon's frame, even when the game's own code shows or hides what it is on.
+			local secure = self.secureExecution
+			self.secureExecution = secure and not f.byAddon
 			if f.scripts[name] then
 				f.scripts[name](f)
 			end
 			for _, hook in ipairs(f.hooks[name] or {}) do
 				hook(f)
 			end
+			self.secureExecution = secure
 			if visible and f.kind == "AuraContainer" then
 				f:FullRefresh()
 			end
@@ -3705,7 +3785,8 @@ function World:BuildGroupContent()
 	for key, text in pairs(RESET_STRINGS) do
 		env[key] = text
 	end
-	-- hooksecurefunc([table,] name, fn): fn runs after the original with the same arguments.
+	-- hooksecurefunc([table,] name, fn): fn runs after the original with the same arguments, as addon
+	-- code whatever called the original.
 	env.hooksecurefunc = function(a, b, c)
 		local t, name, fn = env, a, b
 		if type(a) == "table" then
@@ -3715,7 +3796,10 @@ function World:BuildGroupContent()
 		assert(type(original) == "function", "hooksecurefunc(): " .. tostring(name) .. " is not a function")
 		t[name] = function(...)
 			local results = { original(...) }
+			local secure = w.secureExecution
+			w.secureExecution = false
 			fn(...)
+			w.secureExecution = secure
 			return unpack(results)
 		end
 	end
@@ -5013,6 +5097,9 @@ function World:BuildMaps()
 	self.knownEvents.USER_WAYPOINT_UPDATED = true
 	self.knownEvents.GLOBAL_MOUSE_DOWN = true
 	self.knownEvents.GLOBAL_MOUSE_UP = true
+	self.knownEvents.GUILD_ROSTER_UPDATE = true
+	self.knownEvents.PLAYER_GUILD_UPDATE = true
+	self.knownEvents.GUILD_EVENT_LOG_UPDATE = true
 	self.knownEvents.PLAYER_DEAD = true
 	self.knownEvents.PLAYER_ALIVE = true
 	self.knownEvents.PLAYER_UNGHOST = true
@@ -5968,6 +6055,479 @@ function World:BuildLoot()
 	env.SetCVar = function(name, value)
 		w.cvars[name] = value == "1" or value == 1 or value == true
 	end
+end
+
+------------------------------------------------------------------------------
+-- The guild window (Blizzard_Communities), with options.guild = the members in the roster's order:
+-- { name, level, classID, race, zone, guildRank, memberNote, presence (1 online unless given), role,
+-- lastOnlineDay... }, w.guild. Its member list has the game's rules: rows only for the members in
+-- view (more when it is taller), made by whatever code lays it out; only the game's own code may
+-- place, size, show or script it (anything else fails the test). A click on a row goes to
+-- w.guild.clicks as "button name", with " (blocked)" when addon code had a hand in the row or the
+-- click: the game then refuses rank changes and notes.
+-- Its pages are the game's display modes: SetDisplayMode (the game's code only) shows a mode's parts and hides the
+-- others, and UpdateCommunitiesTabs the tabs at the window's right (Info and the one below it for a guild).
+-- options.guildLater: the window's addon loads with w:LoadGuildWindow().
+--
+-- The same members are what the game's roster functions give, without the window (GetGuildRosterInfo:
+-- names with a realm; a member's guid is its own or made of its name). C_GuildInfo.GuildRoster asks the
+-- server (w.guild.asked counts) and GUILD_ROSTER_UPDATE(false) follows; nothing is there before the
+-- first with options.rosterLater. w.guild.events is the game's guild log, the oldest first: { kind, name,
+-- other name, hours ago (or { years, months, days, hours }) }; QueryGuildEventLog asks for it
+-- (w.guild.queries), and it can be read once GUILD_EVENT_LOG_UPDATE followed. w.afk: you are away.
+local GUILD_CLASSES = { [1] = "WARRIOR", [4] = "ROGUE", [5] = "PRIEST", [8] = "MAGE", [9] = "WARLOCK", [11] = "DRUID" }
+
+function World:BuildGuild()
+	local env, w = self.env, self
+	self.guild = {
+		members = self.options.guild,
+		name = "Lantern Watch",
+		clubId = 77,
+		selected = 77,
+		clicks = {},
+		messages = {},
+		events = {},
+		asked = 0,
+		queries = 0,
+	}
+	self:BuildGuildRoster()
+	env.C_Club = {
+		GetGuildClubId = function()
+			return w.guild.clubId
+		end,
+	}
+	env.C_ChatInfo.InChatMessagingLockdown = function()
+		return w.chatLockdown == true
+	end
+	env.C_CreatureInfo = {
+		GetClassInfo = function(id)
+			local file = GUILD_CLASSES[id]
+			return file and { classFile = file, className = file:sub(1, 1) .. file:sub(2):lower(), classID = id }
+		end,
+		GetRaceInfo = function(id)
+			return id == 7 and { raceName = "Gnome" } or { raceName = "Human" }
+		end,
+	}
+	env.CLASS_ICON_TCOORDS, env.RAID_CLASS_COLORS = {}, {}
+	for index, file in pairs(GUILD_CLASSES) do
+		local hex = CLASS_HEX[file]
+		env.CLASS_ICON_TCOORDS[file] = { index / 100, index / 100 + 0.25, 0, 0.25 }
+		env.RAID_CLASS_COLORS[file] = {
+			r = tonumber(hex:sub(1, 2), 16) / 255,
+			g = tonumber(hex:sub(3, 4), 16) / 255,
+			b = tonumber(hex:sub(5, 6), 16) / 255,
+		}
+	end
+	env.TimeUtil = {
+		GetRecentTimeDate = function(year, month, day, hour)
+			assert(type(year) == "number" and type(month) == "number", "numbers expected")
+			return day > 0 and day .. " days" or hour .. " hr"
+		end,
+	}
+	env.COMMUNITIES_PRESENCE_OFFLINE = "Offline"
+	env.COMMUNITIES_PRESENCE_MOBILE_CHAT = "Mobile Chat"
+	env.UIErrorsFrame = env.UIErrorsFrame or {}
+	env.UIErrorsFrame.AddMessage = function(_, text)
+		table.insert(w.guild.messages, text)
+	end
+	env.issecurevariable = function(frame, key)
+		assert(key == "memberInfo", "only the rows' member info is modelled")
+		if frame.clean then
+			return true, nil
+		end
+		return false, "TimmyUI"
+	end
+	if not self.options.guildLater then
+		self:LoadGuildWindow()
+	end
+end
+
+function World:BuildGuildRoster()
+	local env, w, guild = self.env, self, self.guild
+	local here, log = not self.options.rosterLater, {}
+	env.IsInGuild = function()
+		return guild.clubId ~= nil
+	end
+	env.GetGuildInfo = function(unit)
+		assert(unit == "player", "only yours is modelled")
+		if guild.clubId then
+			return guild.name, "Initiate", 4, nil
+		end
+	end
+	env.GetNumGuildMembers = function()
+		if not (here and guild.clubId) then
+			return 0, 0, 0
+		end
+		local online = 0
+		for _, member in ipairs(guild.members) do
+			online = online + (member.presence ~= 3 and 1 or 0)
+		end
+		return #guild.members, online, online
+	end
+	env.GetGuildRosterInfo = function(index)
+		local m = here and guild.members[index]
+		if not m then
+			return nil
+		end
+		local name = w.chatLockdown and SECRET or m.name and m.name .. "-Forever12"
+		local file = GUILD_CLASSES[m.classID]
+		local guid = m.guid or m.name and "Player-" .. m.name:gsub(" ", "")
+		return name,
+			m.guildRank,
+			4,
+			m.level,
+			file,
+			m.zone,
+			m.memberNote or "",
+			"officers only",
+			m.presence ~= 3,
+			0,
+			file,
+			0,
+			0,
+			false,
+			false,
+			4,
+			guid
+	end
+	env.C_GuildInfo = {
+		GuildRoster = function()
+			guild.asked = guild.asked + 1
+			env.C_Timer.After(0.3, function()
+				here = true
+				w:Fire("GUILD_ROSTER_UPDATE", false)
+			end)
+		end,
+	}
+	env.QueryGuildEventLog = function()
+		guild.queries = guild.queries + 1
+		env.C_Timer.After(0.3, function()
+			log = guild.events
+			w:Fire("GUILD_EVENT_LOG_UPDATE")
+		end)
+	end
+	env.GetNumGuildEvents = function()
+		return #log
+	end
+	env.GetGuildEventInfo = function(index)
+		local kind, one, two, ago = unpack(log[index], 1, 4)
+		local years, months, days, hours = 0, 0, 0, ago
+		if type(ago) == "table" then
+			years, months, days, hours = unpack(ago)
+		end
+		return kind, one, two, "Initiate", years, months, days, hours
+	end
+	env.Ambiguate = function(name, context)
+		assert(context == "guild", "as guild chat has it")
+		return (name:gsub("%-.*$", ""))
+	end
+	env.UnitIsAFK = function(unit)
+		assert(unit == "player")
+		return w.afk == true
+	end
+end
+
+-- Runs fn as the game's own code.
+function World:AsGame(fn, ...)
+	local before = self.secureExecution
+	self.secureExecution = true
+	local results = { fn(...) }
+	self.secureExecution = before
+	return unpack(results)
+end
+
+local GUILD_ROW = 20
+-- What only the game's code may call on its member list.
+local GUILD_GUARDED = {
+	"SetPoint",
+	"ClearAllPoints",
+	"SetAllPoints",
+	"SetSize",
+	"SetWidth",
+	"SetHeight",
+	"SetScale",
+	"SetParent",
+	"SetFrameLevel",
+	"SetShown",
+	"Show",
+	"Hide",
+	"SetScript",
+	"HookScript",
+	"SetAttribute",
+}
+
+function World:LoadGuildWindow()
+	local env, w, guild = self.env, self, self.guild
+	local frame = self:CreateFrame("Frame", "CommunitiesFrame")
+	env.CommunitiesFrame = frame
+	frame:SetSize(814, 426)
+	frame:Hide()
+	function frame.GetSelectedClubId()
+		return guild.selected
+	end
+	frame.GuildMemberListDropdown = self:CreateFrame("Button", nil, frame)
+	frame.GuildMemberListDropdown:Hide()
+	frame.CommunitiesList = self:CreateFrame("Frame", nil, frame)
+	local list = self:CreateFrame("Frame", nil, frame)
+	frame.MemberList = list
+	list:SetSize(592, 315)
+	list:SetFrameLevel(3)
+	list:Hide()
+	list.showOfflinePlayers, list.expandedDisplay = true, false
+	list.ScrollBar = self:CreateFrame("Frame", nil, list)
+	list.InsetFrame = self:CreateFrame("Frame", nil, list)
+	list.InsetFrame:SetFrameLevel(100)
+	-- Show Offline Members.
+	local offline = self:CreateFrame("CheckButton", nil, list)
+	list.ShowOfflineButton = offline
+	offline:SetSize(32, 32)
+	offline:SetPoint("BOTTOMLEFT", list, "TOPLEFT", 0, 26)
+	offline:SetChecked(true)
+	offline:SetScript("OnClick", function(button)
+		assert(w.secureExecution, "Show Offline Members pressed by addon code")
+		list.showOfflinePlayers = button:GetChecked()
+		list:UpdateMemberList()
+	end)
+
+	-- The scrolling part: w.guild.top is the first member in view; w.guild.most, the most rows it had.
+	local box = self:CreateFrame("Frame", nil, list)
+	list.ScrollBox = box
+	local data, frames, pool, dirty = {}, {}, {}, false
+	guild.top, guild.most = 1, 0
+	box.points = { { "TOPLEFT", list, "TOPLEFT", 0, 0 }, { "BOTTOMRIGHT", list, "BOTTOMRIGHT", 0, 0 } }
+	local function Height()
+		return list.h - box.points[2][5]
+	end
+	local function Row()
+		local row = table.remove(pool) or w:CreateFrame("Button", nil, box)
+		row.clean = w.secureExecution == true
+		row:SetScript("OnClick", function(r, button)
+			local clean = w.secureExecution and r.clean
+			table.insert(guild.clicks, button .. " " .. r.memberInfo.name .. (clean and "" or " (blocked)"))
+		end)
+		return row
+	end
+	local function Layout()
+		dirty = false
+		while #frames > 0 do
+			table.insert(pool, table.remove(frames))
+		end
+		local room = math.ceil(Height() / GUILD_ROW)
+		local top = room >= #data and 1 or guild.top
+		for index = top, math.min(#data, top + room - 1) do
+			local row = Row()
+			row.memberInfo = data[index]
+			frames[#frames + 1] = row
+		end
+		guild.most = math.max(guild.most, #frames)
+	end
+	function box.SetPoint(_, point, relative, relativePoint, x, y)
+		relative = relative == "$parent" and list or relative
+		assert(point == "BOTTOMRIGHT" and relative == list and relativePoint == point, "another corner moved")
+		box.points[2] = { point, relative, relativePoint, x, y }
+		dirty = true
+	end
+	function box.GetHeight()
+		if dirty then
+			Layout() -- the game tells its list about its new size as it is measured
+		end
+		return Height()
+	end
+	function box.ForEachFrame(_, fn)
+		for _, row in ipairs(frames) do
+			local result = fn(row, { memberInfo = row.memberInfo })
+			if result then
+				return result
+			end
+		end
+		return nil
+	end
+	function box.GetDataProviderSize()
+		return #data
+	end
+	function box.GetScrollPercentage()
+		return (guild.top - 1) / #data
+	end
+
+	function list.RefreshListDisplay(l)
+		w:AsGame(function()
+			data = l.sortedMemberList
+			Layout()
+		end)
+	end
+	function list.UpdateMemberList(l)
+		l.allMemberList, l.sortedMemberList = {}, {}
+		for index, member in ipairs(guild.members) do
+			local info = { memberId = index, presence = 1, role = 4, isSelf = false }
+			for key, value in pairs(member) do
+				info[key] = value
+			end
+			info = setmetatable({}, {
+				__index = info,
+				__newindex = function()
+					error("the game's member info changed by addon code", 2)
+				end,
+			})
+			l.allMemberList[index] = info
+			if info.presence ~= 3 or l.showOfflinePlayers or not l.expandedDisplay then
+				table.insert(l.sortedMemberList, info)
+			end
+		end
+		l:RefreshListDisplay()
+	end
+	function list.SetExpandedDisplay(l, expanded)
+		w:AsGame(function()
+			l.expandedDisplay = expanded
+			l:UpdateMemberList()
+		end)
+	end
+	local guards = { list, box, list.ScrollBar, offline }
+	self:BuildGuildPages(frame, guards)
+	for _, guarded in ipairs(guards) do
+		for _, method in ipairs(GUILD_GUARDED) do
+			local original = guarded[method]
+			guarded[method] = function(...)
+				assert(w.secureExecution, method .. " on the game's guild window by addon code")
+				return original(...)
+			end
+		end
+	end
+	if self.options.guildLater then
+		self:Fire("ADDON_LOADED", "Blizzard_Communities")
+	end
+end
+
+-- The window's pages and its tabs; those only the game may touch go into `guards`.
+function World:BuildGuildPages(frame, guards)
+	local w, guild = self, self.guild
+	local modes = {
+		CHAT = { "CommunitiesList", "MemberList", "Chat", "ChatEditBox", "CommunitiesControlFrame" },
+		ROSTER = { "CommunitiesList", "MemberList", "CommunitiesControlFrame" },
+		GUILD_APPLICANT_LIST = { "CommunitiesList", "ApplicantList", "CommunitiesControlFrame" },
+		GUILD_INFO = { "CommunitiesList", "GuildDetailsFrame", "GuildLogButton", "CommunitiesControlFrame" },
+		GUILD_PREFERRED_PLAY_SETTINGS = {
+			"CommunitiesList",
+			"GuildPreferredPlaySettingsFrame",
+			"CommunitiesControlFrame",
+		},
+		MINIMIZED = { "Chat", "ChatEditBox" },
+	}
+	self.env.COMMUNITIES_FRAME_DISPLAY_MODES = modes
+	local parts = {}
+	for _, mode in pairs(modes) do
+		for _, name in ipairs(mode) do
+			if not frame[name] then
+				frame[name] = self:CreateFrame("Frame", nil, frame)
+				frame[name]:Hide()
+				guards[#guards + 1] = frame[name]
+			end
+			parts[name] = frame[name]
+		end
+	end
+	local tabs, above = {}, nil
+	for _, tab in ipairs({
+		{ "ChatTab", modes.CHAT },
+		{ "RosterTab", modes.ROSTER },
+		{ "GuildInfoTab", modes.GUILD_INFO },
+		{ "GuildPreferredPlaySettingsTab", modes.GUILD_PREFERRED_PLAY_SETTINGS },
+	}) do
+		local button = self:CreateFrame("CheckButton", nil, frame, "RightSideTabTemplate")
+		frame[tab[1]], button.displayMode, tabs[#tabs + 1] = button, tab[2], button
+		button:SetFrameLevel(510)
+		if above then
+			button:SetPoint("TOPLEFT", above, "BOTTOMLEFT", 0, -20)
+		else
+			button:SetPoint("TOPLEFT", frame, "TOPRIGHT", 0, -36)
+		end
+		button:SetScript("OnClick", function(each)
+			each:SetChecked(true)
+			frame:SetDisplayMode(each.displayMode)
+		end)
+		button:Hide()
+		above = button
+		if tab[1] ~= "GuildPreferredPlaySettingsTab" then -- that one may be moved
+			guards[#guards + 1] = button
+		end
+	end
+	function frame.GetDisplayMode(f)
+		return f.displayMode
+	end
+	function frame.IsShowingApplicantList(f)
+		return f.displayMode == modes.GUILD_APPLICANT_LIST
+	end
+	function frame.UpdateCommunitiesTabs(f)
+		local full = f.displayMode ~= nil and f.displayMode ~= modes.MINIMIZED
+		for _, tab in ipairs(tabs) do
+			local forGuild = tab == f.GuildInfoTab or tab == f.GuildPreferredPlaySettingsTab
+			tab:SetShown(full and (not forGuild or (guild.selected ~= nil and guild.selected == guild.clubId)))
+			tab:SetChecked(tab.displayMode == f.displayMode or (tab == f.RosterTab and f:IsShowingApplicantList()))
+		end
+	end
+	local function Members(f)
+		if f.MemberList:IsShown() then
+			f.MemberList:SetExpandedDisplay(f.displayMode == modes.ROSTER)
+		end
+	end
+	function frame.SetDisplayMode(f, mode)
+		assert(w.secureExecution, "the guild window's page switched by addon code")
+		if f.displayMode == mode then
+			return
+		end
+		f.displayMode = mode
+		for name, part in pairs(parts) do
+			local shown = false
+			for _, each in ipairs(mode) do
+				shown = shown or each == name
+			end
+			part:SetShown(shown)
+		end
+		Members(f)
+		f:UpdateCommunitiesTabs()
+	end
+	frame:SetScript("OnShow", function(f)
+		Members(f)
+		f:UpdateCommunitiesTabs()
+	end)
+end
+
+local GUILD_PAGES = {
+	roster = "ROSTER",
+	chat = "CHAT",
+	info = "GUILD_INFO",
+	applicants = "GUILD_APPLICANT_LIST",
+	minimized = "MINIMIZED",
+}
+
+-- The guild window opens on its roster, or another page ("chat": the members beside it; "info" and
+-- "applicants": no member list; "minimized": the chat alone), or goes (nil).
+function World:GuildTab(tab)
+	local frame = self.env.CommunitiesFrame
+	self:AsGame(function()
+		frame:SetShown(tab ~= nil)
+		if tab then
+			frame:SetDisplayMode(self.env.COMMUNITIES_FRAME_DISPLAY_MODES[GUILD_PAGES[tab]])
+		end
+	end)
+end
+
+-- The player clicks one of the window's tabs ("RosterTab", "GuildInfoTab"...).
+function World:ClickGuildTab(name)
+	local tab = self.env.CommunitiesFrame[name]
+	assert(tab:IsVisible(), name .. " isn't there")
+	self:AsGame(tab.Click, tab, "LeftButton")
+end
+
+-- The player ticks Show Offline Members, or unticks it.
+function World:ShowOffline(shown)
+	local button = self.env.CommunitiesFrame.MemberList.ShowOfflineButton
+	if button:GetChecked() ~= shown then
+		self:AsGame(button.Click, button, "LeftButton")
+	end
+end
+
+-- The roster changed (the server said so, or the player picked an order).
+function World:GuildUpdate()
+	self:AsGame(self.env.CommunitiesFrame.MemberList.UpdateMemberList, self.env.CommunitiesFrame.MemberList)
 end
 
 return World

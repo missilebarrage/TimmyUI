@@ -9,8 +9,8 @@ TimmyUI needs nothing but the game. These addons are optional; when one is insta
 makes use of it:
 
 - **EllesmereUI**: the settings window and TimmyUI's panels take its accent colour and Expressway
-  font, its font and alert sounds join TimmyUI's lists, and the auction sales icon joins its row of
-  minimap icons.
+  font, its font and alert sounds join TimmyUI's lists, the auction sales icon joins its row of
+  minimap icons, and the minimap button its group of addon buttons.
 - **SharedMedia** packs (LibSharedMedia-3.0): their fonts and sounds join TimmyUI's lists.
 - **Auctionator**: prices on loot roll popups and in the loot history, and the Professions part's
   profits and Prices tab.
@@ -21,7 +21,7 @@ makes use of it:
 
 `/timmy` opens TimmyUI's settings window, in a clean, flat look modeled on EllesmereUI's options
 (square corners, thin borders; with EllesmereUI loaded, its accent colour and Expressway font). The sidebar lists the pages by group (Alerts & Combat, Travel, Questing, Dungeons &
-Raids, Economy, Interface) under three shortcuts, **Setup Wizard**, **Move Frames** and
+Raids, Social, Economy, Interface) under three shortcuts, **Setup Wizard**, **Move Frames** and
 **Profiles**; the list scrolls when it is longer than the window. A page's
 settings sit two to a row; point at one for what it does. Pages with an editor have tabs: Alerts
 (**Messages**), Flight Path (**Labels**), Buffs (**Lists**). Every change applies at once;
@@ -40,10 +40,10 @@ theirs. `/tui profile` names yours; `/tui profile <name>` switches. Flight path 
 waypoints and saved prices belong to the whole account. Settings from before
 profiles are the **Default** profile, used by every character until you pick another.
 
-Every feature starts **off** on a new install. Half a second after the first loading screen (out
+Every feature starts **off** on a new install, but for the minimap button. Half a second after the first loading screen (out
 of combat) the **setup wizard** lists them on cards by group: tick the ones you want (point at
 one to read what it does; Check All and Uncheck All per card) and click **Finish**: they switch
-on at once, no reload. Nothing changes before Finish; **Skip setup** leaves everything off.
+on at once, no reload. Nothing changes before Finish; **Skip setup** leaves everything as it is.
 `/timmy setup` (or Setup Wizard in the window) brings it back, ticked as things are, to switch
 features on or off. An install from before keeps its settings and gets no wizard.
 
@@ -56,6 +56,11 @@ font too, or Expressway when an addon such as EllesmereUI shares it. Pick the ga
 font or another of the game's fonts, any font other addons share through SharedMedia, or (with
 EllesmereUI loaded) **EllesmereUI font**, which follows the font chosen there. Picking one shows
 samples straight away.
+
+**Minimap button** (on): Timmy on the edge of the minimap. Click to open the settings, again to
+close them; drag to move the button along the edge (round or square), kept in your profile. With
+EllesmereUI's minimap it is in the group of addon buttons like any other, as soon as it is switched
+on; EllesmereUI's minimap options can put it on the row instead.
 
 ## Alerts
 
@@ -224,6 +229,40 @@ now.`). The time comes from the game's own reset timer, so it's right on any rea
 daylight saving time. A line due during a fight comes when the fight ends, with the time left
 then. **Next reset > Show** says how long until the next one, and at what time.
 
+## Guild
+
+**Search and filters** (off), on the guild window's roster:
+
+- A search box at the top right. Type part of a name (first name or surname) and the roster shows
+  only the members with it. The X or Escape clears it, and so does leaving the roster.
+- A **Filters** button in place of Show Offline Members: everyone, who's online or who's offline, and
+  the classes to show (tick as many as you like; none is all of them), each with how many there are.
+  The button says what is filtered; **Clear** takes it all off. Filters stay until you clear them or
+  reload; the game itself remembers Everyone or Online.
+
+The members that fit show in the roster's own columns and order. A click on one is a click on that
+member in the roster: the detail window with their rank and notes, or with the right button the
+menu. In combat they show but can't be clicked, and during boss fights, when the game hides guild
+names from addons, the roster is the game's own. The game's list is never changed, so promoting,
+notes and removing work as before.
+
+**Keep a changelog** (off): who joined your guild and who left it, also while you were offline. TimmyUI
+saves the guild's members and compares them with the roster at every login and `/reload`, and while
+you play. The first time only saves them: the changelog starts there.
+
+- **Show at login** (on, once the changelog is): when someone joined or left while you were away, a
+  window lists them at login: the name in class colour, the level and rank they had, and how: "left",
+  "removed by", "joined" or "invited by", with about when, as far as the game's own guild log still
+  knows. Pointing at a row tells the rest, such as their note.
+- The full changelog, by day, is on a tab of its own on the guild window, **Changelog**, below Info. It
+  has the window's mark for news while there's something you haven't seen. **View** on the settings page
+  and `/tui guild` show the same in the changelog's own window (an addon that opens the guild window
+  would keep its roster from changing ranks and notes).
+
+Each guild has its own changelog (the last 2000 changes), shared by your characters in it. A member who
+changes their name isn't a new one. When more than a fifth of the guild seems gone at once, the roster
+is read again before that is believed.
+
 ## Tooltips
 
 **Show IDs on tooltips** (off): a line with the game's ID at the bottom of tooltips: `Item ID: 2589`
@@ -336,29 +375,36 @@ tick once they are all up; then the counter turns half see-through). **Show it e
 
 Click the counter for the checklist window: every buff you could have, in three sections: **self
 buffs** (your list's spells, such as Mage Armor), **party buffs** (class buffs and blessings) and
-**items** (your list's consumables and weapon enhancements), each item with how many you have in
-your bags; the button beside the X switches that to your banks (your bank and the Warbank, the
-account bank, together) and back, remembered in your profile. Each row has
-a box: a buff on you is ticked, with its time left (amber in its last five minutes); a missing one
-has an empty box, with who can give it (in class colours). An oil's hand follows its name. It's dimmed
-light grey when you could fix it now (it's in your bags, yours to cast, or someone here can give
-it), its name in red when you can't (none in your bags). Drag the window by any empty part (it
-stays there until a /reload); its X, Escape or the counter closes it. Click a row to use it: a missing elixir, flask or food is used, an oil or
-stone goes on its weapon (the game asks before replacing another enchant), and a buff you can
-cast yourself is cast on you. A buff running out can be renewed the same way. Right-click the
-counter to pick the profile's list for here, or to open the lists. The counter and the list
-hide in combat and during boss encounters, when the game hides buffs from addons; the list
-closes as a fight starts (its buttons are the game's secure ones) and opens again only on a
-click.
+**items** (your list's consumables and weapon enhancements); then your list's **potions** (below).
+Items and potions show how many you have in your bags; the button beside the X switches that to your
+banks (your bank and the Warbank, the account bank, together) and back, remembered in your profile.
+Each row has a box: a buff on you is ticked, with its time left (amber in its last five minutes); a
+missing one has an empty box, with who can give it (in class colours). An oil's hand follows its
+name. It's dimmed light grey when you could fix it now (it's in your bags, yours to cast, or someone
+here can give it), its name in red when you can't (none in your bags). Drag the window by any empty
+part (it stays there until a /reload); its X, Escape or the counter closes it. Click a row to use
+it: a missing elixir, flask or food is used, an oil or stone goes on its weapon (the game asks
+before replacing another enchant), and a buff you can cast yourself is cast on you. A buff running
+out can be renewed the same way.
+
+**Potions** are what you want in your bags rather than on you: mana potions, Dark and Demonic Runes,
+Spellblasting potions, a mage's mana gems. In the window each is ticked while you have any, and red
+while you have none. They never count as buffs (the counter's 6/8 leaves them out), and clicking one
+doesn't drink it.
+
+Right-click the counter to pick the profile's list for here, or to open the lists. The counter and
+the list hide in combat and during boss encounters, when the game hides buffs from addons; the list
+closes as a fight starts (its buttons are the game's secure ones) and opens again only on a click.
 
 **Lists** (the Buffs page's **Lists** tab, or **Customize**): what you want on you for a kind of run, such as
 Arcane Dungeon or Arcane Fire Raid. Each profile has its own lists (characters sharing a profile
 share them, and switching profiles switches them) and picks one for dungeons and one for raids
 ("This profile uses it in: Dungeons, Raids"); **New profile** copies them with the rest. A list holds its own choice
 of class buffs and blessings (ticked ones count; your class's defaults until you change them,
-and **Defaults** puts them back) and its entries, one row each: the kind (Item, Weapon or Buff),
-the IDs (several, with commas: any of them counts), and for a weapon the hand. **Export** gives
-a list's text to copy and share; **Import** takes such text, shows what it holds and adds it
+and **Defaults** puts them back), its entries, one row each: the kind (Item, Weapon or Buff),
+the IDs (several, with commas: any of them counts), and for a weapon the hand; and its potions, one
+row each: the items' IDs (several: any of them will do, such as a Dark or a Demonic Rune). **Export**
+gives a list's text to copy and share; **Import** takes such text, shows what it holds and adds it
 under a free name. **Delete** asks once.
 
 **Presets** (**New** on the Lists tab): built-in lists, two for every class and spec, from
@@ -375,9 +421,11 @@ Accuracy for Arcane, Greater Flame for Fire, Greater Frost for Frost), which cou
 staff in hand; and Scrolls of Protection IV and Spirit IV (the Spirit one only when no priest
 gives you Divine Spirit). Several specs' guides cover only leveling so far (the priests, Holy
 Paladin, Feral DPS, Fury): their presets use the level-60 picks and fill the rest from the same
-role's fullest guide. Combat potions, runes and explosives aren't buffs, so they aren't in. Your
-class's presets come first; the other classes' are in a submenu. A list made from one is yours
-to change.
+role's fullest guide. Each preset has its spec's potions too: those Method's guides name (December
+2026), with the combat potion (Spellblasting, Frenzy, Mender's, Mighty Rage, Stoneshield) mostly in
+Raid, mana potions and runes for every caster and healer, and the likes of mana gems, healthstones
+and Thistle Tea. Explosives aren't in. Your class's presets come first; the other classes' are in a
+submenu. A list made from one is yours to change.
 
 EllesmereUI's AuraBuff Reminders shows the buffs you can give the others; the counter shows the
 ones you are missing yourself, so the two work side by side.
@@ -552,6 +600,7 @@ with Shift + drag.
 (your buffs with spell IDs), `/tui add gained|expired <spell IDs> [message]`, `/tui list`,
 `/tui remove <number>`, `/tui status`; `/tui add ready <spell IDs> [message]` adds a spell-ready
 message, `/tui add item <item IDs> [message]` an item-ready one. `/way` sets a waypoint (Waypoints).
+`/tui guild` opens or closes the guild changelog.
 `/tui trinkets` opens the Trinkets page; `/tui trinkets pause|resume [top|bottom]` pauses or resumes
 the trinket rotation (until a reload), `/tui trinkets load <queue> top|bottom` loads a saved queue,
 `/tui trinkets test` shows a ready alert.

@@ -3,7 +3,7 @@
 test("first load: defaults and the two combat messages, in the Default profile", function()
 	local w, ns = load()
 	local saved = w.env.TimmyUIDB
-	eq(saved.schema, 3, "schema")
+	eq(saved.schema, 4, "schema")
 	eq(saved.defaultProfile, "Default")
 	local db = saved.profiles.Default
 	eq(db.hold, 3, "hold")

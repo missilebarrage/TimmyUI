@@ -4,7 +4,8 @@
 -- it in dungeons and in raids. Under it, the class buffs it expects (ticked: counted once someone in
 -- the group can give them) and the blessings it wants, then its entries, a row each: what
 -- kind it is (Item: its buff on you; Weapon: an oil or stone on that weapon; Buff: a spell's
--- buff on you), its IDs, what counts, remove, up and down.
+-- buff on you), its IDs, what counts, remove, up and down. Under them its potions (items that only
+-- have to be in your bags), a row each: its IDs, their names, remove, up and down.
 local _, ns = ...
 local L = ns.L
 local Data = ns.BuffData
@@ -17,6 +18,9 @@ ns.BuffsPage = BuffsPage
 
 local PAD = 45
 local ROW_HEIGHT = 36
+local TABLE_TOP = 50 -- a table's title and column names, over its first row
+local TABLE_GAP = 24 -- between the entries' table and the potions'
+local MARGIN = 8 -- under the last row
 local GRID_ROW = 28
 local GRID_COLUMNS = { 0, 283, 566 }
 local BLESSING_COLUMNS = { 200, 340, 480 }
@@ -26,12 +30,13 @@ local QUESTION_MARK = "Interface\\Icons\\INV_Misc_QuestionMark"
 local RED = { 1, 0.35, 0.35 }
 local KINDS = { "item", "weapon", "spell" }
 local KIND_NAMES = { item = "BUFF_KIND_ITEM", weapon = "BUFF_KIND_WEAPON", spell = "BUFF_KIND_SPELL" }
+local TABLES = { "entries", "potions" } -- a list's tables (its fields), one under the other
 
 local page, scroll, content, status
-local controls = {} -- the widgets on top and in the party section (tests read them)
+local controls = {} -- the widgets around the tables (tests read them)
 local partyChecks, blessingChecks = {}, {}
-local rows = {}
-local rowsTop = 0 -- where the first entry row starts in the scroll area
+local tables = {} -- [field] = its frame: rows (made as needed), top (where it starts in the scroll area)
+local tablesTop = 0 -- where the first one starts
 local selected -- the ID of the preset being edited
 local selectedIn -- the profile it is in (each profile has its own lists, their IDs too)
 local confirming = 0 -- Delete's "Sure?": its generation (0: not asking)
@@ -163,9 +168,10 @@ local function Unknown(entry)
 	return false
 end
 
+-- The entry or potion row `row` is for.
 local function Entry(row)
 	local preset = Selected()
-	return preset and preset.entries[row.index]
+	return preset and preset[row.which][row.index]
 end
 
 local function SetStatus(text)
@@ -175,9 +181,9 @@ local function SetStatus(text)
 end
 
 ------------------------------------------------------------------------------
--- Entry rows
+-- Rows
 
--- Puts an entry's values into its row. A box being typed in and open menus are left alone.
+-- Puts an entry's or a potion's values into its row. A box being typed in and open menus are left alone.
 local function Fill(row)
 	local entry = Entry(row)
 	if not entry then
@@ -185,11 +191,13 @@ local function Fill(row)
 		return
 	end
 	row:Show()
-	row.kind:Refresh()
 	local weapon = entry.kind == "weapon"
-	row.slot:SetShown(weapon)
-	if weapon then
-		row.slot:Refresh()
+	if row.which == "entries" then -- a potion has no kind, nor a hand
+		row.kind:Refresh()
+		row.slot:SetShown(weapon)
+		if weapon then
+			row.slot:Refresh()
+		end
 	end
 	if not row.ids:HasFocus() then
 		row.ids:SetText(IDText(entry.ids))
@@ -204,13 +212,13 @@ local function Fill(row)
 	row.label:SetPoint("LEFT", weapon and row.slot or row.ids, "RIGHT", 10, 0)
 	row.label:SetPoint("RIGHT", row, "LEFT", 700, 0)
 	row.label:SetText(EntryText(entry))
-	local count = #Selected().entries
+	local count = #Selected()[row.which]
 	row.up:SetEnabled(row.index > 1)
 	row.down:SetEnabled(row.index < count)
 end
 
 local function Update(row, fields)
-	Presets.UpdateEntry(selected, row.index, fields)
+	Presets.UpdateEntry(selected, row.index, fields, row.which)
 end
 
 local function CommitIDs(box)
@@ -249,14 +257,8 @@ local function IDTooltip(box)
 	GameTooltip:Show()
 end
 
-local function NewRow(index)
-	local row = CreateFrame("Frame", nil, content)
-	row:SetHeight(ROW_HEIGHT)
-	row:SetPoint("TOPLEFT", content, "TOPLEFT", 0, rowsTop - (index - 1) * ROW_HEIGHT)
-	row:SetPoint("RIGHT", content, "RIGHT")
-	row.index = index
-	Theme.Fill(row, index % 2 == 1 and Theme.COLORS.bandOdd or Theme.COLORS.bandEven)
-
+-- What an entry's row has beyond a potion's: its kind and, for a weapon, the hand.
+local function NewKind(row)
 	local kinds = {}
 	for _, kind in ipairs(KINDS) do
 		kinds[#kinds + 1] = { kind, L[KIND_NAMES[kind]] }
@@ -275,19 +277,6 @@ local function NewRow(index)
 	})
 	row.kind:SetHeight(26)
 	row.kind:SetPoint("LEFT", row, "LEFT", 8, 0)
-
-	row.icon = row:CreateTexture(nil, "ARTWORK")
-	row.icon:SetSize(22, 22)
-	row.icon:SetPoint("LEFT", row.kind, "RIGHT", 10, 0)
-	row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-
-	row.ids = Widgets.EditBox(row, 130, 26)
-	row.ids:SetPoint("LEFT", row.icon, "RIGHT", 10, 0)
-	row.ids:SetMaxLetters(120)
-	row.ids.OnCommit = CommitIDs
-	row.ids:SetScript("OnEnter", IDTooltip)
-	row.ids:SetScript("OnLeave", GameTooltip_Hide)
-
 	row.slot = Widgets.Dropdown(row, {
 		width = 110,
 		choices = { { "main", L.BUFFS_MAIN_HAND }, { "off", L.BUFFS_OFF_HAND } },
@@ -302,33 +291,88 @@ local function NewRow(index)
 	})
 	row.slot:SetHeight(26)
 	row.slot:SetPoint("LEFT", row.ids, "RIGHT", 10, 0)
+end
+
+-- Row `index` of table `host`. A potion's IDs take the room of an entry's kind too, so the names line up.
+local function NewRow(host, index)
+	local row = CreateFrame("Frame", nil, host)
+	row:SetSize(CONTENT_WIDTH, ROW_HEIGHT)
+	row:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -TABLE_TOP - (index - 1) * ROW_HEIGHT)
+	row.which, row.index = host.which, index
+	Theme.Fill(row, index % 2 == 1 and Theme.COLORS.bandOdd or Theme.COLORS.bandEven)
+	local potion = host.which == "potions"
+
+	row.icon = row:CreateTexture(nil, "ARTWORK")
+	row.icon:SetSize(22, 22)
+	row.icon:SetPoint("LEFT", row, "LEFT", potion and 8 or 148, 0)
+	row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+
+	row.ids = Widgets.EditBox(row, potion and 270 or 130, 26)
+	row.ids:SetPoint("LEFT", row.icon, "RIGHT", 10, 0)
+	row.ids:SetMaxLetters(180) -- 20 IDs
+	row.ids.OnCommit = CommitIDs
+	row.ids:SetScript("OnEnter", IDTooltip)
+	row.ids:SetScript("OnLeave", GameTooltip_Hide)
+
+	if not potion then
+		NewKind(row)
+	end
 
 	row.label = Theme.Text(row, 13, Theme.WHITE.label)
 
 	row.remove = Widgets.IconButton(row, "close", 22)
 	row.remove:SetPoint("LEFT", row, "LEFT", 720, 0)
 	row.remove:SetScript("OnClick", function()
-		-- Drop an edit in progress first: the row shows the next entry afterwards.
+		-- Drop an edit in progress first: the row shows the next one afterwards.
 		if row.ids:HasFocus() then
 			row.ids.cancelled = true
 			row.ids:ClearFocus()
 		end
-		Presets.RemoveEntry(selected, row.index)
+		Presets.RemoveEntry(selected, row.index, row.which)
 	end)
 
 	for _, arrow in ipairs({ { "up", -1 }, { "down", 1 } }) do
 		local key, offset = arrow[1], arrow[2]
 		local button = Widgets.IconButton(row, key, 22)
 		button:SetScript("OnClick", function()
-			Presets.MoveEntry(selected, row.index, offset)
+			Presets.MoveEntry(selected, row.index, offset, row.which)
 		end)
 		row[key] = button
 	end
 	row.up:SetPoint("LEFT", row.remove, "RIGHT", 10, 0)
 	row.down:SetPoint("LEFT", row.up, "RIGHT", 2, 0)
 
-	rows[index] = row
+	host.rows[index] = row
 	return row
+end
+
+-- The table of the list's field `which`: its title and column names ({ text, x }); its rows come as
+-- needed, and BuffsPage.Refresh puts it in its place.
+local function NewTable(which, title, columns)
+	local host = CreateFrame("Frame", nil, content)
+	host:SetSize(CONTENT_WIDTH, TABLE_TOP)
+	host.which, host.rows = which, {}
+	Widgets.Section(host, title, CONTENT_WIDTH):SetPoint("TOPLEFT", host, "TOPLEFT", 0, 0)
+	for _, column in ipairs(columns) do
+		local label = Theme.Text(host, 12, Theme.WHITE.muted)
+		label:SetPoint("TOPLEFT", host, "TOPLEFT", column[2], -30)
+		label:SetText(column[1]:upper())
+	end
+	tables[which] = host
+end
+
+-- Adds an empty row to table `which`, ready for its IDs and in view; `full` says why when it can't.
+local function AddRow(which, kind, full)
+	local index = selected and Presets.AddEntry(selected, { kind = kind, ids = {} }, which)
+	SetStatus(not index and full or "")
+	local host = tables[which]
+	local row = host.rows[index]
+	if row then
+		row.ids:SetFocus()
+		local top = host.top + TABLE_TOP + (index - 1) * ROW_HEIGHT
+		local bottom = top + ROW_HEIGHT + MARGIN
+		scroll:ScrollTo(math.max(bottom - scroll:GetHeight(), math.min(top, scroll.offset)))
+	end
 end
 
 ------------------------------------------------------------------------------
@@ -374,6 +418,7 @@ function BuffsPage.Refresh()
 		controls.raidsLabel,
 		scroll,
 		controls.add,
+		controls.addPotion,
 	}) do
 		widget:SetShown(any)
 	end
@@ -394,14 +439,22 @@ function BuffsPage.Refresh()
 	for _, kind in ipairs(Data.BLESSING_ORDER) do
 		blessingChecks[kind]:Refresh()
 	end
-	local count = #preset.entries
-	for index = 1, count do
-		Fill(rows[index] or NewRow(index))
+	local y = tablesTop
+	for _, which in ipairs(TABLES) do
+		local host, count = tables[which], #preset[which]
+		host.top = y
+		host:ClearAllPoints()
+		host:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
+		host:SetHeight(TABLE_TOP + count * ROW_HEIGHT)
+		for index = 1, count do
+			Fill(host.rows[index] or NewRow(host, index))
+		end
+		for index = count + 1, #host.rows do
+			host.rows[index]:Hide()
+		end
+		y = y + host:GetHeight() + TABLE_GAP
 	end
-	for index = count + 1, #rows do
-		rows[index]:Hide()
-	end
-	scroll:SetContentHeight(-rowsTop + count * ROW_HEIGHT + 8)
+	scroll:SetContentHeight(y - TABLE_GAP + MARGIN)
 end
 
 --- Edits preset `id` (when the page shows).
@@ -684,35 +737,26 @@ function BuffsPage.Attach(host)
 			Presets.SetBlessing(selected, kind, on, MyClass())
 		end)
 	end
-	y = y - GRID_ROW - 20
+	tablesTop = -(y - GRID_ROW - 20)
 
-	-- The entries.
-	local entries = Widgets.Section(content, L.BUFF_ENTRIES, CONTENT_WIDTH)
-	entries:SetPoint("TOPLEFT", content, "TOPLEFT", 0, y)
-	-- Column starts, matching NewRow: dropdown 8 + 130 + 10, icon 22 + 10, IDs 130 + 10.
-	for _, heading in ipairs({ { L.BUFF_KIND, 8 }, { L.BUFF_IDS, 180 }, { L.BUFF_COUNTS_AS, 320 } }) do
-		local label = Theme.Text(content, 12, Theme.WHITE.muted)
-		label:SetPoint("TOPLEFT", content, "TOPLEFT", heading[2], y - 30)
-		label:SetText(heading[1]:upper())
-	end
-	rowsTop = y - 50
+	-- The entries and the potions. Column starts, matching NewRow: dropdown 8 + 130 + 10, icon 22 + 10,
+	-- IDs 130 + 10; a potion's icon 8 + 22 + 10, IDs 270 + 10.
+	NewTable("entries", L.BUFF_ENTRIES, { { L.BUFF_KIND, 8 }, { L.BUFF_IDS, 180 }, { L.BUFF_COUNTS_AS, 320 } })
+	NewTable("potions", L.BUFFS_POTIONS, { { L.BUFF_IDS, 40 }, { L.BUFF_ANY_OF, 320 } })
 
 	controls.add = Widgets.Button(page, L.BUFF_ADD, 160, 32)
 	controls.add:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", PAD, 18)
 	controls.add:SetScript("OnClick", function()
-		local index = selected and Presets.AddEntry(selected, { kind = "item", ids = {} })
-		if not index then
-			SetStatus(L.BUFF_ENTRIES_FULL)
-			return
-		end
-		local row = rows[index]
-		if row then
-			row.ids:SetFocus()
-			scroll:ScrollToEnd()
-		end
+		AddRow("entries", "item", L.BUFF_ENTRIES_FULL)
+	end)
+	controls.addPotion = Widgets.Button(page, L.BUFF_ADD_POTION, 160, 32)
+	controls.addPotion:SetPoint("LEFT", controls.add, "RIGHT", 10, 0)
+	controls.addPotion:SetScript("OnClick", function()
+		AddRow("potions", "potion", L.BUFF_POTIONS_FULL)
 	end)
 	status = Theme.Text(page, 12, Theme.WHITE.dim)
-	status:SetPoint("LEFT", controls.add, "RIGHT", 14, 0)
+	status:SetPoint("LEFT", controls.addPotion, "RIGHT", 14, 0)
+	controls.status = status
 
 	page:SetScript("OnShow", BuffsPage.Refresh)
 	page:SetScript("OnHide", function()
@@ -756,8 +800,12 @@ function BuffsPage.Controls()
 	return controls, partyChecks, blessingChecks
 end
 
-function BuffsPage.Rows()
-	return rows
+function BuffsPage.Rows(which)
+	return tables[which or "entries"].rows
+end
+
+function BuffsPage.Tables()
+	return tables, scroll
 end
 
 function BuffsPage.Page()

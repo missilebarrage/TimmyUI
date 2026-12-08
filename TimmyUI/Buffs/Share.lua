@@ -48,7 +48,8 @@ local function Preview()
 	decoded = clean
 	if clean then
 		local changes = Count(clean.party) + (clean.blessings and 1 or 0)
-		status:SetText(L.BUFF_IMPORT_PREVIEW:format(clean.name, #clean.entries, changes, Presets.FreeName(clean.name)))
+		local name = Presets.FreeName(clean.name)
+		status:SetText(L.BUFF_IMPORT_PREVIEW:format(clean.name, #clean.entries, #clean.potions, changes, name))
 		status:SetTextColor(GREEN[1], GREEN[2], GREEN[3])
 	else
 		status:SetText(L.BUFF_IMPORT_REASONS[reason] or "")

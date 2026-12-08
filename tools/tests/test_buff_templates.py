@@ -5,12 +5,19 @@ import buff_templates as bt
 
 
 def tables():
-    """A few game-table rows: an elixir, a food, an oil, a listed food and an item that only
-    summons something."""
+    """A few game-table rows: an elixir, a food, an oil, a listed food, an item that only summons
+    something, a mana potion and an item that does nothing."""
     return SimpleNamespace(
-        items={13454: {}, 13931: {}, 20749: {}, 21023: {}, 5000: {}},
+        items={13454: {}, 13931: {}, 20749: {}, 21023: {}, 5000: {}, 13444: {}, 2589: {}},
         item_names={13454: "Greater Arcane Elixir", 13931: "Nightfin Soup", 20749: "Brilliant Wizard Oil"},
-        item_spells={13454: [17539], 13931: [1249513], 20749: [25122], 21023: [25660], 5000: [999]},
+        item_spells={
+            13454: [17539],
+            13931: [1249513],
+            20749: [25122],
+            21023: [25660],
+            5000: [999],
+            13444: [17531],
+        },
         spell_names={
             17539: "Greater Arcane Elixir",
             1249513: "Nutritious Food",
@@ -27,6 +34,7 @@ DATA = {"partyKeys": ["intellect", "thorns"], "blessings": ["kings", "wisdom", "
 
 
 def template(name="Arcane Mage: Raid", cls="MAGE", **preset):
+    preset.setdefault("potions", [{"kind": "potion", "ids": [13444]}])
     return {"name": name, "label": "Arcane: Raid", "class": cls, "preset": preset}
 
 
@@ -70,6 +78,19 @@ class ProblemsTest(unittest.TestCase):
         self.assertIn("use a weapon entry", found[0])
         self.assertIn("doesn't enchant a weapon", found[1])
         self.assertIn("puts no buff on you", found[2])
+
+    def test_potions_are_items_you_can_use(self):
+        found = check(
+            template(name="Unknown", potions=[{"ids": [9]}, {"ids": [2589]}]),
+            template(name="None", potions=[]),
+            template(name="Odd", potions=[{"ids": []}, {"ids": [13444, 13444]}]),
+        )
+        self.assertEqual(len(found), 5, found)
+        self.assertIn("potion 1: item 9 doesn't exist or can't be used", found[0])
+        self.assertIn("potion 2: item 2589 doesn't exist or can't be used", found[1])
+        self.assertIn("0 potions, 1-20 are needed", found[2])
+        self.assertIn("potion 1: 1-20 different IDs", found[3])
+        self.assertIn("potion 2: 1-20 different IDs", found[4])
 
     def test_fields_and_limits(self):
         found = check(

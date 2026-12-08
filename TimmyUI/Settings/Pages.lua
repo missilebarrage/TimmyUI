@@ -112,7 +112,12 @@ local function General()
 			ns.Commands.Test()
 		end
 	end
-	return { Header(L.HEADER_FONT), font }
+	local items = { Header(L.HEADER_FONT), font }
+	if ns.MinimapButton then -- its file loads after a restart when an update added it mid-session
+		items[#items + 1] = Header(L.MINIMAP_BUTTON_HEADER)
+		items[#items + 1] = Toggle("minimapButton", L.OPTION_MINIMAP_BUTTON, L.OPTION_MINIMAP_BUTTON_TOOLTIP)
+	end
+	return items
 end
 
 local function Alerts()
@@ -278,6 +283,22 @@ local function Tooltips()
 		items[#items + 1] = Check(key, text[1], text[2])
 	end
 	return items
+end
+
+local function Guild()
+	return {
+		Header(L.HEADER_GUILD_ROSTER),
+		Toggle("guildSearch", L.OPTION_GUILD_SEARCH, L.OPTION_GUILD_SEARCH_TOOLTIP),
+		Header(L.HEADER_GUILD_LOG),
+		Toggle("guildLog", L.OPTION_GUILD_LOG, L.OPTION_GUILD_LOG_TOOLTIP),
+		Toggle("guildLogLogin", L.OPTION_GUILD_LOG_LOGIN, L.OPTION_GUILD_LOG_LOGIN_TOOLTIP),
+		Button(
+			L.OPTION_GUILD_LOG_VIEW,
+			L.BUTTON_GUILD_LOG_VIEW,
+			L.OPTION_GUILD_LOG_VIEW_TOOLTIP,
+			ns.GuildLogWindow.Show
+		),
+	}
 end
 
 local function Misc()
@@ -498,6 +519,13 @@ Pages.LIST = {
 	},
 	{ key = "loot", name = L.SECTION_LOOT, description = L.PAGE_LOOT, rows = Loot },
 	{
+		key = "guild",
+		name = L.SECTION_GUILD,
+		description = L.PAGE_GUILD,
+		rows = Guild,
+		available = Has("GuildLog", "GuildLogWindow", "GuildLogTab", "GuildRoster"),
+	},
+	{
 		key = "professions",
 		name = L.SECTION_PROFESSIONS,
 		description = L.PAGE_PROFESSIONS,
@@ -536,6 +564,7 @@ Pages.GROUPS = {
 	{ name = L.GROUP_TRAVEL, pages = { "flightPath", "waypoints" } },
 	{ name = L.GROUP_QUESTING, pages = { "quests", "xpBar" } },
 	{ name = L.GROUP_DUNGEONS, pages = { "dungeons", "buffs", "loot" } },
+	{ name = L.GROUP_SOCIAL, pages = { "guild" } },
 	{ name = L.GROUP_ECONOMY, pages = { "professions", "mail" } },
 	{ name = L.GROUP_INTERFACE, pages = { "general", "tooltips", "misc", "performance" } },
 }

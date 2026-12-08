@@ -57,6 +57,7 @@ files["TimmyUI/**/*.lua"] = {
 		-- Optional addons and libraries.
 		"LibStub",
 		"EllesmereUI",
+		"_EMM_ApplyMinimap", -- EllesmereUI's minimap: lays itself out again
 		-- Game API.
 		"C_AddOns",
 		-- The daily reset.
@@ -167,6 +168,32 @@ files["TimmyUI/**/*.lua"] = {
 		-- Tooltip IDs.
 		"TooltipDataProcessor",
 		"C_CreatureInfo",
+		-- The minimap button.
+		"GetMinimapShape",
+		"WOW_PROJECT_ID",
+		"WOW_PROJECT_MAINLINE",
+		-- The guild window's roster (Guild/Roster.lua).
+		"CommunitiesFrame",
+		"C_Club",
+		-- The guild's members and the game's guild log (Guild/Log.lua).
+		"IsInGuild",
+		"GetGuildInfo",
+		"C_GuildInfo",
+		"GetNumGuildMembers",
+		"GetGuildRosterInfo",
+		"QueryGuildEventLog",
+		"GetNumGuildEvents",
+		"GetGuildEventInfo",
+		"Ambiguate",
+		"UnitIsAFK",
+		"CLASS_ICON_TCOORDS",
+		"RAID_CLASS_COLORS",
+		"TimeUtil",
+		"UIErrorsFrame",
+		"COMMUNITIES_PRESENCE_OFFLINE",
+		"COMMUNITIES_PRESENCE_MOBILE_CHAT",
+		"issecurevariable",
+		"canaccesstable",
 		-- DungeonJournal's Dungeon Tracker style.
 		"GetPhysicalScreenSize",
 		"C_Texture",

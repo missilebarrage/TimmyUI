@@ -74,6 +74,92 @@ test("buff presets: entries are added, changed, moved and removed, within their 
 	ok(P.HasItem(13931))
 end)
 
+-- A list's potions as "first ID, second ID..." each.
+local function Potions(preset)
+	local out = {}
+	for i, potion in ipairs(preset.potions) do
+		out[i] = table.concat(potion.ids, ", ")
+	end
+	return out
+end
+
+test("buff presets: potions are a list of their own, beside the entries", function()
+	local _, ns = load()
+	local P = ns.BuffPresets
+	local id = P.Add({ name = "D", entries = { { kind = "item", ids = { 13454 } } } })
+	local preset = P.Get(id)
+	eq(#preset.potions, 0, "none at first")
+	local changes = Changes(ns)
+	eq(P.AddEntry(id, { kind = "potion", ids = { 13444, 13443 } }, "potions"), 1)
+	eq(P.AddEntry(id, { ids = { 20520, 12662, 20520 } }, "potions"), 2)
+	same(Potions(preset), { "13444, 13443", "20520, 12662" }, "no duplicates")
+	eq(changes.n, 2)
+	ok(P.HasItem(12662), "their names matter too")
+	ok(not P.HasItem(250937))
+	local first = preset.potions[1]
+	ok(P.UpdateEntry(id, 1, { ids = { 250937 }, kind = "weapon", slot = "off" }, "potions"))
+	ok(preset.potions[1] == first, "the same table")
+	eq(first.ids[1], 250937)
+	eq(first.kind, "potion", "a potion stays one")
+	eq(first.slot, nil)
+	ok(P.MoveEntry(id, 2, -1, "potions"))
+	same(Potions(preset), { "20520, 12662", "250937" })
+	ok(not P.MoveEntry(id, 2, 1, "potions"), "not past the end")
+	ok(not P.RemoveEntry(id, 3, "potions"))
+	ok(P.RemoveEntry(id, 1, "potions"))
+	same(Potions(preset), { "250937" })
+	eq(#preset.entries, 1, "the entries as they were")
+	eq(preset.entries[1].ids[1], 13454)
+	eq(changes.n, 5, "each change announced once")
+	for _ = 1, 19 do
+		ok(P.AddEntry(id, { ids = {} }, "potions"))
+	end
+	eq(#preset.potions, 20)
+	eq(P.AddEntry(id, { ids = { 13444 } }, "potions"), nil, "20 potions at most")
+	eq(P.AddEntry(id, { kind = "item", ids = {} }), 2, "the entries have their own limit")
+	eq(P.AddEntry(999, { ids = {} }, "potions"), nil, "no such list")
+	eq(P.UpdateEntry(999, 1, { ids = {} }, "potions"), false)
+end)
+
+test("buff presets: copies, reloads and export strings keep the potions", function()
+	local w, ns = load()
+	local P = ns.BuffPresets
+	local id = P.Add({ name = "D", potions = { { ids = { 13444, 13443 } }, { ids = { 20520 } } } })
+	local copy = P.Get(P.Copy(id))
+	same(Potions(copy), { "13444, 13443", "20520" })
+	P.RemoveEntry(copy.id, 1, "potions")
+	same(Potions(P.Get(id)), { "13444, 13443", "20520" }, "a copy of its own")
+	same(Potions(P.Get(P.Import(P.Export(id)))), { "13444, 13443", "20520" })
+	local old = P.Get(P.Import(World.ShareString({ v = 1, name = "From 0.1.5" })))
+	eq(#old.potions, 0, "a string from before potions")
+	local _, again = load(nil, w.env.TimmyUIDB)
+	same(Potions(again.BuffPresets.Get(id)), { "13444, 13443", "20520" })
+	same(Potions(again.BuffPresets.Get(copy.id)), { "20520" })
+end)
+
+test("buff presets: saved potions are cleaned when they load", function()
+	local many = {}
+	for i = 1, 25 do
+		many[i] = { ids = { 1000 + i } }
+	end
+	local _, ns = load(nil, {
+		profiles = {
+			Default = {
+				buffPresets = {
+					{ id = 1, name = "A", potions = { { ids = { 13444, "x", -5, 1.5 } }, "junk", { kind = "item" } } },
+					{ id = 2, name = "B", potions = many },
+					{ id = 3, name = "C", potions = "junk" },
+				},
+			},
+		},
+	})
+	local a, b, c = unpack(ns.BuffPresets.All())
+	same(Potions(a), { "13444", "" }, "only item IDs; one without any is still being made")
+	eq(a.potions[2].kind, "potion")
+	eq(#b.potions, 20, "20 at most")
+	eq(#c.potions, 0)
+end)
+
 test("buff presets: party buffs are kept only where they differ from the class defaults", function()
 	local _, ns = load()
 	local P = ns.BuffPresets
@@ -313,6 +399,64 @@ test("buff presets: a profile with lists of its own keeps them; the account's jo
 	eq(ns.BuffPresets.Add({ name = "Next" }), 4)
 	same(Names(ns, "Druid"), { "1 Arcane Raid", "2 Made meanwhile" }, "one without lists takes them as they were")
 	eq(ns.Profiles.Get("Druid").buffPicks.dungeon, 1, "with its character's picks")
+end)
+
+-- The potions of built-in preset `name`.
+local function BuiltIn(ns, name)
+	for _, template in ipairs(ns.BuffData.TEMPLATES) do
+		if template.name == name then
+			return Potions(template.preset)
+		end
+	end
+	error("no built-in preset " .. name)
+end
+
+test("buff presets: from 0.1.5, lists named after a built-in preset get its potions, once", function()
+	local saved = {
+		profiles = {
+			Default = {
+				buffPresets = {
+					{ id = 1, name = "Arcane Mage: Raid", entries = { { kind = "item", ids = { 13454 } } } },
+					{ id = 2, name = "Arcane Mage: Raid (2)" },
+					{ id = 3, name = "My raid" },
+					{ id = 4, name = "Arcane Mage: Dungeon", potions = { { ids = { 13444 } } } },
+				},
+			},
+			Shaman = { buffPresets = { { id = 1, name = "Elemental Shaman: Raid" } } },
+			Broken = { buffPresets = { "junk", { id = 1 } } },
+			Empty = {},
+		},
+		defaultProfile = "Default",
+	}
+	local w, ns = load(nil, saved)
+	local P = ns.BuffPresets
+	local raid = BuiltIn(ns, "Arcane Mage: Raid")
+	eq(raid[1], "250937, 250936", "Spellblasting first")
+	same(Potions(P.Get(1)), raid)
+	eq(#P.Get(1).entries, 1, "its entries as they were")
+	same(Potions(P.Get(2)), raid, "a copy of it too")
+	eq(#P.Get(3).potions, 0, "a list of your own starts without")
+	same(Potions(P.Get(4)), { "13444" }, "one that has them keeps them")
+	local shaman = ns.Profiles.Get("Shaman").buffPresets[1]
+	same(Potions(shaman), BuiltIn(ns, "Elemental Shaman: Raid"), "in every profile")
+	eq(#ns.Profiles.Get("Broken").buffPresets, 1)
+	P.UpdateEntry(1, 1, { ids = { 13444 } }, "potions")
+	for _ = 1, #raid do
+		P.RemoveEntry(2, 1, "potions")
+	end
+	same(BuiltIn(ns, "Arcane Mage: Raid"), raid, "the built-in preset isn't the list's")
+	local _, again = load(nil, w.env.TimmyUIDB)
+	eq(#again.BuffPresets.Get(2).potions, 0, "removed for good")
+	eq(Potions(again.BuffPresets.Get(1))[1], "13444", "changed for good")
+end)
+
+test("buff presets: lists from before profiles had them get their potions too", function()
+	local _, ns = load(nil, From011({ buffPresets = { { id = 1, name = "Frost Mage: Dungeon" } } }))
+	local frost = BuiltIn(ns, "Frost Mage: Dungeon")
+	same(Potions(ns.Profiles.Get("Druid").buffPresets[1]), frost, "on the account until 0.1.1")
+	same(Potions(ns.Profiles.Get("Default").buffPresets[1]), frost)
+	local _, older = load(nil, { schema = 1, buffPresets = { { id = 1, name = "Frost Mage: Dungeon" } } })
+	same(Potions(older.BuffPresets.Get(1)), frost, "before there were profiles")
 end)
 
 test("buff presets: saved presets and picks are cleaned when they load", function()

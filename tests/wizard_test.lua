@@ -1,4 +1,5 @@
--- The setup wizard and a new install's defaults: every feature off, the wizard to pick them.
+-- The setup wizard and a new install's defaults: every feature off but the minimap button, the wizard to
+-- pick them.
 
 local function Fresh(options)
 	options = options or {}
@@ -129,19 +130,21 @@ test("wizard: welcome, two pages of feature cards, then a summary; Back and Next
 		"Alerts & Combat 0 / 3",
 		"Travel 0 / 3",
 		"Questing 0 / 4",
-		"Interface 0 / 4",
+		"Interface 1 / 5",
 		"Dungeons & Raids 0 / 5",
+		"Social 0 / 2",
 		"Economy 0 / 7",
-	}, "no Dungeon Tracker row without DungeonJournal")
-	-- Every card fits on its page (754 high, less the 150 of the header and the 96 of the footer).
+	}, "no Dungeon Tracker row without DungeonJournal; the minimap button starts on")
+	-- Every card fits on its page (768 high, less the 150 of the header and the 96 of the footer).
 	for _, card in ipairs(state.cards) do
 		local top = -card.frame.points[1][5]
-		ok(top + card.frame.h <= 754 - 150 - 96, card.spec.name .. " fits on its page")
+		ok(top + card.frame.h <= 768 - 150 - 96, card.spec.name .. " fits on its page")
 	end
 	ok(state.pages[2]:IsShown() and not state.pages[3]:IsShown())
 	ok(state.back:IsShown())
 	state.back:Click()
 	eq(State(ns).step, 1)
+	Box(ns, "minimapButton"):Click()
 	Next(ns, 3)
 	eq(State(ns).step, 4)
 	eq(State(ns).next:GetText(), "Finish")
@@ -178,7 +181,7 @@ test("wizard: Finish switches the ticked features on at once", function()
 	Next(ns, 3)
 	eq(
 		State(ns).summary,
-		"On after Finish: Combat messages, Flight path labels, XP bar, Tooltip IDs, Loot roll panel, Prices tab."
+		"On after Finish: Combat messages, Flight path labels, XP bar, Minimap button, Tooltip IDs, Loot roll panel, Prices tab."
 	)
 	w.printed = {}
 	Next(ns)
@@ -190,7 +193,7 @@ test("wizard: Finish switches the ticked features on at once", function()
 	eq(ns.db.waypoints, false, "unticked: still off")
 	eq(ns.Craft.Database.Get("pricesTab"), true, "Professions too")
 	ok(ns.Rules()[1].enabled and ns.Rules()[2].enabled, "both combat messages")
-	eq(w.printed[1], "|cff4fb3ffTimmyUI|r: 6 features on. /timmy opens the settings.")
+	eq(w.printed[1], "|cff4fb3ffTimmyUI|r: 7 features on. /timmy opens the settings.")
 	w:EnterCombat()
 	same(w:FeedTexts(), { "+Combat" }, "on without a reload")
 	w:LeaveCombat()
@@ -199,7 +202,7 @@ test("wizard: Finish switches the ticked features on at once", function()
 	ok(not ns.Wizard.IsShown(), "done: not again")
 end)
 
-test("wizard: Skip setup leaves everything off and says how to come back", function()
+test("wizard: Skip setup changes nothing and says how to come back", function()
 	local w, ns = Fresh()
 	w:Advance(1)
 	eq(State(ns).skip.text:GetText(), "Skip setup")
@@ -209,6 +212,7 @@ test("wizard: Skip setup leaves everything off and says how to come back", funct
 	ok(not ns.Wizard.IsShown())
 	eq(ns.db.setupDone, true)
 	eq(ns.db.xpBar, false, "a tick without Finish changes nothing")
+	eq(ns.db.minimapButton, true, "the way to the settings stays")
 	eq(w.printed[1], "|cff4fb3ffTimmyUI|r: " .. ns.L.WIZARD_SKIPPED)
 	w:LoadingScreen()
 	w:Advance(5)

@@ -253,7 +253,8 @@ local function Home()
 end
 
 local function Build()
-	button = CreateFrame("Button", "TimmyUISalesIcon", Minimap or UIParent)
+	-- Without a name: EllesmereUI's minimap takes named buttons for addons' own and hides them in its group.
+	button = CreateFrame("Button", nil, Minimap or UIParent)
 	button:SetSize(SIZE, SIZE)
 	button.background = button:CreateTexture(nil, "BACKGROUND")
 	button.background:SetAllPoints()

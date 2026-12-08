@@ -130,15 +130,6 @@ local function Duration(seconds)
 	return L.DAILY_RESET_SECONDS:format(seconds)
 end
 
--- The local clock at `when` (time()), as the game's clock shows it (24-hour or with AM/PM).
-local function Clock(when)
-	local ok, military = pcall(GetCVarBool, "timeMgrUseMilitaryTime")
-	if ok and military then
-		return date("%H:%M", when)
-	end
-	return (date("%I:%M %p", when):gsub("^0", ""))
-end
-
 -- Next reset > Show: how long until the next reset, and at what time.
 function DailyReset.ShowNext()
 	local left = DailyReset.SecondsLeft()
@@ -146,7 +137,7 @@ function DailyReset.ShowNext()
 		ns.Print(L.DAILY_RESET_UNKNOWN)
 		return
 	end
-	ns.Print(L.DAILY_RESET_NEXT:format(Duration(left), Clock(time() + left)))
+	ns.Print(L.DAILY_RESET_NEXT:format(Duration(left), ns.Clock(time() + left)))
 end
 
 function DailyReset.Init()

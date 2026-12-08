@@ -10,8 +10,8 @@ ns.VERSION = C_AddOns and C_AddOns.GetAddOnMetadata and C_AddOns.GetAddOnMetadat
 -- Settings
 
 -- 2: settings and messages in profiles (Core/Profiles.lua). 3: the trinket list's item tooltips
--- off (see ns.InitDB).
-local SCHEMA = 3
+-- off. 4: the minimap button on (see ns.InitDB for both).
+local SCHEMA = 4
 
 -- What a message can react to, in the order the editor lists them.
 -- ("cooldownReady" is "Spell ready": its key is from before items could have one too. "range":
@@ -54,6 +54,7 @@ ns.RANGES = {
 	trinketListScale = { 50, 200, 5 },
 	trinketSoon = { 0, 120, 5 },
 	trinketDelay = { 0, 600, 5 },
+	minimapAngle = { 0, 359.9, 0.1 }, -- degrees
 }
 
 ns.CHOICES = {
@@ -67,8 +68,8 @@ ns.CHOICES = {
 	trinketTips = { "AUTO", "GAME", "MOUSE", "OFF" },
 }
 
--- Every feature starts off: a new install's setup wizard (Settings/Wizard.lua) switches on the
--- ones wanted. An install from before keeps what it has saved.
+-- Every feature starts off, but for the minimap button: a new install's setup wizard
+-- (Settings/Wizard.lua) switches on the ones wanted. An install from before keeps what it has saved.
 ns.DEFAULTS = {
 	font = "default",
 	hold = 3,
@@ -95,6 +96,14 @@ ns.DEFAULTS = {
 	sitY = -190,
 	-- Chat lines counting down to the daily reset.
 	dailyReset = false,
+	-- Guild: a search box and filters on the guild window's roster; a changelog of who joined and left,
+	-- shown at login when someone did while you were away (once it is on).
+	guildSearch = false,
+	guildLog = false,
+	guildLogLogin = true,
+	-- General: the minimap button, and where on the map's edge it is (0 right, 90 up).
+	minimapButton = true,
+	minimapAngle = 215,
 	-- Tooltips: IDs (every kind, once they are on).
 	tipIDs = false,
 	tipItem = true,
@@ -196,6 +205,10 @@ local BOOLEANS = {
 	muteErrors = true,
 	sitButton = true,
 	dailyReset = true,
+	guildSearch = true,
+	guildLog = true,
+	guildLogLogin = true,
+	minimapButton = true,
 	tipIDs = true,
 	tipItem = true,
 	tipSpell = true,
@@ -550,10 +563,12 @@ function ns.InitDB()
 		end
 	end
 	db.seenPins = pins
-	-- Buff lists, each profile's (until 0.1.1 the account's): the account's go to the profiles
-	-- (Buffs/Presets.lua), before Profiles.Init below reads them.
+	-- Buff lists, each profile's (until 0.1.1 the account's): the account's go to the profiles, and
+	-- those from before potions get their built-in preset's (Buffs/Presets.lua), before Profiles.Init
+	-- below reads them.
 	if ns.BuffPresets then
 		ns.BuffPresets.MoveToProfiles(db)
+		ns.BuffPresets.AddPotions(db)
 	end
 	-- Each character's trinket rotation, the trinkets' own settings and saved queues
 	-- (Trinkets/Rotation.lua cleans them).
@@ -563,6 +578,10 @@ function ns.InitDB()
 	-- Each character's auction sales of the last week (Mail/AuctionSales.lua cleans them).
 	if ns.AuctionSales then
 		ns.AuctionSales.Load(db)
+	end
+	-- Each guild's members as last seen, and who joined and left (Guild/Log.lua cleans them).
+	if ns.GuildLog then
+		ns.GuildLog.Load(db)
 	end
 	-- The loot filter and Invite to Guild, since removed: the filter's list, and the game's auto loot
 	-- key if the filter never could give it back (put back at login, ns.RestoreAutoLoot).
@@ -593,6 +612,10 @@ function ns.InitDB()
 	for _, holder in ipairs(holders) do
 		for _, key in ipairs({ "lootToast", "lootToastTime", "lootFilter", "lootFilterRolls", "guildInvite" }) do
 			holder[key] = nil
+		end
+		-- Schema 4: the minimap button's first build saved its default, then off, in every profile.
+		if db.schema == 3 then
+			holder.minimapButton = nil
 		end
 	end
 	-- The settings and messages: this character's profile, as ns.db (Core/Profiles.lua).
@@ -929,6 +952,15 @@ function ns.ClassColored(name, class)
 		end
 	end
 	return name
+end
+
+--- The local clock at `when` (time()), as the game's clock shows it (24-hour or with AM/PM).
+function ns.Clock(when)
+	local ok, military = pcall(GetCVarBool, "timeMgrUseMilitaryTime")
+	if ok and military then
+		return date("%H:%M", when)
+	end
+	return (date("%I:%M %p", when):gsub("^0", ""))
 end
 
 -- A message format of the game ("%s has been reset.") as an anchored Lua pattern that

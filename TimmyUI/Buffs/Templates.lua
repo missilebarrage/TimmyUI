@@ -5,8 +5,9 @@
 -- Forever class guides and Warcraft Tavern's (read the same day): what those add is named where it's
 -- used. Where a spec's pages only cover leveling, the level-60 picks are taken from them and the
 -- rest from the same role's fullest guide (named in a comment). An entry with several items takes
--- any of them (a guide's best and its alternatives). Combat potions, runes and explosives aren't
--- buffs, so they aren't here. A list made from one of these is the player's own: changing it
+-- any of them (a guide's best and its alternatives). Combat potions and runes aren't buffs: they
+-- are the lists' potions (POTIONS below), which only have to be in your bags; explosives are left
+-- out. A list made from one of these is the player's own: changing it
 -- doesn't change these. tools/buff_templates.py checks every item and spell against the game's own
 -- tables.
 local _, ns = ...
@@ -37,14 +38,22 @@ local function Buff(...)
 	return { kind = "spell", ids = { ... } }
 end
 
+local function Potion(...)
+	return { kind = "potion", ids = { ... } }
+end
+
+local POTIONS -- [class][spec] (or [class]: every spec's) = { Dungeon = { ... }, Raid = { ... } }
+
 -- Adds a template for `spec` ("Arcane"): `kind` "Dungeon" or "Raid", `party` the class buffs it
 -- expects beyond the class defaults (nil: none), `blessings` (nil: the class defaults).
 local function Add(class, spec, kind, entries, party, blessings)
+	local potions = POTIONS[class]
+	potions = (potions[spec] or potions)[kind]
 	Data.TEMPLATES[#Data.TEMPLATES + 1] = {
 		class = class,
 		label = spec .. ": " .. kind,
 		name = spec .. " " .. CLASS_NAMES[class] .. ": " .. kind,
-		preset = { party = party or {}, blessings = blessings, entries = entries },
+		preset = { party = party or {}, blessings = blessings, entries = entries, potions = potions },
 	}
 end
 
@@ -141,6 +150,74 @@ local WARLOCK_STONE = Weapon("main", 13603, 13701, 13602, 13700)
 local FERAL_WEAPON = Weapon("main", 12643, 12404, 3829, 3824)
 -- Windfury Weapon, or Rockbiter Weapon: in Forever an imbue, so it sits beside the oil.
 local WINDFURY = Buff(16362, 10486, 8235, 8232, 16316, 16315, 16314, 10399, 8019, 8018, 8017)
+
+-- Potions and what's like them: a spec's from Method's Forever class guides (read 2026-12-08; it has
+-- no Discipline Priest page: the Holy Priest's). Each row only has to be in your bags; its items are
+-- alternatives, the best first (the next rank of a potion for the cheaper). Raid has the guide's
+-- combat potion, Dungeon leaves it out where there's something cheaper to carry. Casters and
+-- healers whose pages don't name them also get mana potions and runes, as the Balance, Holy Priest
+-- and Retribution pages do (runes have their own cooldown, beside a potion's, shared with
+-- healthstones); a mage's gems and a warlock's healthstones are the class's own.
+local SPELLBLASTING = Potion(250937, 250936) -- Major, Superior Spellblasting Potion (+47, +33 spell damage)
+local FRENZY = Potion(250943, 250942) -- Major, Superior Frenzy Potion (+80, +56 attack power)
+local FRENZY_OR_SPELLS = Potion(250943, 250937, 250942, 250936) -- Frenzy or Spellblasting (the spec's build)
+local MENDER = Potion(250949, 250948) -- Major, Superior Mender's Potion (+88, +62 healing)
+local MANA = Potion(13444, 13443) -- Major, Superior Mana Potion
+local RUNE = Potion(20520, 12662) -- Dark Rune, Demonic Rune
+local GEM = Potion(8008, 8007, 5513) -- Mana Ruby, Citrine, Jade
+local HEALING = Potion(13446, 3928) -- Major, Superior Healing Potion
+local REJUVENATION = Potion(18253) -- Major Rejuvenation Potion
+local RAGE = Potion(13442, 5633) -- Mighty Rage (and +60 Strength), Great Rage Potion
+local FERAL_POTION = Potion(13442, 250943, 5633, 250942) -- Mighty Rage or Frenzy
+local STONESHIELD = Potion(13455, 4623) -- Greater, Lesser Stoneshield Potion
+local TEA = Potion(7676) -- Thistle Tea
+local HEALTHSTONE = Potion(9421, 19012, 19013, 5510, 19010, 19011) -- Major, Greater Healthstone
+local LIVING_ACTION = Potion(20008) -- Living Action Potion
+local FREE_ACTION = Potion(5634) -- Free Action Potion
+local BEAST_SLAYING = Potion(250955) -- Potion of Beast Slaying
+
+local HEALER_POTIONS = { Dungeon = { MANA, RUNE }, Raid = { MANA, RUNE } }
+POTIONS = {
+	MAGE = {
+		Dungeon = { MANA, RUNE, GEM, HEALING },
+		Raid = { SPELLBLASTING, MANA, RUNE, GEM, HEALING },
+	},
+	DRUID = {
+		Balance = { Dungeon = { MANA, RUNE }, Raid = { SPELLBLASTING, MANA, RUNE } },
+		["Feral DPS"] = { Dungeon = { FERAL_POTION, TEA }, Raid = { FERAL_POTION, MANA, RUNE, TEA } },
+		["Feral Tank"] = { Dungeon = { STONESHIELD, HEALTHSTONE }, Raid = { STONESHIELD, HEALTHSTONE } },
+		Restoration = { Dungeon = { MANA, RUNE }, Raid = { MANA, MENDER, RUNE, REJUVENATION, LIVING_ACTION } },
+	},
+	HUNTER = { Dungeon = { FRENZY }, Raid = { FRENZY, BEAST_SLAYING } },
+	PALADIN = {
+		Holy = { Dungeon = { MANA, RUNE }, Raid = { MANA, MENDER, RUNE } },
+		Protection = {
+			Dungeon = { STONESHIELD, MANA, HEALING },
+			Raid = { STONESHIELD, SPELLBLASTING, MANA, RUNE, HEALING, FREE_ACTION },
+		},
+		Retribution = { Dungeon = { MANA, RUNE }, Raid = { FRENZY_OR_SPELLS, MANA, RUNE } },
+	},
+	PRIEST = {
+		Discipline = HEALER_POTIONS,
+		Holy = HEALER_POTIONS,
+		Shadow = { Dungeon = { MANA, RUNE }, Raid = { SPELLBLASTING, MANA, RUNE } },
+	},
+	ROGUE = { Dungeon = { TEA, HEALING }, Raid = { FRENZY, TEA, HEALING } },
+	SHAMAN = {
+		Elemental = { Dungeon = { MANA, RUNE }, Raid = { SPELLBLASTING, MANA, RUNE } },
+		Enhancement = { Dungeon = { FRENZY_OR_SPELLS }, Raid = { FRENZY_OR_SPELLS } },
+		Restoration = { Dungeon = { MANA, RUNE }, Raid = { MENDER, MANA, RUNE } },
+	},
+	WARLOCK = {
+		Dungeon = { RUNE, HEALTHSTONE },
+		Raid = { SPELLBLASTING, RUNE, REJUVENATION, LIVING_ACTION, HEALTHSTONE },
+	},
+	WARRIOR = {
+		Arms = { Dungeon = { RAGE }, Raid = { RAGE } },
+		Fury = { Dungeon = { RAGE }, Raid = { RAGE } },
+		Protection = { Dungeon = { STONESHIELD, HEALTHSTONE }, Raid = { STONESHIELD, HEALTHSTONE } },
+	},
+}
 
 -- Class buffs on yourself (the first one you know is what a click casts).
 local MAGE_ARMOR = Buff(22783, 22782, 6117, 10220, 10219, 7320, 7302, 7301, 7300, 168) -- any armor

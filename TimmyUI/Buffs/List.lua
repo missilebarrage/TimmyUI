@@ -1,17 +1,18 @@
 -- Buffs: the checklist window the counter opens, in the popover look (Core/Popover.lua): every buff
 -- you could have, in three sections: self buffs (your list's spells), party buffs (class buffs and
--- blessings) and items (your list's items and weapon enhancements), each item with how many you
+-- blessings) and items (your list's items and weapon enhancements); then your list's potions, which
+-- aren't buffs: they only have to be in your bags, and don't count. Items and potions have how many you
 -- have in your bags or, switched with the header's button beside the X, in your banks (your bank
 -- and the Warbank, the account bank, together; remembered in the profile). Each row has a box:
--- ticked when the buff is on you, with the time left (amber in its last five minutes); empty when
--- it's missing, with who can give it (their names in class colour, "You" for you). The hand an oil
--- goes on follows its name. A missing one you could fix now (in your bags, yours to cast, someone here can give
--- it) is dimmed light grey; one you can't (none in your bags) has its name in red. It opens in the
--- middle of the screen and stays where you drag it, until a /reload; its X, Escape or a click on the
--- counter closes it.
+-- ticked when the buff is on you, with the time left (amber in its last five minutes), or the potion
+-- in your bags; empty when it's missing, with who can give it (their names in class colour, "You"
+-- for you). The hand an oil goes on follows its name. A missing one you could fix now (in your bags,
+-- yours to cast, someone here can give it) is dimmed light grey; one you can't (none in your bags) has
+-- its name in red. It opens in the middle of the screen and stays where you drag it, until a /reload;
+-- its X, Escape or a click on the counter closes it.
 --
--- A click uses what a row offers: the item (an elixir, a flask, food), the oil or stone on its
--- weapon, or the buff when you can cast it yourself (on you). Rows are the game's secure
+-- A click uses what a row offers: the item (an elixir, a flask, food; never a potion), the oil or stone
+-- on its weapon, or the buff when you can cast it yourself (on you). Rows are the game's secure
 -- action buttons, so the window opens, changes and closes only out of combat; as a fight starts
 -- it closes (the game closes it too, should addon code be too late).
 local _, ns = ...
@@ -26,7 +27,8 @@ local ROW = 22
 local ICON = 18
 local BOX = 12 -- the check box
 local GAP = 8 -- over a section (but the first)
-local MAX_LIST = 460 -- the list's most height before it scrolls
+local MAX_LIST = 700 -- the list's most height before it scrolls (a raid's whole list)...
+local SCREEN = 0.7 -- ...and at most this much of the screen's
 local WHEEL = 3 -- rows a mouse wheel notch scrolls
 local EDGE = 6 -- a row's texts from its right end: an item's count, a buff's time left or givers
 local COUNT = 40 -- the count's column; an item's time left sits before it
@@ -37,10 +39,14 @@ local GREY = { 0.72, 0.72, 0.72 } -- missing, but you could fix it now
 local DIM_ICON = 0.5
 local HAND = "ff8c8c8c" -- the hand a weapon enhancement goes on, after its name
 local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
-local TICK = "lootroll-icon-checkmark" -- 15 x 13
-local TICK_TEXTURE = "Interface\\Buttons\\UI-CheckBox-Check" -- the game's, without the atlas
 local ATTRIBUTES = { "type", "item", "macrotext", "spell", "unit" }
-local SECTIONS = { { "self", L.BUFFS_SELF }, { "party", L.BUFF_PARTY }, { "items", L.BUFFS_ITEMS } }
+-- The sections in their order: the rows' category, the title, and whether they have counts.
+local SECTIONS = {
+	{ "self", L.BUFFS_SELF },
+	{ "party", L.BUFF_PARTY },
+	{ "items", L.BUFFS_ITEMS, true },
+	{ "potions", L.BUFFS_POTIONS, true },
+}
 -- The header's button: what a click shows (the bank while the bags are counted).
 local BAG_ATLAS, BAG_TEXTURE = "bag-main", "Interface\\Buttons\\Button-Backpack-Up"
 local BANK_TEXTURE = "Interface\\Minimap\\Tracking\\Banker"
@@ -48,7 +54,7 @@ local BANK_TEXTURE = "Interface\\Minimap\\Tracking\\Banker"
 local popover, frame, list, toggle
 local fonts
 local rows = {}
-local heading -- the count column's name, on the items' title line
+local heading -- the count column's name, on the title line of the first section with counts
 local placed = false -- put on the screen once (then it stays where it is)
 local ticking = 0 -- the 1 s refresh's generation (while open)
 
@@ -106,21 +112,8 @@ local function NewRow(index)
 	local glow = row:CreateTexture(nil, "HIGHLIGHT")
 	glow:SetAllPoints()
 	glow:SetColorTexture(1, 1, 1, 0.06)
-	-- The check box: dark with a hairline edge; a green tick when the buff is on you.
-	row.check = CreateFrame("Frame", nil, row)
-	row.check:SetSize(BOX, BOX)
+	row.check = Popover.CheckBox(row, BOX) -- ticked when the buff is on you
 	row.check:SetPoint("LEFT", row, "LEFT", 2, 0)
-	Popover.Fill(row.check, { 0, 0, 0, 0.45 })
-	Popover.Border(row.check, { 1, 1, 1, 0.3 })
-	row.check.tick = row.check:CreateTexture(nil, "OVERLAY")
-	if Popover.HasAtlas(TICK) then
-		row.check.tick:SetAtlas(TICK)
-		row.check.tick:SetSize(13, 11)
-	else
-		row.check.tick:SetTexture(TICK_TEXTURE)
-		row.check.tick:SetSize(18, 18)
-	end
-	row.check.tick:SetPoint("CENTER", row.check, "CENTER", 0, 0)
 	row.icon = row:CreateTexture(nil, "ARTWORK")
 	row.icon:SetSize(ICON, ICON)
 	row.icon:SetPoint("LEFT", row.check, "RIGHT", 7, 0)
@@ -150,7 +143,8 @@ local function SetAction(row, action)
 	end
 end
 
--- How many of item row `data` there are where the window counts now: your bags, or your banks.
+-- How many of an item's or a potion's row `data` there are where the window counts now: your bags, or
+-- your banks.
 local function Number(data)
 	if ns.db.buffsBanks then
 		return (data.bank or 0) + (data.account or 0)
@@ -158,12 +152,12 @@ local function Number(data)
 	return data.bags or 0
 end
 
--- Item row `row`'s count (a buff has none): none in the bags is red while the buff is missing; none
--- in the banks is a muted dash.
-local function SetCount(row, data, item)
+-- An item's or a potion's count (`counted`; a buff has none): none in the bags is red while the buff
+-- or the potion is missing; none in the banks is a muted dash.
+local function SetCount(row, data, counted)
 	local text = row.count
-	text:SetShown(item)
-	if not item then
+	text:SetShown(counted)
+	if not counted then
 		return
 	end
 	local number = Number(data)
@@ -183,19 +177,19 @@ local function SetCount(row, data, item)
 	end
 end
 
--- Row `row` shows `data` at `y` in the list, an item (`item`) with its count.
-local function Fill(row, data, y, now, item)
+-- Row `row` shows `data` at `y` in the list, an item or a potion (`counted`) with its count.
+local function Fill(row, data, y, now, counted)
 	row.data = data
 	row:ClearAllPoints()
 	row:SetPoint("TOPLEFT", list, "TOPLEFT", 0, -y)
 	row.icon:SetTexture(data.icon or QUESTION)
 	row.name:SetText(data.where and data.name .. "  |c" .. HAND .. data.where .. "|r" or data.name)
 	row.hint:ClearAllPoints()
-	row.hint:SetPoint("RIGHT", row, "RIGHT", -(item and EDGE + COUNT or EDGE), 0)
+	row.hint:SetPoint("RIGHT", row, "RIGHT", -(counted and EDGE + COUNT or EDGE), 0)
 	row.name:ClearAllPoints()
 	row.name:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
 	row.name:SetPoint("RIGHT", row.hint, "LEFT", -8, 0)
-	SetCount(row, data, item)
+	SetCount(row, data, counted)
 	row.check.tick:SetShown(data.have == true)
 	row.icon:SetAlpha((data.have or not data.available) and 1 or DIM_ICON)
 	if data.have then
@@ -217,7 +211,7 @@ local function Fill(row, data, y, now, item)
 	row:Show()
 end
 
--- The count column's name, on the items' title line at `y` (nil: no items, hidden).
+-- The count column's name, on the title line at `y` (nil: nothing has a count, hidden).
 local function SetHeading(y)
 	if not heading then
 		heading = Popover.Text(list, fonts.small, "RIGHT")
@@ -275,30 +269,29 @@ end
 
 -- Lays out `evaluation` (Check.Evaluate): its sections with their rows. Out of combat only.
 local function Build(evaluation)
-	local sections = { self = {}, party = {}, items = {} }
+	local sections = {}
 	for _, data in ipairs(evaluation.rows) do
-		local section = sections[data.category]
-		section[#section + 1] = data
+		sections[data.category] = sections[data.category] or {}
+		table.insert(sections[data.category], data)
 	end
 	local now, y, used, titles = GetTime(), 0, 0, 0
-	SetToggle()
-	SetHeading(nil)
+	local headingY
 	for _, section in ipairs(SECTIONS) do
-		local key, title = section[1], section[2]
-		if #sections[key] > 0 then
+		local shown, title, counted = sections[section[1]], section[2], section[3] == true
+		if shown then
 			titles = titles + 1
 			y = titles > 1 and y + GAP or y
-			if key == "items" then
-				SetHeading(y)
-			end
+			headingY = headingY or (counted and y or nil)
 			y = popover:Section(titles, title, y)
-			for _, data in ipairs(sections[key]) do
+			for _, data in ipairs(shown) do
 				used = used + 1
-				Fill(rows[used] or NewRow(used), data, y, now, key == "items")
+				Fill(rows[used] or NewRow(used), data, y, now, counted)
 				y = y + ROW
 			end
 		end
 	end
+	SetToggle()
+	SetHeading(headingY)
 	popover:HideSections(titles + 1)
 	for index = used + 1, #rows do
 		local row = rows[index]
@@ -308,7 +301,7 @@ local function Build(evaluation)
 	end
 	local preset = evaluation.preset and evaluation.preset.name or L.BUFFS_NO_PRESET
 	popover.subtitle:SetText(preset .. "  ·  " .. evaluation.active .. "/" .. evaluation.total)
-	popover:Size(WIDTH, y, MAX_LIST)
+	popover:Size(WIDTH, y, math.min(MAX_LIST, math.floor(UIParent:GetHeight() * SCREEN)))
 end
 
 local function Create()
@@ -324,24 +317,7 @@ local function Create()
 	})
 	frame, list = popover.frame, popover.list
 	toggle = NewToggle()
-	-- A window: dragged by its header or any empty part, as /timmy's (not saved over a /reload).
-	frame:SetMovable(true)
-	frame:SetDontSavePosition(true)
-	frame:RegisterForDrag("LeftButton")
-	frame:SetScript("OnDragStart", function(self)
-		if not InCombatLockdown() then
-			self:StartMoving()
-		end
-	end)
-	frame:SetScript("OnDragStop", function(self)
-		self:StopMovingOrSizing()
-		-- Held by its top left corner: it grows and shrinks downwards as rows come and go.
-		local left, top = self:GetLeft(), self:GetTop()
-		if left and top then
-			self:ClearAllPoints()
-			self:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
-		end
-	end)
+	popover:Window()
 	frame:HookScript("OnHide", function()
 		ticking = ticking + 1
 	end)

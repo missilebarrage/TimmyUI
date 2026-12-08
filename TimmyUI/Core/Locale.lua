@@ -23,6 +23,7 @@ L.SECTION_MAIL = "Mail"
 L.SECTION_PERFORMANCE = "Performance"
 L.SECTION_PROFESSIONS = "Professions"
 L.SECTION_TRINKETS = "Trinkets"
+L.SECTION_GUILD = "Guild"
 
 -- The settings window (Settings/Window.lua): the sidebar's groups, the pages' section titles
 -- and a line about each page.
@@ -39,6 +40,7 @@ L.GROUP_ALERTS = "Alerts & Combat"
 L.GROUP_TRAVEL = "Travel"
 L.GROUP_QUESTING = "Questing"
 L.GROUP_DUNGEONS = "Dungeons & Raids"
+L.GROUP_SOCIAL = "Social"
 L.GROUP_ECONOMY = "Economy"
 L.GROUP_INTERFACE = "Interface"
 L.HEADER_FONT = "Font"
@@ -65,7 +67,8 @@ L.PAGE_PROFESSIONS = "Recipe profits, reagent costs, auction prices and cooldown
 L.PAGE_MAIL = "The inbox's Open All button, and your auction sales on the minimap."
 L.PAGE_TRINKETS = "A bar for your two trinkets, with swaps, a rotation and ready alerts."
 L.PAGE_TOOLTIPS = "The game's IDs at the bottom of tooltips."
-L.PAGE_MISC = "Lua errors, a Sit button at campfires and a countdown to the daily reset."
+L.PAGE_GUILD = "Search and filters on the guild roster, and a changelog of who joined and left."
+L.PAGE_MISC = "Lua errors, a Sit button at campfires and the daily reset."
 L.PAGE_PERFORMANCE = "How much memory each addon uses."
 L.CANCEL = "Cancel"
 
@@ -121,10 +124,10 @@ L.PROFILE_COMBAT = "Profiles switch after combat."
 -- The setup wizard (Settings/Wizard.lua)
 L.WIZARD_STEP = "STEP %d OF %d"
 L.WIZARD_WELCOME_TITLE = "Welcome to TimmyUI"
-L.WIZARD_WELCOME_SUBTITLE = "Pick the features you want. Everything starts off."
+L.WIZARD_WELCOME_SUBTITLE = "Pick the features you want. The rest stays off."
 L.WIZARD_PICK_TITLE = "Pick your features"
 L.WIZARD_PICK_SUBTITLE_1 = "Alerts, travel, questing and the interface."
-L.WIZARD_PICK_SUBTITLE_2 = "Dungeons, raids, loot and professions."
+L.WIZARD_PICK_SUBTITLE_2 = "Dungeons, raids, loot, your guild and professions."
 L.WIZARD_DONE_TITLE = "Ready"
 L.WIZARD_DONE_SUBTITLE = "Click Finish to switch on what you picked."
 L.WIZARD_DONE_SOME = "On after Finish: %s."
@@ -140,7 +143,7 @@ L.WIZARD_CANCEL = "Cancel"
 L.WIZARD_FOOTNOTE = "You can change all of this later in /timmy."
 L.WIZARD_FINISHED = "%d features on. /timmy opens the settings."
 L.WIZARD_FINISHED_NONE = "Setup done: everything is off. /timmy opens the settings."
-L.WIZARD_SKIPPED = "Setup skipped: everything stays off. /timmy setup brings it back; /timmy opens the settings."
+L.WIZARD_SKIPPED = "Setup skipped. /timmy setup brings it back; /timmy opens the settings."
 L.WIZARD_COMBAT_TOOLTIP = "+Combat and -Combat on screen as fights start and end."
 -- Each feature: its name and a line about it.
 L.WIZARD_FEATURES = {
@@ -157,6 +160,9 @@ L.WIZARD_FEATURES = {
 	muteErrors = { "Mute Lua errors", "Lua errors and warnings kept off your screen." },
 	sitButton = { "Sit button at campfires", "One click to sit by a campfire for its buffs." },
 	dailyReset = { "Daily reset countdown", "Chat lines in the hour before the daily reset." },
+	guildSearch = { "Roster search and filters", "Guild members by name, class, online or offline." },
+	guildLog = { "Guild changelog", "Who joined or left your guild, also while you were offline." },
+	minimapButton = { "Minimap button", "Timmy on the minimap: a click opens the settings." },
 	announceReset = { "Reset announcements", "Instance resets told to your group." },
 	djTracker = { "Dungeon Tracker style", "DungeonJournal's tracker in a modern, see-through look." },
 	buffs = { "Buff counter", "The buffs you have of those you could, in dungeons." },
@@ -262,6 +268,61 @@ L.DAILY_RESET_HOURS_MINUTES = "%d h %d min"
 L.DAILY_RESET_ONLY_MINUTES = "%d min"
 L.DAILY_RESET_SECONDS = "%d s"
 L.DAILY_RESET_UNKNOWN = "The game doesn't say when the daily reset is."
+
+-- General > Minimap button
+L.MINIMAP_BUTTON_HEADER = "Minimap"
+L.OPTION_MINIMAP_BUTTON = "Minimap button"
+L.OPTION_MINIMAP_BUTTON_TOOLTIP = "Timmy on the minimap: click to open these settings, drag to move."
+L.MINIMAP_BUTTON_TITLE = "TimmyUI"
+L.MINIMAP_BUTTON_CLICK = "Click to open the settings."
+L.MINIMAP_BUTTON_DRAG = "Drag to move."
+
+-- Guild: the roster's search and filters (Guild/Roster.lua), the changelog (Guild/Log.lua and
+-- Guild/LogWindow.lua)
+L.HEADER_GUILD_ROSTER = "Roster"
+L.OPTION_GUILD_SEARCH = "Search and filters"
+L.OPTION_GUILD_SEARCH_TOOLTIP = "On the guild roster: find members by name, class, online or offline."
+L.GUILD_SEARCH_HINT = "Search members"
+L.GUILD_SEARCH_NONE = "No members found."
+L.GUILD_SEARCH_OFFLINE = "Only offline members match."
+L.GUILD_SEARCH_COMBAT = "Not in combat."
+L.GUILD_SEARCH_NO_ROW = "Clear the search and filters to click this member in the roster."
+L.GUILD_SEARCH_LEVEL = "Level %s %s %s" -- 60 Gnome Mage
+L.GUILD_SEARCH_NOTE = "Note: %s"
+L.GUILD_FILTERS = "Filters"
+L.GUILD_FILTER_ALL = "Everyone"
+L.GUILD_FILTER_ONLINE = "Online"
+L.GUILD_FILTER_OFFLINE = "Offline"
+L.GUILD_FILTER_CLASSES = "%d classes"
+L.GUILD_FILTER_CLEAR = "Clear"
+L.HEADER_GUILD_LOG = "Changelog"
+L.OPTION_GUILD_LOG = "Keep a changelog"
+L.OPTION_GUILD_LOG_TOOLTIP = "A tab on the guild window: who joined and who left, also while you were offline."
+L.OPTION_GUILD_LOG_LOGIN = "Show at login"
+L.OPTION_GUILD_LOG_LOGIN_TOOLTIP = "Opens it at login when someone joined or left while you were away."
+L.OPTION_GUILD_LOG_VIEW = "Full changelog"
+L.BUTTON_GUILD_LOG_VIEW = "View"
+L.OPTION_GUILD_LOG_VIEW_TOOLTIP = "Everyone who joined or left since you switched it on. Also: /tui guild."
+L.GUILD_LOG_TAB = "Changelog"
+L.GUILD_LOG_TAB_NEW = "%d new"
+L.GUILD_LOG_SINCE = "Since %s" -- December 7
+L.GUILD_LOG_TITLE = "Guild Changelog"
+L.GUILD_LOG_NEW = "While you were away"
+L.GUILD_LOG_AWAY = "While you were away, since %s" -- December 7, 11:10 PM
+L.GUILD_LOG_TODAY = "Today"
+L.GUILD_LOG_YESTERDAY = "Yesterday"
+L.GUILD_LOG_ABOUT = "~%s" -- 3:00 PM
+L.GUILD_LOG_JOINED = "joined"
+L.GUILD_LOG_INVITED = "invited by %s"
+L.GUILD_LOG_LEFT = "left"
+L.GUILD_LOG_REMOVED = "removed by %s"
+L.GUILD_LOG_LEVEL = "Level %d %s" -- 60 Mage
+L.GUILD_LOG_NOTE = "Note: %s"
+L.GUILD_LOG_BETWEEN = "Between %s and %s"
+L.GUILD_LOG_NO_GUILD = "You're not in a guild."
+L.GUILD_LOG_OFF = "The changelog is off: switch it on in /timmy > Guild."
+L.GUILD_LOG_WAITING = "Waiting for the guild roster..."
+L.GUILD_LOG_EMPTY = "No one has joined or left since %s." -- December 7
 
 -- Tooltips
 L.OPTION_TIP_IDS = "Show IDs on tooltips"
@@ -380,6 +441,7 @@ L.BUFFS_MORE = "+%d"
 L.BUFFS_YOU = "You"
 L.BUFFS_SELF = "Self buffs"
 L.BUFFS_ITEMS = "Items"
+L.BUFFS_POTIONS = "Potions"
 L.BUFFS_BAGS = "Bags"
 L.BUFFS_BANKS = "Banks"
 L.BUFFS_SHOW_BAGS = "Show in bags"
@@ -427,15 +489,18 @@ L.BUFF_ENTRIES = "Items and other buffs"
 L.BUFF_KIND = "Kind"
 L.BUFF_IDS = "IDs"
 L.BUFF_COUNTS_AS = "Counts as"
+L.BUFF_ANY_OF = "Any of"
 L.BUFF_KIND_ITEM = "Item"
 L.BUFF_KIND_SPELL = "Buff"
 L.BUFF_KIND_WEAPON = "Weapon"
 L.BUFF_ADD = "Add entry"
+L.BUFF_ADD_POTION = "Add potion"
 L.BUFF_ANY_WELL_FED = "%s (any Well Fed)"
 L.BUFF_STAND_IN = "%s (only without %s)"
 L.BUFF_ANY_ENHANCEMENT = "Any oil or stone"
 L.BUFF_NO_IDS = "Enter IDs"
 L.BUFF_ENTRIES_FULL = "A list holds up to 40 entries."
+L.BUFF_POTIONS_FULL = "A list holds up to 20 potions."
 L.BUFF_FULL = "You have 50 lists: remove one first."
 -- Export and import
 L.BUFF_EXPORT_TITLE = "Export list"
@@ -444,7 +509,7 @@ L.BUFF_EXPORT_HELP = "Copy this text (Ctrl+C) and share it. Anyone with TimmyUI 
 L.BUFF_IMPORT_HELP = "Paste a list's export text here (Ctrl+V)."
 L.BUFF_CLOSE = "Close"
 L.BUFF_CANCEL = "Cancel"
-L.BUFF_IMPORT_PREVIEW = '%s: %d entries, %d party buff changes. Added as "%s".'
+L.BUFF_IMPORT_PREVIEW = '%s: %d entries, %d potions, %d party buff changes. Added as "%s".'
 L.BUFF_IMPORTED = 'Imported buff list "%s".'
 L.BUFF_IMPORT_REASONS = {
 	EMPTY = "",
@@ -634,6 +699,7 @@ L.HELP = {
 	"/tui profile [name] - your profile, or switch to another",
 	"/tui move - unlock the frames to move them (/tui lock locks them)",
 	"/tui test - show samples in the feeds and the loot roll panel (those that are on)",
+	"/tui guild - who joined and left your guild (its changelog)",
 	"/tui buffs - list your current buffs with their spell IDs",
 	"/tui add gained|expired|ready <spell IDs> [message] - add a buff or spell-ready message",
 	"/tui add item <item IDs> [message] - add an item-ready message",

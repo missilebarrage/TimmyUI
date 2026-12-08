@@ -547,9 +547,9 @@ Restart the game fully first (the window's files are new).
 - [ ] Your install: no setup wizard at login. `/timmy setup`: the wizard, ticked as your
       features are; Cancel leaves everything as it is.
 - [ ] `/timmytools` is TimmyTools' command now (`/timmytools debug`); `/timmy` is TimmyUI's.
-- [ ] A new install (a test account, or a copy of WTF without TimmyUI.lua): everything is off; half
-      a second after the loading screen the wizard shows over a dimmed screen. Tick a few
-      features on both pages, Check All and Uncheck All a card, Back and Next; the summary lists
+- [ ] A new install (a test account, or a copy of WTF without TimmyUI.lua): everything is off but the
+      minimap button; half a second after the loading screen the wizard shows over a dimmed screen.
+      Tick a few features on both pages, Check All and Uncheck All a card, Back and Next; the summary lists
       them; Finish switches them on without a reload. Log out and in: no wizard again.
 - [ ] No errors in BugSack.
 
@@ -752,3 +752,93 @@ A new file: restart the game (a /reload doesn't load it).
 - [ ] Pull a mob with it open: it closes, with no error and no "Interface action failed".
 - [ ] No errors in BugSack.
 
+## 41. Potions in buff lists
+
+- [ ] After a /reload, /timmy > Buffs > Lists: each list made from a built-in preset and still named
+      after it ("Arcane Mage: Raid") has potions under its entries, a POTIONS table with IDS and ANY
+      OF; a list of your own has an empty one. The names line up with the entries' names.
+- [ ] Add potion: a new row at the list's end, ready for IDs. Type "20520, 12662": "Dark Rune, Demonic
+      Rune" with the rune's icon. Up, down and remove work; the entries stay as they were.
+- [ ] With the list scrolled to the potions, Add entry scrolls up to the new entry's row.
+- [ ] The counter's window ends with POTIONS: those in your bags ticked, with how many (a row's items
+      together), the others' names and 0 in red. The tooltip is the item's, without a click line, and
+      clicking the row drinks nothing.
+- [ ] The count (6/8) is the same as without the potions; all buffs up is the green tick even with a
+      potion missing.
+- [ ] Drink one, trade some or take them out of the mailbox with the window open: the count follows
+      within a second. The header's button shows the banks' counts; the ticks stay your bags'.
+- [ ] In a raid with a full list the window shows every row without scrolling (if it's at most 70% of
+      the screen), and opens in the middle.
+- [ ] Export a list with potions and import it: the preview counts them, and the new list has them.
+- [ ] No errors in BugSack.
+
+## 42. Guild roster: search and filters
+
+New files: restart the game (a /reload doesn't load them).
+
+- [ ] /timmy > Social > Guild: Search and filters (your pick from Misc is kept). On the guild roster a
+      "Search members" box at the top right and a Filters button at the left, where Show Offline Members
+      was. Not on the chat, info or other tabs.
+- [ ] Type part of a name: only those members show, as the roster shows them (level, class icon, name
+      in class colour, crown, zone, rank, note), under the same column names. Clicking a column name
+      sorts them. Offline members are grey with how long ago they were on.
+- [ ] Left-click a match: the game's detail window for that member. Right-click: its menu, with
+      Whisper, Invite and the rest.
+- [ ] The same for a member far down the roster (an offline one): the right person's window opens, and
+      nothing flickers or sticks out of the window.
+- [ ] As an officer or the guild master, from a match's detail window: change a rank and back, edit
+      the note. No "blocked" message. Clear the search and do the same from the roster itself.
+- [ ] The X and Escape bring the whole roster back, as do closing the window and changing tabs. With
+      many matches the wheel scrolls them.
+- [ ] Filters: the panel opens under the button, over the column names and the roster, with Everyone,
+      Online and Offline and the guild's classes with their counts. A click elsewhere closes it.
+- [ ] Online: the roster as with Show Offline Members unticked; the button says Online. After a /reload
+      it still does. Change a rank or a note there: no "blocked" message. Everyone: all of them again.
+- [ ] Offline: only offline members. Tick Mage, then a second class: the button says "Offline, Mage",
+      then "Offline, 2 classes". Search a name among them. Clear: the whole roster.
+- [ ] With Online picked, search an offline member: "Only offline members match."
+- [ ] In combat, a click on a match, and Online or Everyone, say "Not in combat."; classes still filter.
+- [ ] Switch Search and filters off: the game's Show Offline Members is back.
+- [ ] Opening and closing the guild window in combat gives no error. No errors in BugSack.
+
+## 43. Minimap button
+
+New files (code and picture): restart the game (a /reload doesn't load them).
+
+- [ ] With EllesmereUI's minimap: without switching anything on, it is in the group of addon buttons, as
+      "TimmyUI", the face filling its box. Its minimap options can ungroup it onto the row.
+- [ ] Click it: the settings open; click again: they close. In combat, chat says they can't open.
+- [ ] /timmy > General > Minimap button: off, it's gone from the group; on, it's in it again, at once and
+      never on the map itself.
+- [ ] Without EllesmereUI: a round button in the gold ring, the face centred in it. Drag it around the
+      map; it stays there after a /reload, per profile.
+- [ ] Mail > auction sales icon with EllesmereUI: after a sale (or Preview) and a /reload, the coin is on
+      the row after the calendar, not in the group.
+- [ ] No errors in BugSack.
+
+## 44. Guild changelog
+
+New files: restart the game (a /reload doesn't load them).
+
+- [ ] /timmy > Social > Guild > Keep a changelog: switch it on. The guild window has a tab with a book right
+      below Info, in the other tabs' look (with EllesmereUI: the icon in a flat box), and the map tab that
+      was there is one place further down. Pointing at it says "Changelog".
+- [ ] Click it: the changelog in place of the roster, chat or info, nothing of those showing through or
+      reacting to the mouse; at first "No one has joined or left since" today. Each of the game's tabs
+      brings its page back, also the one you came from, with its search and scroll as they were.
+- [ ] As the guild master, after going to the Changelog tab and back to the roster: change a rank and
+      back, edit a note. No "blocked" message.
+- [ ] Close the window on the Changelog tab and open it again: it opens on the game's page. Make it small
+      and large again from there too.
+- [ ] Have someone join or leave (or invite and remove an alt) while you are logged out, and log in: after
+      a few seconds a window lists them under "While you were away" (as does the tab), with who removed or
+      invited them and about when. Close it: at the next login it stays away.
+- [ ] The same while you play: no window; within a minute or so the change is in the changelog with its
+      time. `/tui guild` opens and closes it.
+- [ ] A /reload right after a change lists it too.
+- [ ] Pointing at a row: class and level, rank, their note, how and when.
+- [ ] Show at login off: no window; the tab has an orange mark, and "2 new" in its tooltip, until you have
+      looked.
+- [ ] An alt in another guild, or in none: that guild's own changelog, or "You're not in a guild."
+- [ ] With the Professions part's login reminder too: the two windows side by side.
+- [ ] No errors in BugSack.
