@@ -3,7 +3,8 @@
 -- the icon of the first one missing (a green tick once all are up) and the count. Half
 -- see-through once complete, whole under the mouse. A click opens the list of what's missing
 -- (List.lua); a right-click picks this character's preset for here (dungeons or raids) or
--- opens the presets. /timmy > Buffs.
+-- opens the presets. /timmy > Buffs. With nothing to count it shows too (0/0): that right-click is
+-- how a list gets picked.
 --
 -- It hides in combat and boss encounters: the game hides auras from addons then. Moving it:
 -- the Move button or Edit Mode, like the other frames.
@@ -110,8 +111,7 @@ function Buffs.Refresh()
 	if InScope() and not inCombat and not Restricted() and not ns.AurasSecret() then
 		evaluation = Check.Evaluate((Presets.Active()))
 	end
-	-- With potions but no buff to count, it stays (0/0): it opens the window that shows them.
-	if not evaluation or evaluation.unknown or #evaluation.rows == 0 then
+	if not evaluation or evaluation.unknown then
 		HideNow()
 		ArmTimer(nil)
 		return
@@ -149,6 +149,27 @@ end
 
 function Buffs.ResetPosition()
 	Feed.ResetFramePosition(anchor, "buffsX", "buffsY")
+end
+
+--- Why it shows or not, for /tui status: "shown (3/8, Arcane Dungeon)", "outside dungeons and raids"...
+function Buffs.Status()
+	local text
+	if not ns.db.buffs then
+		text = L.BUFFS_STATUS_OFF
+	elseif not InScope() then
+		text = L.BUFFS_STATUS_OUTSIDE
+	elseif inCombat or Restricted() or ns.AurasSecret() then
+		text = L.BUFFS_STATUS_HIDDEN
+	elseif not result then
+		text = L.BUFFS_STATUS_UNKNOWN
+	else
+		local preset = Presets.Active()
+		text = L.BUFFS_STATUS_SHOWN:format(result.active, result.total, preset and preset.name or L.BUFFS_NO_PRESET)
+	end
+	if result and result.hidden > 0 then
+		text = text .. L.BUFFS_STATUS_SECRET:format(result.hidden)
+	end
+	return text
 end
 
 --- For tests: { shown, text, color = { r, g, b }, icon (texture), tick (shown), alpha }.
@@ -235,7 +256,10 @@ local function Create()
 
 	local box = ns.Mover.Add({
 		target = anchor,
-		label = L.BUFFS_MOVER,
+		-- Where it will show: outside instances only with Show it everywhere.
+		label = function()
+			return ns.db.buffsEverywhere and L.BUFFS_MOVER or L.BUFFS_MOVER_INSTANCES
+		end,
 		xKey = "buffsX",
 		yKey = "buffsY",
 		layout = function(mover)
@@ -314,6 +338,7 @@ function Buffs.Init()
 	ns.On("SETTING_CHANGED", function(key)
 		if key == "buffs" or key == "buffsEverywhere" then
 			Buffs.Queue()
+			ns.Mover.Update() -- the box says where it shows
 		elseif key == "buffsX" or key == "buffsY" then
 			Feed.PlaceFrame(anchor, "buffsX", "buffsY")
 		elseif key == "font" then

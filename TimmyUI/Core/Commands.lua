@@ -163,6 +163,9 @@ function Commands.Run(input)
 				ns.Feed.FontPath() or "?"
 			)
 		)
+		if ns.Buffs and ns.Buffs.Frame() then
+			ns.Print(L.STATUS_BUFFS:format(ns.Buffs.Status()))
+		end
 		if ns.BindConfirm then
 			local remember = ns.db.rememberBinds and L.YES or L.NO
 			ns.Print(L.STATUS_BINDS:format(remember, ns.BindConfirm.Count(), ns.BindConfirm.Status()))

@@ -43,6 +43,9 @@ end
 local function UpdateText(box)
 	-- TimmyUI's font, at the sizes of the game's fonts these started with.
 	ns.Fonts.SetLike(box.label, GameFontNormal)
+	if type(box.spec.label) == "function" then
+		box.label:SetText(box.spec.label())
+	end
 	ns.Fonts.SetLike(box.hint, GameFontHighlightSmall)
 	ns.Fonts.SetLike(box.coords, GameFontDisableSmall)
 	local spec = box.spec
@@ -167,8 +170,9 @@ function Mover.SampleRow(box)
 	return row
 end
 
--- Adds a movable box for spec.target (a frame placed by spec.xKey/spec.yKey). spec.layout(box)
--- sizes the box and fills its sample rows; spec.enabled() hides the box while it is false;
+-- Adds a movable box for spec.target (a frame placed by spec.xKey/spec.yKey), named spec.label (a text, or
+-- a function giving it as the box shows). spec.layout(box) sizes the box and fills its sample rows;
+-- spec.enabled() hides the box while it is false;
 -- spec.secure: a secure frame hangs on the target, so it can't be dragged in combat.
 -- Returns the box; call Mover.Update() once its sample rows exist.
 function Mover.Add(spec)
@@ -189,7 +193,9 @@ function Mover.Add(spec)
 
 	box.label = box:CreateFontString(nil, "OVERLAY", "GameFontNormal")
 	box.label:SetPoint("BOTTOM", box, "TOP", 0, 4)
-	box.label:SetText(spec.label)
+	if type(spec.label) == "string" then
+		box.label:SetText(spec.label)
+	end
 	box.hint = box:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
 	box.hint:SetPoint("TOP", box, "BOTTOM", 0, -4)
 	box.coords = box:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")

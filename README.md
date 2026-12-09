@@ -346,8 +346,10 @@ option and its own look comes straight back.
 
 **Show the buff counter** (off): in dungeons and raids, a small counter shows how many of the
 buffs you could have are on you, such as 6/8, with the icon of the first one missing (a green
-tick once they are all up; then the counter turns half see-through). **Show it everywhere**
-(off) shows it outside instances too, such as while you get ready in town. What counts:
+tick once they are all up; then the counter turns half see-through). With nothing to count it
+still shows (0/0): right-click it to pick a list. **Show it everywhere** (off) shows it outside
+instances too, such as while you get ready in town; in Move mode its box says where it shows.
+`/tui status` says why it is hidden, if it is. What counts:
 
 - **Class buffs** someone in your group can give you: a mage's Arcane Intellect, a priest's
   Fortitude and Divine Spirit, a druid's Mark of the Wild. Their group versions count too

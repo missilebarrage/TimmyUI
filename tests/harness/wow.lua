@@ -2217,7 +2217,8 @@ function World.new(options)
 			if not aura then
 				return nil
 			end
-			if w.aurasSecret then
+			-- Some buffs the game always keeps from addons (w.alwaysSecret[spell ID]).
+			if w.aurasSecret or (w.alwaysSecret and w.alwaysSecret[aura.spellId]) then
 				return {
 					spellId = SECRET,
 					name = SECRET,

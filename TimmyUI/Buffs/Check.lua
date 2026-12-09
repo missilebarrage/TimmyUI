@@ -35,39 +35,43 @@ end
 ------------------------------------------------------------------------------
 -- Auras and the group
 
--- The buffs on you: { byID = { [spellID] = aura }, byName = { [name] = aura } }, each aura
--- { id, name, icon, expires (GetTime, 0 = no end) } (the longest-lasting of a name). Nil
--- when the game hides them.
+-- The buffs on you: { byID = { [spellID] = aura }, byName = { [name] = aura }, hidden = how many
+-- the game keeps from addons }, each aura { id, name, icon, expires (GetTime, 0 = no end) } (the
+-- longest-lasting of a name). Nil while the game hides them all. Some buffs it always hides (none of
+-- those counted here): they are left out.
 local function ReadAuras()
 	if ns.AurasSecret() or not (C_UnitAuras and C_UnitAuras.GetAuraDataByIndex) then
 		return nil
 	end
-	local byID, byName = {}, {}
+	local byID, byName, hidden = {}, {}, 0
 	for index = 1, MAX_AURAS do
 		local ok, data = pcall(C_UnitAuras.GetAuraDataByIndex, "player", index, "HELPFUL")
 		if not ok then
 			return nil
 		end
-		if type(data) ~= "table" then
+		if type(data) == "nil" then
 			break
 		end
-		local id, name = Plain(data.spellId, "number"), Plain(data.name, "string")
-		if not (id and name) then
-			return nil -- hidden after all
-		end
-		local aura = {
-			id = id,
-			name = name,
-			icon = Plain(data.icon, "number") or Plain(data.icon, "string"),
-			expires = Plain(data.expirationTime, "number") or 0,
-		}
-		byID[id] = byID[id] or aura
-		local other = byName[name]
-		if not other or (other.expires ~= 0 and (aura.expires == 0 or aura.expires > other.expires)) then
-			byName[name] = aura
+		data = Plain(data, "table") and (not canaccesstable or canaccesstable(data)) and data or nil
+		local id = data and Plain(data.spellId, "number")
+		local name = data and Plain(data.name, "string")
+		if id and name then
+			local aura = {
+				id = id,
+				name = name,
+				icon = Plain(data.icon, "number") or Plain(data.icon, "string"),
+				expires = Plain(data.expirationTime, "number") or 0,
+			}
+			byID[id] = byID[id] or aura
+			local other = byName[name]
+			if not other or (other.expires ~= 0 and (aura.expires == 0 or aura.expires > other.expires)) then
+				byName[name] = aura
+			end
+		else
+			hidden = hidden + 1
 		end
 	end
-	return { byID = byID, byName = byName }
+	return { byID = byID, byName = byName, hidden = hidden }
 end
 
 -- The aura of any of spells `ids` on you, or of any of the names in `names` (a set; may be nil).
@@ -623,7 +627,8 @@ end
 
 --- Everything `preset` (nil: none, the class defaults alone) expects: { total, active, rows (in
 --- a fixed order: self buffs, party buffs, items, potions), have = the buffs on you, missing = the
---- rest of them (neither has the potions), nextExpiry }, or { unknown = true } while auras are hidden.
+--- rest of them (neither has the potions), nextExpiry, hidden = how many buffs on you the game keeps
+--- from addons }, or { unknown = true } while auras are hidden.
 --- A row: { key, kind, category ("self", "party", "items" or "potions"), have (a potion: in your
 --- bags), available (missing, but you could fix it now: in your bags, yours to cast, or someone here
 --- can give it), name, icon, hint (who can give it, or Loading...), expires (GetTime; 0 = no end),
@@ -637,7 +642,7 @@ function Check.Evaluate(preset)
 	end
 	local class = MyClass()
 	local roster, mine = Check.Roster()
-	local out = { rows = {}, have = {}, missing = {}, preset = preset }
+	local out = { rows = {}, have = {}, missing = {}, preset = preset, hidden = auras.hidden }
 	local entries = preset and preset.entries or {}
 	-- One of the preset's entries, in its section (the next weapon enchant to run out noted).
 	local function Entry(row, category)

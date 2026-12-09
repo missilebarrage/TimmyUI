@@ -842,3 +842,13 @@ New files: restart the game (a /reload doesn't load them).
 - [ ] An alt in another guild, or in none: that guild's own changelog, or "You're not in a guild."
 - [ ] With the Professions part's login reminder too: the two windows side by side.
 - [ ] No errors in BugSack.
+
+## 45. Buff counter: always there when it should be
+
+- [ ] Buffs > Show the buff counter on, Show it everywhere off. `/tui move`: the box says "Buffs (in
+      dungeons and raids)"; with Show it everywhere on, just "Buffs".
+- [ ] In a dungeon, with no list picked for dungeons and no class buff on you: the counter shows 0/0
+      with a tick. Right-click it: pick a list; the count follows.
+- [ ] `/tui status`: a "buff counter:" line, such as "shown, 3/8, list: ..." or "hidden outside dungeons
+      and raids (Show it everywhere is off)".
+- [ ] No errors in BugSack.

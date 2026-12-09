@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.7] - 2026-12-09
+
+- Buffs: the counter no longer disappears for players who have one of the buffs the game always
+  keeps from addons; those buffs are left out of the count instead. With nothing to count (no list
+  picked, nobody to give a buff) it now shows 0/0, so you can right-click it to pick a list. In Move
+  mode its box says "Buffs (in dungeons and raids)" unless Show it everywhere is on, and `/tui
+  status` says why the counter is hidden, if it is.
+
 ## [0.1.6] - 2026-12-08
 
 - Buffs: each list has **Potions**, items you want in your bags rather than on you (mana potions,

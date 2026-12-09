@@ -123,7 +123,9 @@ end)
 test("buffs: you give yourself a buff once you know the spell", function()
 	local w, ns = load()
 	In(w)
-	ok(not Counter(ns).shown, "nothing you could have: hidden")
+	local counter = Counter(ns)
+	ok(counter.shown, "nothing you could have: there all the same, for its right-click")
+	same({ counter.text, counter.tick, counter.alpha }, { "0/0", true, 0.5 }, "nothing missing")
 	w:Learn(1459)
 	Settle(w)
 	eq(Counter(ns).text, "0/1")
@@ -135,7 +137,7 @@ test("buffs: a party-only buff needs its giver in your raid group", function()
 	Preset(ns, { name = "Fury Raid", party = { battleShout = true } }, "raid")
 	w:SetGroup("raid", { { name = "Grakkar", class = "WARRIOR", subgroup = 2 } }, 1)
 	In(w, HYJAL)
-	ok(not Counter(ns).shown, "their shout doesn't reach another group")
+	eq(Counter(ns).text, "0/0", "their shout doesn't reach another group")
 	w:SetGroup("raid", { { name = "Grakkar", class = "WARRIOR", subgroup = 1 } }, 1)
 	Settle(w)
 	same(Missing(ns), { "Battle Shout" })
@@ -471,7 +473,7 @@ test("buffs: a shaman's weapon spell counts by its imbue on the weapon; a click 
 	same(Missing(ns), { "Windfury Weapon" }, "an oil isn't it")
 	w:Equip(16, nil)
 	Settle(w)
-	ok(not Counter(ns).shown, "no weapon: left out, so nothing to count")
+	eq(Counter(ns).text, "0/0", "no weapon: left out, so nothing to count")
 end)
 
 test("buffs: food whose spell is plain Food counts with Well Fed", function()
@@ -522,6 +524,68 @@ test("buffs: a preset's buffs match by ID or name, Well Fed only by its exact ID
 	w:GainAura(1249520, 900)
 	Settle(w)
 	same(Missing(ns), { "Mage Armor", "Rallying Cry of the Dragonslayer" })
+end)
+
+test("buffs: a buff the game always keeps from addons doesn't hide the counter", function()
+	local w, ns = load({ knownSpells = { 1459 } })
+	Preset(ns, { name = "Arcane Dungeon", entries = { { kind = "spell", ids = { 22783 } } } })
+	w.alwaysSecret = { [99999] = true }
+	w:GainAura(99999, 3600) -- some buff of the game's, nothing to do with the list
+	w:GainAura(10157, 3600) -- Arcane Intellect
+	In(w)
+	ok(Counter(ns).shown)
+	same(Have(ns), { "Arcane Intellect" }, "the others still count")
+	same(Missing(ns), { "Mage Armor" })
+	w:Timmy("status")
+	ok(
+		w.printed[#w.printed - 1]:find(
+			"buff counter: shown, 1/2, list: Arcane Dungeon; 1 of your buffs hidden from addons",
+			1,
+			true
+		)
+	)
+end)
+
+test("buffs: /tui status says why the counter shows or not", function()
+	local w, ns = load({ knownSpells = { 1459 } })
+	local function Status()
+		w.printed = {}
+		w:Slash("status")
+		for _, line in ipairs(w.printed) do
+			local status = line:match("buff counter: (.*)$")
+			if status then
+				return status
+			end
+		end
+	end
+	ns.Set("buffs", false)
+	eq(Status(), "off")
+	ns.Set("buffs", true)
+	Settle(w)
+	eq(Status(), "hidden outside dungeons and raids (Show it everywhere is off)")
+	In(w)
+	eq(Status(), "shown, 0/1, list: Class defaults")
+	w:EnterCombat()
+	eq(Status(), "hidden while the game hides buffs (combat, a boss)")
+	w:LeaveCombat()
+	Settle(w)
+	ns.Set("buffsEverywhere", true)
+	w:Zone(nil)
+	Settle(w)
+	eq(Status(), "shown, 0/1, list: Class defaults", "everywhere")
+end)
+
+test("buffs: in Move mode its box says where it shows", function()
+	local w, ns = load()
+	w:Slash("move")
+	local box
+	for _, each in ipairs(ns.Buffs.Frame().children) do
+		box = box or (each.spec and each)
+	end
+	ok(box:IsVisible())
+	eq(box.label:GetText(), "Buffs (in dungeons and raids)")
+	ns.Set("buffsEverywhere", true)
+	eq(box.label:GetText(), "Buffs", "everywhere")
 end)
 
 test("buffs: hidden in combat and boss encounters, not just for being in an instance", function()
@@ -935,8 +999,8 @@ test("buffs: a list of potions alone keeps the counter, which opens them", funct
 	same(Names(ns.BuffList.Shown().rows), { "Greater Fire Protection Potion" }, "its name once the game sends it")
 	ns.BuffPresets.RemoveEntry(id, 1, "potions")
 	Settle(w)
-	ok(not Counter(ns).shown, "nothing left to show")
-	ok(not ns.BuffList.IsShown())
+	eq(Counter(ns).text, "0/0", "nothing left: there all the same")
+	same(Names(ns.BuffList.Shown().rows), {})
 end)
 
 test("buffs: the window fits a raid's whole list; a longer one, or a small screen, scrolls", function()
@@ -1053,7 +1117,7 @@ test("buffs: the counter moves with the others and resets to its spot", function
 		end
 	end
 	ok(box and box:IsShown(), "a box while moving")
-	eq(box.label:GetText(), "Buffs")
+	eq(box.label:GetText(), "Buffs (in dungeons and raids)")
 	ns.Mover.Lock()
 	ns.Set("buffsX", 100)
 	ns.Set("buffsY", -50)
