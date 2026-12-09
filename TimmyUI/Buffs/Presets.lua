@@ -8,8 +8,12 @@
 --              stones: a temporary enchant on that weapon counts) and other buffs (by spell)
 --   potions    items that only have to be in your bags (mana potions, Dark and Demonic Runes...):
 --              { ids } each, any of them counts; never counted as buffs
--- The profile picks one for dungeons and one for raids. Saved in each profile: buffPresets (the
--- lists), buffPresetNext (the next list's ID) and buffPicks = { dungeon = ID, raid = ID }.
+-- The profile picks one for dungeons and one for raids ("This profile uses it in"), and has the list
+-- the counter uses now: entering a dungeon or a raid makes that place's pick the one in use, and the
+-- counter's right-click switches it without changing the picks. Saved in each profile: buffPresets (the
+-- lists), buffPresetNext (the next list's ID), buffPicks = { dungeon = ID, raid = ID }, buffActive (the
+-- list in use: an ID, or 0 for none; nil: never switched, the pick for here) and buffWhere (where it was
+-- last switched: "outside", "dungeon" or "raid").
 -- A preset travels as an export string: "!TUIB1!" and the game's own encoding (CBOR,
 -- compressed, base64), read back through the same checks as saved data.
 local _, ns = ...
@@ -33,11 +37,16 @@ local VERSION = 1
 local KINDS = { item = true, weapon = true, spell = true }
 local SLOTS = { main = true, off = true }
 local CONTEXTS = { dungeon = true, raid = true }
+local PLACES = { outside = true, dungeon = true, raid = true }
 
 local function Changed()
 	ns.Fire("BUFF_PRESETS_CHANGED")
 end
-ns.On("PROFILE_CHANGED", Changed) -- another profile: its own lists
+-- Another profile: its own lists, and in a dungeon or a raid its pick for there (Presets.Arrive).
+ns.On("PROFILE_CHANGED", function()
+	Presets.Arrive()
+	Changed()
+end)
 
 local function ValidID(id)
 	return type(id) == "number" and id >= 1 and id <= MAX_ID and id == math.floor(id)
@@ -197,6 +206,12 @@ function Presets.CleanProfile(profile)
 		end
 	end
 	profile.buffPicks = picks
+	if not (profile.buffActive == 0 or used[profile.buffActive]) then
+		profile.buffActive = nil
+	end
+	if not PLACES[profile.buffWhere] then
+		profile.buffWhere = nil
+	end
 	return profile
 end
 
@@ -354,6 +369,9 @@ function Presets.Remove(id)
 		if picks[context] == id then
 			picks[context] = nil
 		end
+	end
+	if ns.db.buffActive == id then
+		ns.db.buffActive = nil -- the pick for here, from now on
 	end
 	Changed()
 	return true
@@ -563,7 +581,8 @@ function Presets.Assigned(context)
 	return id and Find(id) and id or nil
 end
 
---- Makes preset `id` (nil: none) the profile's pick for `context`.
+--- Makes preset `id` (nil: none) the profile's pick for `context`. Picked while you are there, it is the
+--- list in use too.
 function Presets.Assign(context, id)
 	if not CONTEXTS[context] or (id ~= nil and not Find(id)) then
 		return false
@@ -571,16 +590,67 @@ function Presets.Assign(context, id)
 	local picks = ns.db.buffPicks
 	if picks[context] ~= id then
 		picks[context] = id
+		if id and context == Presets.Place() and ns.db.buffActive ~= nil then
+			ns.db.buffActive = id
+		end
 		Changed()
 	end
 	return true
 end
 
---- The preset that applies now (nil: none picked) and the context it is for.
+--- Where you are, as a list's pick goes: "dungeon", "raid" or "outside".
+function Presets.Place()
+	local kind = ns.GroupInstance()
+	return kind == "raid" and "raid" or kind == "party" and "dungeon" or "outside"
+end
+
+--- The list in use now, or nil (none: class buffs only). Never switched: the pick for here (outside,
+--- the dungeons' one; the raids' in a raid group).
 function Presets.Active()
-	local context = Presets.Context()
-	local id = Presets.Assigned(context)
-	return id and Find(id) or nil, context
+	local id = ns.db.buffActive
+	if id == nil then
+		id = Presets.Assigned(Presets.Context())
+	end
+	return id and id ~= 0 and Find(id) or nil
+end
+
+--- Uses list `id` (nil: none) from now on, whatever the picks for dungeons and raids say, until you enter
+--- a dungeon or a raid (the counter's right-click).
+function Presets.Use(id)
+	if id ~= nil and not Find(id) then
+		return false
+	end
+	ns.db.buffActive, ns.db.buffWhere = id or 0, Presets.Place()
+	Changed()
+	return true
+end
+
+--- As you arrive somewhere (after a loading screen): entering a dungeon or a raid, that place's pick is the
+--- list in use (none picked: the one in use stays).
+function Presets.Arrive()
+	local place = Presets.Place()
+	if place == ns.db.buffWhere then
+		return
+	end
+	ns.db.buffWhere = place
+	local pick = place ~= "outside" and Presets.Assigned(place)
+	if pick and pick ~= ns.db.buffActive then
+		ns.db.buffActive = pick
+		Changed()
+	end
+end
+
+--- " (dungeons)", " (raids)", " (dungeons, raids)" or "": where the profile uses list `id`.
+function Presets.Marks(id)
+	local dungeon, raid = Presets.Assigned("dungeon") == id, Presets.Assigned("raid") == id
+	if dungeon and raid then
+		return L.BUFF_MARK_BOTH
+	elseif dungeon then
+		return L.BUFF_MARK_DUNGEONS
+	elseif raid then
+		return L.BUFF_MARK_RAIDS
+	end
+	return ""
 end
 
 ------------------------------------------------------------------------------

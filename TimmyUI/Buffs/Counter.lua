@@ -2,9 +2,10 @@
 -- in dungeons and raids (everywhere with "Show it everywhere") while you're out of combat:
 -- the icon of the first one missing (a green tick once all are up) and the count. Half
 -- see-through once complete, whole under the mouse. A click opens the list of what's missing
--- (List.lua); a right-click picks this character's preset for here (dungeons or raids) or
--- opens the presets. /timmy > Buffs. With nothing to count it shows too (0/0): that right-click is
--- how a list gets picked.
+-- (List.lua); a right-click switches the list in use (Presets.lua: until you enter a dungeon or a raid,
+-- where the profile's pick for it is used), leaving those picks as they are, or opens the lists.
+-- /timmy > Buffs. With nothing to count it shows too (0/0): that right-click is how a list gets
+-- switched on.
 --
 -- It hides in combat and boss encounters: the game hides auras from addons then. Moving it:
 -- the Move button or Edit Mode, like the other frames.
@@ -184,28 +185,29 @@ function Buffs.Shown()
 	}
 end
 
---- The right-click menu: this character's preset for here, or the presets page.
+--- The right-click menu: the list in use (marked where the profile uses each), or the lists page.
 function Buffs.OpenMenu(owner)
 	if not (MenuUtil and MenuUtil.CreateContextMenu) then
 		return
 	end
-	local context = Presets.Context()
 	local function IsSelected(value)
-		return (Presets.Assigned(context) or 0) == value
+		local active = Presets.Active()
+		return (active and active.id or 0) == value
 	end
 	local function Select(value)
-		Presets.Assign(context, value ~= 0 and value or nil)
+		Presets.Use(value ~= 0 and value or nil)
 	end
 	MenuUtil.CreateContextMenu(owner, function(_, root)
-		root:CreateTitle(context == "raid" and L.BUFFS_MENU_RAID or L.BUFFS_MENU_DUNGEON)
+		root:CreateTitle(L.BUFFS_MENU_TITLE)
 		root:CreateRadio(L.BUFFS_MENU_NONE, IsSelected, Select, 0)
 		for _, preset in ipairs(Presets.All()) do
-			root:CreateRadio(preset.name, IsSelected, Select, preset.id)
+			root:CreateRadio(preset.name .. Presets.Marks(preset.id), IsSelected, Select, preset.id)
 		end
 		root:CreateDivider()
 		root:CreateButton(L.BUFFS_MENU_EDIT, function()
 			if ns.BuffsPage then
-				ns.BuffsPage.Open(Presets.Assigned(context))
+				local active = Presets.Active()
+				ns.BuffsPage.Open(active and active.id)
 			end
 		end)
 	end)
@@ -297,6 +299,7 @@ function Buffs.Init()
 	end
 	ns.RegisterEvent("PLAYER_ENTERING_WORLD", function()
 		ApplyFont()
+		Presets.Arrive()
 		Buffs.Queue()
 	end)
 	ns.RegisterEvent("PLAYER_LEAVING_WORLD", function()

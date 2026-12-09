@@ -434,8 +434,8 @@ enchantType 2 and timeLeft in milliseconds.
       doesn't come back on its own after the fight. The counter hides in combat and comes back
       a moment after.
 - [ ] At a boss with a roleplay intro (an encounter before combat), the counter hides.
-- [ ] Right-click the counter: "List in dungeons" with your lists; picking one switches the
-      count. In a raid instance it says "List in raids".
+- [ ] Right-click the counter: "List in use" with your lists; picking one switches the count (see
+      section 47).
 - [ ] Export a list; on another character Import the text: a preview, then the list (named
       "X (2)" if the name is taken). Pasting garbage says why it can't be read.
 - [ ] The export window sits above the options window; Escape (box focused) closes only it.
@@ -759,7 +759,7 @@ A new file: restart the game (a /reload doesn't load it).
       OF; a list of your own has an empty one. The names line up with the entries' names.
 - [ ] Add potion: a new row at the list's end, ready for IDs. Type "20520, 12662": "Dark Rune, Demonic
       Rune" with the rune's icon. Up, down and remove work; the entries stay as they were.
-- [ ] With the list scrolled to the potions, Add entry scrolls up to the new entry's row.
+- [ ] With the list scrolled to the potions, Add item scrolls up to the new entry's row.
 - [ ] The counter's window ends with POTIONS: those in your bags ticked, with how many (a row's items
       together), the others' names and 0 in red. The tooltip is the item's, without a click line, and
       clicking the row drinks nothing.
@@ -852,3 +852,17 @@ New files: restart the game (a /reload doesn't load them).
 - [ ] `/tui status`: a "buff counter:" line, such as "shown, 3/8, list: ..." or "hidden outside dungeons
       and raids (Show it everywhere is off)".
 - [ ] No errors in BugSack.
+
+## 46. Buff lists: the add buttons under their rows
+
+- [ ] Buffs > Lists: **Add item** sits right under the last item (or buff) row, **Add potion** right under
+      the last potion. Each moves down as a row is added and stays in view, so it can be clicked again.
+- [ ] A full list (40 items, 20 potions) says so beside that button.
+
+## 47. Buff counter: the list in use
+
+- [ ] Lists tab: one list ticked for Dungeons, another for Raids. In town (Show it everywhere on),
+      right-click the counter: "List in use", each list marked "(dungeons)" or "(raids)". Pick a third
+      one: the counter follows, and the Lists tab's ticks are as they were. Pick None: the same.
+- [ ] Enter a dungeon: its list is in use. Switch to another there; after a /reload it is still in use.
+- [ ] Enter a raid: the raids' list. Back in town it stays; the next dungeon brings the dungeons' list.

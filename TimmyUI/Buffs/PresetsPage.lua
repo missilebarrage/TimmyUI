@@ -4,8 +4,9 @@
 -- it in dungeons and in raids. Under it, the class buffs it expects (ticked: counted once someone in
 -- the group can give them) and the blessings it wants, then its entries, a row each: what
 -- kind it is (Item: its buff on you; Weapon: an oil or stone on that weapon; Buff: a spell's
--- buff on you), its IDs, what counts, remove, up and down. Under them its potions (items that only
--- have to be in your bags), a row each: its IDs, their names, remove, up and down.
+-- buff on you), its IDs, what counts, remove, up and down, and Add item under them. Then its potions
+-- (items that only have to be in your bags), a row each: its IDs, their names, remove, up and down,
+-- and Add potion under them.
 local _, ns = ...
 local L = ns.L
 local Data = ns.BuffData
@@ -20,6 +21,7 @@ local PAD = 45
 local ROW_HEIGHT = 36
 local TABLE_TOP = 50 -- a table's title and column names, over its first row
 local TABLE_GAP = 24 -- between the entries' table and the potions'
+local ADD_GAP, ADD_HEIGHT = 10, 28 -- a table's add button, under its last row
 local MARGIN = 8 -- under the last row
 local GRID_ROW = 28
 local GRID_COLUMNS = { 0, 283, 566 }
@@ -174,10 +176,17 @@ local function Entry(row)
 	return preset and preset[row.which][row.index]
 end
 
-local function SetStatus(text)
-	if status then
-		status:SetText(text or "")
+-- Says `text` under the lists, or beside table `host`'s add button; any other message goes.
+local function SetStatus(text, host)
+	if not status then
+		return
 	end
+	status:SetText("")
+	for _, each in pairs(tables) do
+		each.status:SetText("")
+	end
+	local target = host and host.status or status
+	target:SetText(text or "")
 end
 
 ------------------------------------------------------------------------------
@@ -346,9 +355,12 @@ local function NewRow(host, index)
 	return row
 end
 
--- The table of the list's field `which`: its title and column names ({ text, x }); its rows come as
--- needed, and BuffsPage.Refresh puts it in its place.
-local function NewTable(which, title, columns)
+local AddRow
+
+-- The table of the list's field `which`: its title and column names ({ text, x }), then its rows (they
+-- come as needed, and BuffsPage.Refresh puts the table in its place), then its button `add` that adds one
+-- of kind `kind` (`full` says why when it can't).
+local function NewTable(which, title, columns, add, kind, full)
 	local host = CreateFrame("Frame", nil, content)
 	host:SetSize(CONTENT_WIDTH, TABLE_TOP)
 	host.which, host.rows = which, {}
@@ -358,37 +370,33 @@ local function NewTable(which, title, columns)
 		label:SetPoint("TOPLEFT", host, "TOPLEFT", column[2], -30)
 		label:SetText(column[1]:upper())
 	end
+	host.add = Widgets.Button(host, add, 140, ADD_HEIGHT)
+	host.add:SetScript("OnClick", function()
+		AddRow(which, kind, full)
+	end)
+	host.status = Theme.Text(host, 12, Theme.WHITE.dim)
+	host.status:SetPoint("LEFT", host.add, "RIGHT", 14, 0)
 	tables[which] = host
+	return host
 end
 
--- Adds an empty row to table `which`, ready for its IDs and in view; `full` says why when it can't.
-local function AddRow(which, kind, full)
+-- Adds an empty row to table `which`, ready for its IDs and in view with the add button under it; `full`
+-- says why when it can't.
+function AddRow(which, kind, full)
 	local index = selected and Presets.AddEntry(selected, { kind = kind, ids = {} }, which)
-	SetStatus(not index and full or "")
 	local host = tables[which]
+	SetStatus(not index and full or "", host)
 	local row = host.rows[index]
 	if row then
 		row.ids:SetFocus()
 		local top = host.top + TABLE_TOP + (index - 1) * ROW_HEIGHT
-		local bottom = top + ROW_HEIGHT + MARGIN
+		local bottom = top + ROW_HEIGHT + ADD_GAP + ADD_HEIGHT + MARGIN
 		scroll:ScrollTo(math.max(bottom - scroll:GetHeight(), math.min(top, scroll.offset)))
 	end
 end
 
 ------------------------------------------------------------------------------
 -- The page
-
-local function Marks(id)
-	local dungeon, raid = Presets.Assigned("dungeon") == id, Presets.Assigned("raid") == id
-	if dungeon and raid then
-		return L.BUFF_MARK_BOTH
-	elseif dungeon then
-		return L.BUFF_MARK_DUNGEONS
-	elseif raid then
-		return L.BUFF_MARK_RAIDS
-	end
-	return ""
-end
 
 local function StopConfirming()
 	confirming = 0
@@ -417,8 +425,6 @@ function BuffsPage.Refresh()
 		controls.raids,
 		controls.raidsLabel,
 		scroll,
-		controls.add,
-		controls.addPotion,
 	}) do
 		widget:SetShown(any)
 	end
@@ -445,7 +451,9 @@ function BuffsPage.Refresh()
 		host.top = y
 		host:ClearAllPoints()
 		host:SetPoint("TOPLEFT", content, "TOPLEFT", 0, -y)
-		host:SetHeight(TABLE_TOP + count * ROW_HEIGHT)
+		host:SetHeight(TABLE_TOP + count * ROW_HEIGHT + ADD_GAP + ADD_HEIGHT)
+		host.add:ClearAllPoints()
+		host.add:SetPoint("TOPLEFT", host, "TOPLEFT", 0, -(TABLE_TOP + count * ROW_HEIGHT + ADD_GAP))
 		for index = 1, count do
 			Fill(host.rows[index] or NewRow(host, index))
 		end
@@ -630,7 +638,7 @@ function BuffsPage.Attach(host)
 		choices = function()
 			local list = {}
 			for _, preset in ipairs(Presets.All()) do
-				list[#list + 1] = { preset.id, preset.name .. Marks(preset.id) }
+				list[#list + 1] = { preset.id, preset.name .. Presets.Marks(preset.id) }
 			end
 			return list
 		end,
@@ -701,7 +709,7 @@ function BuffsPage.Attach(host)
 
 	scroll = Widgets.ScrollArea(page)
 	scroll:SetPoint("TOPLEFT", controls.nameLabel, "BOTTOMLEFT", 0, -22)
-	scroll:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -PAD, 64)
+	scroll:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -PAD, 24)
 	content = scroll.child
 	content:SetWidth(CONTENT_WIDTH)
 
@@ -741,21 +749,26 @@ function BuffsPage.Attach(host)
 
 	-- The entries and the potions. Column starts, matching NewRow: dropdown 8 + 130 + 10, icon 22 + 10,
 	-- IDs 130 + 10; a potion's icon 8 + 22 + 10, IDs 270 + 10.
-	NewTable("entries", L.BUFF_ENTRIES, { { L.BUFF_KIND, 8 }, { L.BUFF_IDS, 180 }, { L.BUFF_COUNTS_AS, 320 } })
-	NewTable("potions", L.BUFFS_POTIONS, { { L.BUFF_IDS, 40 }, { L.BUFF_ANY_OF, 320 } })
-
-	controls.add = Widgets.Button(page, L.BUFF_ADD, 160, 32)
-	controls.add:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", PAD, 18)
-	controls.add:SetScript("OnClick", function()
-		AddRow("entries", "item", L.BUFF_ENTRIES_FULL)
-	end)
-	controls.addPotion = Widgets.Button(page, L.BUFF_ADD_POTION, 160, 32)
-	controls.addPotion:SetPoint("LEFT", controls.add, "RIGHT", 10, 0)
-	controls.addPotion:SetScript("OnClick", function()
-		AddRow("potions", "potion", L.BUFF_POTIONS_FULL)
-	end)
+	local entries = NewTable(
+		"entries",
+		L.BUFF_ENTRIES,
+		{ { L.BUFF_KIND, 8 }, { L.BUFF_IDS, 180 }, { L.BUFF_COUNTS_AS, 320 } },
+		L.BUFF_ADD,
+		"item",
+		L.BUFF_ENTRIES_FULL
+	)
+	local potions = NewTable(
+		"potions",
+		L.BUFFS_POTIONS,
+		{ { L.BUFF_IDS, 40 }, { L.BUFF_ANY_OF, 320 } },
+		L.BUFF_ADD_POTION,
+		"potion",
+		L.BUFF_POTIONS_FULL
+	)
+	controls.add, controls.addPotion = entries.add, potions.add
+	-- A message about the lists themselves (50 at most), under them.
 	status = Theme.Text(page, 12, Theme.WHITE.dim)
-	status:SetPoint("LEFT", controls.addPotion, "RIGHT", 14, 0)
+	status:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", PAD, 6)
 	controls.status = status
 
 	page:SetScript("OnShow", BuffsPage.Refresh)

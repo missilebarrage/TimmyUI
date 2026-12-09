@@ -14,7 +14,8 @@
 -- once, then PROFILE_CHANGED. Not in combat: some frames can't change then.
 --
 -- Saved in TimmyUIDB.profiles: [name] = { <settings>, rules = { ... }, craft = { ... },
--- buffPresets = { ... }, buffPresetNext = n, buffPicks = { dungeon = ID, raid = ID } }.
+-- buffPresets = { ... }, buffPresetNext = n, buffPicks = { dungeon = ID, raid = ID }, buffActive = ID or 0,
+-- buffWhere = "outside", "dungeon" or "raid" }.
 local _, ns = ...
 local L = ns.L
 
@@ -29,7 +30,14 @@ local active, activeName -- the profile in use and its name
 local me -- this character's GUID, once the game says it
 
 -- The keys a profile holds: every setting, the messages and the buff lists.
-local IN_PROFILE = { rules = true, buffPresets = true, buffPresetNext = true, buffPicks = true }
+local IN_PROFILE = {
+	rules = true,
+	buffPresets = true,
+	buffPresetNext = true,
+	buffPicks = true,
+	buffActive = true,
+	buffWhere = true,
+}
 for key in pairs(ns.DEFAULTS) do
 	IN_PROFILE[key] = true
 end

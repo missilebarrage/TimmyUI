@@ -394,7 +394,9 @@ Spellblasting potions, a mage's mana gems. In the window each is ticked while yo
 while you have none. They never count as buffs (the counter's 6/8 leaves them out), and clicking one
 doesn't drink it.
 
-Right-click the counter to pick the profile's list for here, or to open the lists. The counter and
+Right-click the counter to switch the list it uses (each marked where the profile uses it), or to open
+the lists. A switch never changes what the profile uses where: the list stays in use until you enter
+a dungeon or a raid, which switches to the profile's list for there. The counter and
 the list hide in combat and during boss encounters, when the game hides buffs from addons; the list
 closes as a fight starts (its buttons are the game's secure ones) and opens again only on a click.
 

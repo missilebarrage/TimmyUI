@@ -168,8 +168,16 @@ test("buff presets page: the potions have their own rows under the entries: IDs 
 	local id = ns.BuffPresets.Add({ name = "Arcane", entries = { { kind = "item", ids = { 13454 } } } })
 	local controls = Show(ns)
 	local preset = ns.BuffPresets.Get(id)
+	eq(controls.add:GetText(), "Add item")
 	eq(controls.addPotion:GetText(), "Add potion")
-	same({ controls.addPotion:GetPoint(1) }, { "LEFT", controls.add, "RIGHT", 10, 0 }, "beside Add entry")
+	local tables = ns.BuffsPage.Tables()
+	same(
+		{ controls.add:GetPoint(1) },
+		{ "TOPLEFT", tables.entries, "TOPLEFT", 0, -(50 + 36 + 10) },
+		"under the entries"
+	)
+	same({ controls.addPotion:GetPoint(1) }, { "TOPLEFT", tables.potions, "TOPLEFT", 0, -(50 + 10) }, "and the potions")
+	same({ controls.add:GetSize() }, { 140, 28 })
 	local entries, rows = ns.BuffsPage.Rows(), ns.BuffsPage.Rows("potions")
 	same(Labels(rows), {})
 	controls.addPotion:Click()
@@ -192,6 +200,11 @@ test("buff presets page: the potions have their own rows under the entries: IDs 
 	row.ids.scripts.OnEscapePressed(row.ids)
 	eq(row.ids:GetText(), "13444, 13443, 99999999", "Escape keeps what was there")
 	controls.addPotion:Click()
+	same(
+		{ controls.addPotion:GetPoint(1) },
+		{ "TOPLEFT", tables.potions, "TOPLEFT", 0, -(50 + 2 * 36 + 10) },
+		"down as one comes"
+	)
 	rows[2].ids:SetText("20520 12662")
 	rows[2].ids:ClearFocus()
 	same(Labels(rows), { "Major Mana Potion, Superior Mana Potion, Item 99999999", "Dark Rune, Demonic Rune" })
@@ -216,7 +229,7 @@ test("buff presets page: the potions have their own rows under the entries: IDs 
 	same({ entries[1].kind:GetText(), entries[1].slot:GetText() }, { "Weapon", "Off hand" })
 	ns.BuffPresets.Remove(other)
 	ns.BuffPresets.Remove(id)
-	ok(not controls.addPotion:IsShown(), "no list: nothing to add to")
+	ok(not controls.addPotion:IsVisible(), "no list: nothing to add to")
 end)
 
 test("buff presets page: the potions' table follows the entries; a new row scrolls into view", function()
@@ -234,9 +247,9 @@ test("buff presets page: the potions' table follows the entries; a new row scrol
 	local first = Top("entries")
 	local party = math.ceil(#ns.BuffData.PARTY / 3) * 28
 	eq(first, 30 + party + 6 + 28 + 20, "under the party buffs and the blessings")
-	eq(tables.entries:GetHeight(), 50 + 10 * 36, "its title and column names, then its rows")
-	eq(Top("potions"), first + 50 + 10 * 36 + 24)
-	eq(scroll.contentHeight, Top("potions") + 50 + 36 + 8, "down to the last potion")
+	eq(tables.entries:GetHeight(), 50 + 10 * 36 + 10 + 28, "its title and column names, its rows, its button")
+	eq(Top("potions"), first + 50 + 10 * 36 + 10 + 28 + 24)
+	eq(scroll.contentHeight, Top("potions") + 50 + 36 + 10 + 28 + 8, "down to Add potion")
 	local row = tables.entries.rows[3]
 	same({ row:GetPoint(1) }, { "TOPLEFT", tables.entries, "TOPLEFT", 0, -50 - 2 * 36 })
 	same({ row:GetSize() }, { 850, 36 })
@@ -257,13 +270,13 @@ test("buff presets page: the potions' table follows the entries; a new row scrol
 	end
 	same(texts, { "POTIONS", "IDS", "ANY OF" })
 	ns.BuffPresets.RemoveEntry(id, 1)
-	eq(Top("potions"), first + 50 + 9 * 36 + 24, "up as an entry goes")
+	eq(Top("potions"), first + 50 + 9 * 36 + 10 + 28 + 24, "up as an entry goes")
 	scroll:SetHeight(300)
 	scroll:Update()
 	eq(scroll.offset, 0)
 	controls.addPotion:Click()
 	local potion = Top("potions") + 50 + 36 -- the second one's top
-	eq(scroll.offset, potion + 36 + 8 - 300, "its row at the bottom")
+	eq(scroll.offset, potion + 36 + 10 + 28 + 8 - 300, "its row at the bottom, Add potion under it")
 	eq(scroll.offset, scroll.range, "the list's end")
 	controls.add:Click()
 	local entry = first + 50 + 9 * 36 -- the tenth one's top
@@ -288,15 +301,31 @@ test("buff presets page: a full list says so, until the next row", function()
 	end
 	local id = ns.BuffPresets.Add({ name = "Arcane", potions = potions })
 	local controls = Show(ns)
+	local tables = ns.BuffsPage.Tables()
 	controls.addPotion:Click()
-	eq(controls.status:GetText(), "A list holds up to 20 potions.")
+	eq(tables.potions.status:GetText(), "A list holds up to 20 potions.")
+	same({ tables.potions.status:GetPoint(1) }, { "LEFT", controls.addPotion, "RIGHT", 14, 0 }, "beside its button")
 	eq(#ns.BuffPresets.Get(id).potions, 20)
 	for i = 1, 40 do
 		controls.add:Click()
-		eq(controls.status:GetText(), "", "entry " .. i)
+		eq(tables.potions.status:GetText(), "", "entry " .. i)
+		eq(tables.entries.status:GetText(), "")
 	end
 	controls.add:Click()
-	eq(controls.status:GetText(), "A list holds up to 40 entries.")
+	eq(tables.entries.status:GetText(), "A list holds up to 40 entries.")
+end)
+
+test("buff presets page: with 50 lists, Copy says so under them", function()
+	local _, ns = load()
+	for i = 1, 50 do
+		ns.BuffPresets.Add({ name = "List " .. i })
+	end
+	local controls = Show(ns)
+	controls.copy:Click()
+	eq(controls.status:GetText(), "You have 50 lists: remove one first.")
+	same({ controls.status:GetPoint(1) }, { "BOTTOMLEFT", ns.BuffsPage.Page(), "BOTTOMLEFT", 45, 6 })
+	controls.add:Click()
+	eq(controls.status:GetText(), "", "one message at a time")
 end)
 
 test("buff presets page: Delete asks once, then deletes", function()

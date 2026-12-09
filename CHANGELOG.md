@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.8] - 2026-12-09
+
+- Buffs > Lists: **Add item** (was Add entry) sits right under the list's items, and **Add potion**
+  right under its potions.
+- Buffs: the counter's right-click switches the list in use without changing what the profile uses
+  in dungeons and raids (it changed those ticks). Entering a dungeon or a raid switches to the profile's
+  list for there; the right-click menu marks each list with where the profile uses it.
+
 ## [0.1.7] - 2026-12-09
 
 - Buffs: the counter no longer disappears for players who have one of the buffs the game always
