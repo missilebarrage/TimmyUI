@@ -5,7 +5,7 @@
 -- { type = "toggle" | "check" | "slider" | "dropdown", key, label, tooltip }, with min, max,
 -- step and format for a slider and choices for a dropdown; they read and write TimmyUI's
 -- setting `key` (ns.Get, ns.Set) unless they bring their own get and set. A button:
--- { type = "button", label, text, tooltip, onClick }. Two items share a row, side by side. A
+-- { type = "button", label, text, tooltip, onClick (given the button) }. Two items share a row, side by side. A
 -- dropdown's choices can be a function (read as it opens); `disabled` (a function) dims a setting
 -- while it returns why it can't be used.
 local _, ns = ...
@@ -243,6 +243,20 @@ local function Loot()
 		Toggle("rememberBinds", L.OPTION_REMEMBER_BINDS, L.OPTION_REMEMBER_BINDS_TOOLTIP),
 		Button(L.OPTION_FORGET_BINDS, L.BUTTON_FORGET_BINDS, L.OPTION_FORGET_BINDS_TOOLTIP, function()
 			ns.Print(L.BINDS_FORGOTTEN:format(ns.BindConfirm.Forget()))
+		end),
+		Header(L.LOOT_COUNCIL),
+		Toggle("lootCouncil", L.OPTION_LC_POPUPS, L.OPTION_LC_POPUPS_TOOLTIP),
+		Toggle("lootCouncilRun", L.OPTION_LC_RUN, L.OPTION_LC_RUN_TOOLTIP),
+		Button(L.OPTION_LC_COUNCIL, L.BUTTON_LC_COUNCIL, L.OPTION_LC_COUNCIL_TOOLTIP, function(button)
+			ns.LootBoard.CouncilMenu(button)
+		end),
+		Button(L.OPTION_LC_OPEN, L.BUTTON_LC_OPEN, L.OPTION_LC_OPEN_TOOLTIP, function()
+			ns.Window.Close()
+			ns.LootBoard.Open()
+		end),
+		Button(L.OPTION_TEST, L.BUTTON_LC_TEST, L.LC_TEST_TOOLTIP, function()
+			ns.Window.Close()
+			ns.LootBoard.Test()
 		end),
 	}
 end

@@ -184,6 +184,7 @@ local function Cards()
 				Setting("lootRolls", L.OPTION_LOOT_ROLLS_TOOLTIP),
 				Setting("lootPrice", L.OPTION_LOOT_PRICE_TOOLTIP),
 				Setting("rememberBinds", L.OPTION_REMEMBER_BINDS_TOOLTIP),
+				Setting("lootCouncilRun", L.WIZARD_LC_RUN_TOOLTIP),
 			},
 		},
 		{ step = 3, column = 1, name = L.GROUP_SOCIAL, features = { guildSearch, guildLog } },

@@ -206,8 +206,8 @@ local function Control(cell, item)
 		return Widgets.Dropdown(cell, { get = get, set = set, choices = item.choices, width = 180 })
 	elseif item.type == "button" then
 		local button = Widgets.Button(cell, item.text, 150, 30)
-		button:SetScript("OnClick", function()
-			item.onClick()
+		button:SetScript("OnClick", function(self)
+			item.onClick(self)
 		end)
 		return button
 	end

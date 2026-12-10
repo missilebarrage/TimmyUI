@@ -1,0 +1,325 @@
+-- Loot council, a raider's window: the session's items, the newest first, each with Need and Pass, a note
+-- and what you wear where it goes (its item level against the drop's). An answer can change until the item
+-- is awarded; then its winner shows instead. It opens by itself as items come (after the fight during
+-- one), with "Loot council popups" on; /tui loot opens it too. In the popover look; drag it by any empty
+-- part, its X or Escape closes it.
+local _, ns = ...
+local L = ns.L
+local Popover = ns.Popover
+local Widgets = ns.Widgets
+local Session = ns.LootSession
+
+local Answer = {}
+ns.LootAnswer = Answer
+
+local WIDTH = 560
+local ROW = 54
+local ICON = 36
+local GEAR = 20
+local MAX_VIEW = 7 * ROW
+local QUALITY = { [2] = "1eff00", [3] = "0070dd", [4] = "a335ee", [5] = "ff8000" }
+local GREEN, RED = { 0.4, 0.86, 0.4 }, { 1, 0.35, 0.35 }
+local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
+
+local popover, fonts, empty
+local rows = {}
+local pending = false -- to open once the fight is over
+
+--- An item's text: its link, or (without a name in it) its name in its quality's colour.
+function Answer.ItemText(link, quality)
+	if type(link) == "string" and link:find("|h%[") then
+		return link
+	end
+	local id = Session.ItemID(link)
+	local name = id and ns.ItemName(id) or (id and "Item " .. id) or "?"
+	return "|cff" .. (QUALITY[quality] or "ffffff") .. "[" .. name .. "]|r"
+end
+
+--- An item's icon (a question mark while the game doesn't know it).
+function Answer.ItemIcon(link)
+	local id = Session.ItemID(link)
+	return id and ns.ItemIcon(id) or QUESTION
+end
+local ItemIcon = Answer.ItemIcon
+
+--- An item's line under its name: where it is worn, its item level, the boss it's from.
+function Answer.Detail(item)
+	local id = Session.ItemID(item.link)
+	local equip = id and C_Item.GetItemInfoInstant and select(4, C_Item.GetItemInfoInstant(id))
+	local level = Session.ItemLevel(item.link)
+	local parts = {}
+	parts[#parts + 1] = equip and equip ~= "" and _G[equip] or nil
+	parts[#parts + 1] = level and tostring(level) or nil
+	parts[#parts + 1] = item.from
+	return table.concat(parts, "  ·  ")
+end
+
+--- "+7" in green, "-3" in red, "" without both levels.
+function Answer.Difference(drop, worn)
+	if not (drop and worn) then
+		return ""
+	end
+	local difference = drop - worn
+	local color = difference > 0 and GREEN or difference < 0 and RED or { 1, 1, 1 }
+	return ("|cff%02x%02x%02x%s%d|r"):format(
+		color[1] * 255,
+		color[2] * 255,
+		color[3] * 255,
+		difference > 0 and "+" or "",
+		difference
+	)
+end
+
+local function ShowLink(frame)
+	if frame.link then
+		GameTooltip:SetOwner(frame, "ANCHOR_RIGHT")
+		GameTooltip:SetHyperlink(frame.link)
+		GameTooltip:Show()
+	end
+end
+
+-- A small icon that shows its item's tooltip: { frame, icon, text }.
+function Answer.GearIcon(parent, font, size)
+	local frame = CreateFrame("Frame", nil, parent)
+	frame:SetSize(size, size)
+	frame:EnableMouse(true)
+	frame:SetScript("OnEnter", ShowLink)
+	frame:SetScript("OnLeave", GameTooltip_Hide)
+	frame.icon = frame:CreateTexture(nil, "ARTWORK")
+	frame.icon:SetAllPoints()
+	frame.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+	frame.text = Popover.Text(parent, font)
+	frame.text:SetPoint("LEFT", frame, "RIGHT", 4, 0)
+	return frame
+end
+
+------------------------------------------------------------------------------
+-- The rows
+
+local function Submit(row, answer)
+	if row.index then
+		Session.Answer(row.index, answer, row.note:GetText())
+	end
+end
+
+local function NewRow()
+	local row = CreateFrame("Frame", nil, popover.list)
+	row:SetSize(WIDTH, ROW - 4)
+	row.band = Popover.Fill(row, Popover.COLORS.rowEven)
+	row.item = Answer.GearIcon(row, fonts.small, ICON)
+	row.item:SetPoint("LEFT", row, "LEFT", 4, 0)
+	row.name = Popover.Text(row, fonts.body)
+	row.name:SetPoint("TOPLEFT", row, "TOPLEFT", ICON + 14, -8)
+	row.name:SetPoint("RIGHT", row, "LEFT", 290, 0)
+	row.detail = Popover.Text(row, fonts.small)
+	row.detail:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -4)
+	row.detail:SetPoint("RIGHT", row, "LEFT", 290, 0)
+	row.detail:SetTextColor(1, 1, 1, Popover.DIM)
+	row.gear = {}
+	for index = 1, 2 do
+		local gear = Answer.GearIcon(row, fonts.small, GEAR)
+		gear:SetPoint("LEFT", row, "LEFT", 296 + (index - 1) * 62, 0)
+		row.gear[index] = gear
+	end
+	row.need = Popover.Button(row, L.LC_NEED, 64, 22, fonts.small)
+	row.need:SetPoint("TOPRIGHT", row, "TOPRIGHT", -72, -3)
+	row.need:SetScript("OnClick", function()
+		Submit(row, "need")
+	end)
+	row.pass = Popover.Button(row, L.LC_PASS, 64, 22, fonts.small)
+	row.pass:SetPoint("TOPRIGHT", row, "TOPRIGHT", -4, -3)
+	row.pass:SetScript("OnClick", function()
+		Submit(row, "pass")
+	end)
+	row.note = Widgets.EditBox(row, 132, 20, L.LC_NOTE)
+	row.note:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -4, 3)
+	row.note:SetMaxLetters(Session.MAX_NOTE)
+	-- A note typed after answering goes with the answer again.
+	row.note.OnCommit = function(box)
+		local cancelled = box.cancelled
+		box.cancelled = nil
+		local session = Session.Current()
+		local mine = session and row.index and session.mine[row.index]
+		if cancelled then
+			box:SetText(mine and mine.note or "")
+		elseif mine and (mine.note or "") ~= box:GetText() then
+			Session.Answer(row.index, mine.answer, box:GetText())
+		end
+	end
+	row.winner = Popover.Text(row, fonts.body, "RIGHT")
+	row.winner:SetPoint("RIGHT", row, "RIGHT", -8, 0)
+	rows[#rows + 1] = row
+	return row
+end
+
+local function FillRow(row, index, item, mine, y)
+	row.index = index
+	row:ClearAllPoints()
+	row:SetPoint("TOPLEFT", popover.list, "TOPLEFT", 0, -y)
+	row.item.link = item.link
+	row.item.icon:SetTexture(ItemIcon(item.link))
+	row.name:SetText(Answer.ItemText(item.link, item.quality))
+	local level = Session.ItemLevel(item.link)
+	row.detail:SetText(Answer.Detail(item))
+	-- What you wear there now.
+	local slots = Session.Slots(item.link)
+	for number, gear in ipairs(row.gear) do
+		local worn = slots[number] and GetInventoryItemLink("player", slots[number])
+		gear.link = worn
+		gear:SetShown(worn ~= nil)
+		gear.text:SetShown(worn ~= nil)
+		if worn then
+			gear.icon:SetTexture(ItemIcon(worn))
+			local wornLevel = Session.ItemLevel(worn)
+			gear.text:SetText((wornLevel or "") .. " " .. Answer.Difference(level, wornLevel))
+		end
+	end
+	local open = not item.award
+	row.need:SetShown(open)
+	row.pass:SetShown(open)
+	row.note:SetShown(open)
+	row.winner:SetShown(not open)
+	row.need:SetActive(mine and mine.answer == "need")
+	row.pass:SetActive(mine and mine.answer == "pass")
+	if open and not row.note:HasFocus() then
+		row.note:SetText(mine and mine.note or "")
+	end
+	if not open then
+		local you = item.award == ns.LootComm.Me()
+		row.winner:SetText(
+			L.LC_AWARDED:format(you and L.LC_YOU or ns.ClassColored(item.awardName or "?", item.awardClass))
+		)
+	end
+	row:Show()
+end
+
+local function Build()
+	local session = Session.Current()
+	local y, used = 0, 0
+	if session then
+		popover.subtitle:SetText(session.test and L.LC_TEST or session.mlName or "")
+		for index = #session.items, 1, -1 do
+			local item = session.items[index]
+			if not item.removed then
+				used = used + 1
+				FillRow(rows[used] or NewRow(), index, item, session.mine[index], y)
+				y = y + ROW
+			end
+		end
+	else
+		popover.subtitle:SetText("")
+	end
+	for index = used + 1, #rows do
+		rows[index]:Hide()
+		rows[index].index = nil
+	end
+	empty:SetText(used == 0 and L.LC_NO_ITEMS or "")
+	popover:Size(WIDTH, math.max(y, ROW), MAX_VIEW)
+end
+
+local function Create()
+	fonts = Popover.NewFonts("TimmyUILootCouncil")
+	popover = Popover.New({
+		name = "TimmyUILootCouncil",
+		title = L.LC_TITLE,
+		fonts = fonts,
+		wheelStep = function()
+			return ROW
+		end,
+	})
+	empty = Popover.Text(popover.list, fonts.body)
+	empty:SetPoint("TOPLEFT", popover.list, "TOPLEFT", 4, -ROW / 3)
+	empty:SetTextColor(1, 1, 1, Popover.DIM)
+	popover:Window()
+	popover.frame:SetPoint("TOP", UIParent, "TOP", 0, -140)
+end
+
+function Answer.Show()
+	if not popover then
+		Create()
+	end
+	popover.offset = 0
+	Build()
+	popover.frame:Show()
+	popover.frame:Raise()
+end
+
+function Answer.IsShown()
+	return popover ~= nil and popover.frame:IsShown()
+end
+
+function Answer.Toggle()
+	if Answer.IsShown() then
+		popover.frame:Hide()
+	else
+		Answer.Show()
+	end
+end
+
+function Answer.Init()
+	ns.On("LOOT_COUNCIL_CHANGED", function()
+		if Answer.IsShown() then
+			Build()
+		end
+	end)
+	-- New items: the window, once out of a fight.
+	ns.On("LOOT_COUNCIL_NEW", function()
+		if not ns.db.lootCouncil then
+			return
+		end
+		if InCombatLockdown() then
+			pending = true
+		else
+			Answer.Show()
+		end
+	end)
+	ns.RegisterEvent("PLAYER_REGEN_ENABLED", function()
+		if pending then
+			pending = false
+			Answer.Show()
+		end
+	end)
+	ns.RegisterEvent("ITEM_DATA_LOAD_RESULT", function()
+		if Answer.IsShown() then
+			Build()
+		end
+	end)
+	ns.On("SETTING_CHANGED", function(key)
+		if key == "font" and fonts then
+			Popover.ApplyFonts(fonts)
+		end
+	end)
+end
+
+--- For tests: { shown, subtitle, empty, rows = { { index, name, detail, gear = { text, link }, need, pass
+--- (picked), note, winner (shown: its text), frame } } }.
+function Answer.Shown()
+	local out = { shown = Answer.IsShown(), rows = {} }
+	if not popover then
+		return out
+	end
+	out.subtitle, out.empty, out.frame = popover.subtitle:GetText(), empty:GetText(), popover.frame
+	for _, row in ipairs(rows) do
+		if row:IsShown() then
+			local gear = {}
+			for _, each in ipairs(row.gear) do
+				if each:IsShown() then
+					gear[#gear + 1] = { text = each.text:GetText(), link = each.link }
+				end
+			end
+			out.rows[#out.rows + 1] = {
+				index = row.index,
+				name = row.name:GetText(),
+				detail = row.detail:GetText(),
+				gear = gear,
+				need = row.need:IsShown() and row.need.active == true,
+				pass = row.pass:IsShown() and row.pass.active == true,
+				open = row.need:IsShown(),
+				note = row.note,
+				winner = row.winner:IsShown() and row.winner:GetText() or nil,
+				frame = row,
+			}
+		end
+	end
+	return out
+end

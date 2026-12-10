@@ -158,6 +158,50 @@ function Popover.CloseGlyph(button)
 	button.strokes = strokes
 end
 
+--- A small flat button in `parent`, its text in `font`: dim, brighter under the mouse. button:SetActive(on)
+--- marks it picked, in the accent colour; button.tooltip, a line shown under it.
+function Popover.Button(parent, text, width, height, font)
+	local button = CreateFrame("Button", nil, parent)
+	button:SetSize(width, height)
+	Popover.Fill(button, { 1, 1, 1, 0.06 })
+	button.edges = Popover.Border(button, { 1, 1, 1, 0.15 })
+	button.text = Popover.Text(button, font, "CENTER")
+	button.text:SetPoint("LEFT", button, "LEFT", 4, 0)
+	button.text:SetPoint("RIGHT", button, "RIGHT", -4, 0)
+	button.text:SetText(text)
+	local function Paint(hover)
+		local r, g, b, a = 1, 1, 1, hover and 0.35 or 0.15
+		if button.active then
+			r, g, b = Popover.Accent()
+			a = 0.9
+		end
+		for _, edge in ipairs(button.edges) do
+			edge:SetColorTexture(r, g, b, a)
+		end
+		button.text:SetTextColor(r, g, b, (hover or button.active) and 1 or Popover.DIM)
+	end
+	button:SetScript("OnEnter", function()
+		Paint(true)
+		if button.tooltip then
+			GameTooltip:SetOwner(button, "ANCHOR_BOTTOM")
+			GameTooltip:SetText(button.tooltip, 1, 1, 1, 1, true)
+			GameTooltip:Show()
+		end
+	end)
+	button:SetScript("OnLeave", function()
+		Paint(false)
+		if button.tooltip then
+			GameTooltip_Hide()
+		end
+	end)
+	function button.SetActive(self, on)
+		self.active = on or nil
+		Paint(self:IsMouseOver())
+	end
+	Paint(false)
+	return button
+end
+
 --- A small check box in `parent`: dark with a hairline edge, its green tick in box.tick.
 function Popover.CheckBox(parent, size)
 	local box = CreateFrame("Frame", nil, parent)

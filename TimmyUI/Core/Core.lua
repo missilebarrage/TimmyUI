@@ -134,6 +134,10 @@ ns.DEFAULTS = {
 	lootTextSize = 14,
 	lootWidth = 340, -- pixels: an item, its winner and its counts side by side
 	lootHistoryButton = true, -- the dice button above the panel's rows: this instance's rolls
+	-- Loot council (LootCouncil/): your side as a raider (on: it shows only under a master looter who runs
+	-- one), and running it as master looter.
+	lootCouncil = true,
+	lootCouncilRun = false,
 	-- Waypoints (/way): the arrow low under the middle of the screen (where TomTom's was).
 	waypoints = false,
 	wayShiftClick = true,
@@ -232,6 +236,8 @@ local BOOLEANS = {
 	lootPrice = true,
 	lootDetails = true,
 	lootHistoryButton = true,
+	lootCouncil = true,
+	lootCouncilRun = true,
 	announceFlights = true,
 	rememberBinds = true,
 	mailSkipPlayers = true,
@@ -582,6 +588,10 @@ function ns.InitDB()
 	-- Each guild's members as last seen, and who joined and left (Guild/Log.lua cleans them).
 	if ns.GuildLog then
 		ns.GuildLog.Load(db)
+	end
+	-- The loot council you set, and the session you follow (LootCouncil/Session.lua cleans them).
+	if ns.LootSession then
+		ns.LootSession.Load(db)
 	end
 	-- The loot filter and Invite to Guild, since removed: the filter's list, and the game's auto loot
 	-- key if the filter never could give it back (put back at login, ns.RestoreAutoLoot).

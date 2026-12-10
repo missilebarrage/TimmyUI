@@ -1,0 +1,880 @@
+-- Loot council: the session of a raid run, the same on every TimmyUI of the raid (each keeps its copy in
+-- saved data, so a /reload keeps it). The master looter's TimmyUI runs it:
+--   items   what dropped (Loot.lua adds them as the master looter opens a corpse), announced to the raid;
+--   answers each raider's Need or Pass with a note and what they wear there, sent to the raid; the council
+--           and the master looter keep them, everyone else only their own;
+--   rolls   the master looter's TimmyUI rolls 1-100 for a raider's first Need on an item (a changed answer
+--           keeps it), for ties; the council sees them;
+--   awards  who gets an item, for everyone to see;
+--   council the raid members the master looter or the raid leader picked.
+-- A session belongs to the master looter who started it: only they announce, roll, award or end, also once
+-- the loot method changes (group loot for trash, say). A new one needs the master looter (or the raid
+-- leader). The council comes from its master looter or the raid leader. Anyone in the group may answer.
+--
+-- After a /reload (or joining late) a TimmyUI says hello: the master looter sends the session to one
+-- that lacks it, raiders send again what they answered in the last 5 minutes (a master looter or council
+-- member may have missed it), and the master looter the rolls of those. Sync (a council member) asks the
+-- master looter for every answer on items not yet awarded.
+--
+-- TimmyUIDB.lootSession = { council = { [GUID] = name } (the council this account sets as master looter or
+-- raid leader), session = { id, ml (GUID), mlName, started, test, council = { [GUID] = name }, items = {
+-- { link, quality, from, added, removed, award (GUID), awardName, awardClass, source (the corpse's GUID, the
+-- master looter's), traded (the holder's), answers = { [GUID] = answer } } },
+-- mine = { [index] = { answer, note, gear, at } } } }. An answer: { answer ("need" or "pass"), note, gear
+-- (item strings), roll, at, name, class }.
+local _, ns = ...
+local L = ns.L
+local Comm = ns.LootComm
+local Plain = Comm.Plain
+
+local Session = {}
+ns.LootSession = Session
+
+local KEEP = 12 * 3600 -- a session older than this is dropped
+local RECENT = 5 * 60 -- answers sent again after someone's /reload
+local AGAIN = 30 -- seconds at least between two such re-sends
+local STATE_AGAIN = 15 -- seconds at least between two sends of the whole session
+local ROLL_BATCH = 2 -- seconds new rolls wait, to go out together
+local COUNCIL_BATCH = 2 -- seconds a council change waits, for the next ticks to go with it
+Session.MAX_NOTE = 100
+local ANSWERS = { N = "need", P = "pass" }
+local CODES = { need = "N", pass = "P" }
+
+-- Where an item is worn (its equip location): the slots to compare it with.
+local SLOTS = {
+	INVTYPE_HEAD = { 1 },
+	INVTYPE_NECK = { 2 },
+	INVTYPE_SHOULDER = { 3 },
+	INVTYPE_BODY = { 4 },
+	INVTYPE_CHEST = { 5 },
+	INVTYPE_ROBE = { 5 },
+	INVTYPE_WAIST = { 6 },
+	INVTYPE_LEGS = { 7 },
+	INVTYPE_FEET = { 8 },
+	INVTYPE_WRIST = { 9 },
+	INVTYPE_HAND = { 10 },
+	INVTYPE_FINGER = { 11, 12 },
+	INVTYPE_TRINKET = { 13, 14 },
+	INVTYPE_CLOAK = { 15 },
+	INVTYPE_WEAPON = { 16, 17 },
+	INVTYPE_2HWEAPON = { 16, 17 },
+	INVTYPE_WEAPONMAINHAND = { 16 },
+	INVTYPE_WEAPONOFFHAND = { 17 },
+	INVTYPE_SHIELD = { 17 },
+	INVTYPE_HOLDABLE = { 17 },
+	INVTYPE_RANGED = { 18 },
+	INVTYPE_RANGEDRIGHT = { 18 },
+	INVTYPE_THROWN = { 18 },
+	INVTYPE_RELIC = { 18 },
+}
+
+local data -- TimmyUIDB.lootSession
+local rolls = {} -- the master looter's rolls waiting to go out: [index] = { [GUID] = roll }
+local rollsDue = false
+local councilDue = false
+local resent, stateSent = -AGAIN, -STATE_AGAIN -- GetTime of the last re-send, of the last whole session sent
+local wasInGroup = false
+
+local function Changed(what, index)
+	ns.Fire("LOOT_COUNCIL_CHANGED", what, index)
+end
+
+------------------------------------------------------------------------------
+-- Items
+
+--- The item string of `link` ("item:12345:..." without trailing empty fields), or nil.
+function Session.ItemString(link)
+	if type(link) ~= "string" then
+		return nil
+	end
+	local text = link:match("|H(item:[^|]+)|h") or link:match("^(item:[%d:%-]*)$")
+	return text and (text:gsub(":+$", "")) or nil
+end
+
+function Session.ItemID(link)
+	return type(link) == "string" and tonumber(link:match("item:(%d+)")) or nil
+end
+
+--- The slots an item worn like `link` is compared with ({} for one that isn't worn).
+function Session.Slots(link)
+	local id = Session.ItemID(link)
+	local equip = id and C_Item.GetItemInfoInstant and select(4, C_Item.GetItemInfoInstant(id))
+	return SLOTS[equip] or {}
+end
+
+--- What you wear where `link` goes: item strings.
+function Session.Gear(link)
+	local gear = {}
+	for _, slot in ipairs(Session.Slots(link)) do
+		gear[#gear + 1] = Session.ItemString(GetInventoryItemLink("player", slot))
+	end
+	return gear
+end
+
+--- The item level of `item` (a link or an item string), or nil while the game doesn't know it.
+function Session.ItemLevel(item)
+	if type(item) ~= "string" then
+		return nil
+	end
+	local level = C_Item.GetDetailedItemLevelInfo and C_Item.GetDetailedItemLevelInfo(item)
+	if not Plain(level, "number") and C_Item.GetItemInfo then
+		level = select(4, C_Item.GetItemInfo(item))
+	end
+	return Plain(level, "number")
+end
+
+------------------------------------------------------------------------------
+-- Roles
+
+--- The master looter's GUID, or nil (not master loot, or not in a group).
+function Session.MasterLooter()
+	if not (IsInGroup() and C_PartyInfo and C_PartyInfo.GetLootMethod) then
+		return nil
+	end
+	local method, party, raid = C_PartyInfo.GetLootMethod()
+	local master = Enum and Enum.LootMethod and Enum.LootMethod.Masterlooter or 2
+	if method ~= master then
+		return nil
+	end
+	local unit
+	if IsInRaid() then
+		unit = raid and "raid" .. raid
+	elseif party then
+		unit = party == 0 and "player" or "party" .. party
+	end
+	return unit and Plain(UnitGUID(unit), "string") or nil
+end
+
+function Session.IsMasterLooter()
+	local me = Comm.Me()
+	return me ~= nil and Session.MasterLooter() == me
+end
+
+local function IsLeader(member)
+	return member ~= nil and UnitIsGroupLeader(member.unit) == true
+end
+
+--- Whether you may pick the council: the master looter (or the session's), or the group's leader.
+function Session.CanManage()
+	local session = Session.Current()
+	local owner = session ~= nil and not session.test and session.ml == Comm.Me()
+	return owner or Session.IsMasterLooter() or UnitIsGroupLeader("player") == true
+end
+
+--- The session you follow, or nil.
+function Session.Current()
+	return data and data.session or nil
+end
+
+--- Whether you see everyone's answers: the session's master looter, or in its council.
+function Session.IsCouncil()
+	local session, me = Session.Current(), Comm.Me()
+	return session ~= nil and (session.test or session.ml == me or (me ~= nil and session.council[me] ~= nil))
+end
+
+--- Whether the session is yours to run: you started it as master looter (or it's a test).
+function Session.IsMine()
+	local session = Session.Current()
+	return session ~= nil and (session.test or (session.ml ~= nil and session.ml == Comm.Me()))
+end
+
+local function Send(kind, ...)
+	local session = Session.Current()
+	if not (session and session.test) then
+		Comm.Send(kind, ...)
+	end
+end
+
+------------------------------------------------------------------------------
+-- The session
+
+local function NewSession(id, ml, mlName)
+	data.session = {
+		id = id,
+		ml = ml,
+		mlName = mlName,
+		started = tonumber(id) or time(),
+		council = {},
+		items = {},
+		mine = {},
+	}
+	return data.session
+end
+
+-- The council `council` to the group, for session `id` ("": the next one).
+local function SendCouncil(id, council)
+	local guids = {}
+	for guid in pairs(council) do
+		guids[#guids + 1] = guid
+	end
+	table.sort(guids)
+	-- A few to a message (a GUID is some 20 letters).
+	local parts = math.max(1, math.ceil(#guids / 8))
+	for part = 1, parts do
+		local chunk = {}
+		for index = (part - 1) * 8 + 1, math.min(#guids, part * 8) do
+			chunk[#chunk + 1] = guids[index]
+		end
+		Send("C", id, part, parts, table.concat(chunk, ","))
+	end
+end
+
+local function SendItem(session, index)
+	local item = session.items[index]
+	local link = item.link
+	local from = item.from or ""
+	if Comm.Length("I", session.id, index, item.quality or "", from, link) > Comm.MAX then
+		from = ""
+	end
+	if Comm.Length("I", session.id, index, item.quality or "", from, link) > Comm.MAX then
+		link = Session.ItemString(link) or link
+	end
+	Send("I", session.id, index, item.quality or "", from, link)
+end
+
+-- The whole session, to one who lacks it: the header, the council, the items and their awards.
+local function SendState(session)
+	if GetTime() - stateSent < STATE_AGAIN then
+		return
+	end
+	stateSent = GetTime()
+	Send("S", session.id)
+	SendCouncil(session.id, session.council)
+	for index, item in ipairs(session.items) do
+		if not item.removed then
+			SendItem(session, index)
+			if item.award then
+				Send("A", session.id, index, item.award)
+			end
+		end
+	end
+end
+
+--- Starts a session (the master looter, as the first item comes), with the council you set.
+function Session.Start()
+	local me = Comm.Me()
+	local session = NewSession(tostring(time()), me, Comm.Member(me) and Comm.Member(me).name or UnitName("player"))
+	for guid, name in pairs(data.council) do
+		session.council[guid] = name
+	end
+	Send("S", session.id)
+	SendCouncil(session.id, session.council)
+	Changed("session")
+	return session
+end
+
+--- Adds item `link` (quality `quality`, from `from`, a boss's name) to the session, starting one if need be.
+--- Returns its index.
+function Session.AddItem(link, quality, from)
+	local session = Session.Current()
+	if not (session and Session.IsMine() and not session.test and time() - session.started < KEEP) then
+		session = Session.Start()
+	end
+	local index = #session.items + 1
+	session.items[index] = { link = link, quality = quality, from = from, added = time(), answers = {} }
+	SendItem(session, index)
+	Changed("item", index)
+	ns.Fire("LOOT_COUNCIL_NEW", index) -- the master looter may want it too
+	return index
+end
+
+--- Takes item `index` out of the session (`removed` false: puts it back).
+function Session.Remove(index, removed)
+	local session = Session.Current()
+	local item = session and session.items[index]
+	if item and Session.IsMine() then
+		item.removed = removed ~= false or nil
+		Send("X", session.id, index, item.removed and 1 or 0)
+		Changed("item", index)
+	end
+end
+
+-- A test session's made-up raider.
+local function Rostered(session, guid)
+	for _, member in ipairs(session.roster or {}) do
+		if member.guid == guid then
+			return member
+		end
+	end
+	return nil
+end
+
+--- Gives item `index` to the raid member with GUID `guid` (nil: nobody yet).
+function Session.Award(index, guid)
+	local session = Session.Current()
+	local item = session and session.items[index]
+	if not (item and Session.IsMine()) then
+		return
+	end
+	local answer = guid and item.answers[guid]
+	local member = guid and (Comm.Member(guid) or Rostered(session, guid))
+	item.award, item.awardName = guid, guid and (answer and answer.name or member and member.name or "?") or nil
+	item.awardClass = guid and (answer and answer.class or member and member.class) or nil
+	Send("A", session.id, index, guid or "")
+	Changed("award", index)
+end
+
+--- Ends the session for everyone.
+function Session.End()
+	local session = Session.Current()
+	if session and Session.IsMine() then
+		Send("E", session.id)
+		data.session = nil
+		Changed("session")
+	end
+end
+
+------------------------------------------------------------------------------
+-- Answers and rolls
+
+-- The master looter's rolls go out together, a message for each item.
+local function SendRolls()
+	rollsDue = false
+	local session = Session.Current()
+	for index, list in pairs(rolls) do
+		local parts = {}
+		for guid, roll in pairs(list) do
+			parts[#parts + 1] = guid .. "=" .. roll
+		end
+		table.sort(parts)
+		local chunk = {}
+		for _, part in ipairs(parts) do
+			chunk[#chunk + 1] = part
+			if Comm.Length("L", session.id, index, table.concat(chunk, ";")) > Comm.MAX - 30 then
+				Send("L", session.id, index, table.concat(chunk, ";"))
+				chunk = {}
+			end
+		end
+		if #chunk > 0 then
+			Send("L", session.id, index, table.concat(chunk, ";"))
+		end
+	end
+	rolls = {}
+end
+
+local function QueueRoll(index, guid, roll)
+	rolls[index] = rolls[index] or {}
+	rolls[index][guid] = roll
+	if not rollsDue then
+		rollsDue = true
+		C_Timer.After(ROLL_BATCH, SendRolls)
+	end
+end
+
+-- Keeps `answer` of the raid member `member` on item `index`; the master looter rolls for a first Need.
+local function Keep(session, index, member, answer, note, gear, roll)
+	local item = session.items[index]
+	if not (item and CODES[answer]) then
+		return
+	end
+	local old = item.answers[member.guid] or {}
+	item.answers[member.guid] = {
+		answer = answer,
+		note = note ~= "" and note or nil,
+		gear = gear,
+		roll = roll or old.roll,
+		at = time(),
+		name = member.name,
+		class = member.class,
+	}
+	local kept = item.answers[member.guid]
+	if answer == "need" and not kept.roll and Session.IsMine() then
+		kept.roll = math.random(1, 100)
+		if not session.test then
+			QueueRoll(index, member.guid, kept.roll)
+		end
+	end
+	Changed("answer", index)
+end
+
+-- A note fit to send: one line, no escape codes, at most MAX_NOTE bytes (whole letters).
+local function CleanNote(note)
+	note = tostring(note or ""):gsub("[|%c]", " "):gsub("%s+", " "):gsub("^ ", "")
+	return (ns.Truncate(note, Session.MAX_NOTE):gsub(" $", ""))
+end
+
+-- Your answer on item `index` to the raid: shortened to fit (the note's end, then the gear).
+local function SendAnswer(session, index, mine)
+	local gear = { mine.gear[1] or "", mine.gear[2] or "" }
+	local note = mine.note or ""
+	local function Length()
+		return Comm.Length("R", session.id, index, CODES[mine.answer], gear[1], gear[2], note)
+	end
+	while Length() > Comm.MAX and note ~= "" do
+		note = ns.Truncate(note, #note - 10)
+	end
+	if Length() > Comm.MAX then
+		gear[2] = ""
+	end
+	if Length() > Comm.MAX then
+		gear[1] = ""
+	end
+	Send("R", session.id, index, CODES[mine.answer], gear[1], gear[2], note)
+end
+
+--- Answers item `index`: "need" or "pass", with note `note`. Until it is awarded.
+function Session.Answer(index, answer, note)
+	local session = Session.Current()
+	local item = session and session.items[index]
+	if not (item and CODES[answer]) or item.award or item.removed then
+		return false
+	end
+	local mine = { answer = answer, note = CleanNote(note), gear = Session.Gear(item.link), at = time() }
+	session.mine[index] = mine
+	SendAnswer(session, index, mine)
+	if Session.IsCouncil() then
+		local me = Comm.Me()
+		local member = me and Comm.Member(me) or { guid = me or "player", name = UnitName("player") }
+		member.class = member.class or select(2, UnitClass("player"))
+		Keep(session, index, member, answer, mine.note, mine.gear)
+	end
+	Changed("mine", index)
+	return true
+end
+
+-- Sends again what you answered in the last 5 minutes (at most every 30 seconds).
+local function Resend(session)
+	if GetTime() - resent < AGAIN then
+		return
+	end
+	resent = GetTime()
+	for index, mine in pairs(session.mine) do
+		if time() - mine.at <= RECENT and session.items[index] and not session.items[index].award then
+			SendAnswer(session, index, mine)
+		end
+	end
+	if Session.IsMine() then
+		for index, item in ipairs(session.items) do
+			for guid, answer in pairs(item.answers) do
+				if answer.roll and time() - answer.at <= RECENT then
+					QueueRoll(index, guid, answer.roll)
+				end
+			end
+		end
+	end
+end
+
+------------------------------------------------------------------------------
+-- The council
+
+--- The council: the session's, else the one you set (this account's, sent with your sessions): { [GUID] =
+--- name }.
+function Session.Council()
+	local session = Session.Current()
+	return session and not session.test and session.council or data.council
+end
+
+-- The council as it is now, to the group: the session's, or with none the one for the master looter's next.
+local function SendCouncilNow()
+	councilDue = false
+	local session = Session.Current()
+	if session and not session.test then
+		SendCouncil(session.id, session.council)
+	elseif not session then
+		SendCouncil("", data.council)
+	end
+end
+
+--- Puts the raid member `member` (Comm.Member) on the council, or off it: the session's (sent to the group a
+--- moment later, with the next ticks), and the one you'll start sessions with.
+function Session.SetCouncil(member, on)
+	if not (member and Session.CanManage()) then
+		return false
+	end
+	data.council[member.guid] = on and member.name or nil
+	local session = Session.Current()
+	if session and not session.test then
+		session.council[member.guid] = on and member.name or nil
+	end
+	if not councilDue then
+		councilDue = true
+		C_Timer.After(COUNCIL_BATCH, SendCouncilNow)
+	end
+	Changed("council")
+	return true
+end
+
+--- Asks the master looter for every answer on items not yet awarded (a council member).
+function Session.Sync()
+	local session = Session.Current()
+	if session and not session.test and Session.IsCouncil() and not Session.IsMine() then
+		Comm.Send("Q", session.id)
+		return true
+	end
+	return false
+end
+
+--- Says hello to the group (after a /reload, or joining it): what the master looter needs to bring you up
+--- to date.
+function Session.Hello()
+	if not (ns.db.lootCouncil or ns.db.lootCouncilRun) then
+		return
+	end
+	local session = Session.Current()
+	Comm.Send("H", session and not session.test and session.id or "")
+end
+
+------------------------------------------------------------------------------
+-- Messages
+
+-- Whether `member` may start a session: the master looter, or the group's leader.
+local function MayStart(member)
+	return member.guid == Session.MasterLooter() or IsLeader(member)
+end
+
+-- Session `id` of `member`: the one you follow, when it is theirs; or (`create`) a new one, when they may
+-- start one (it replaces another).
+local function From(member, id, create)
+	if not (member and id and id ~= "") then
+		return nil
+	end
+	local session = Session.Current()
+	if session and session.id == id and session.ml == member.guid then
+		return session
+	end
+	if create and MayStart(member) then
+		return NewSession(id, member.guid, member.name)
+	end
+	return nil
+end
+
+local Handlers = {}
+
+function Handlers.S(member, id)
+	if From(member, id, true) then
+		Changed("session")
+	end
+end
+
+-- The council: for the session, from its master looter or the group's leader; or (id "") for the master
+-- looter's next one, from the leader.
+function Handlers.C(member, id, part, _, guids)
+	local session = Session.Current()
+	local council
+	if id == "" then
+		council = IsLeader(member) and Session.IsMasterLooter() and data.council or nil
+	elseif session and session.id == id then
+		council = (session.ml == member.guid or IsLeader(member)) and session.council or nil
+	else
+		council = From(member, id, true) and Session.Current().council or nil
+	end
+	if not council then
+		return
+	end
+	if (tonumber(part) or 1) == 1 then
+		wipe(council)
+	end
+	for guid in tostring(guids or ""):gmatch("[^,]+") do
+		local known = Comm.Member(guid)
+		council[guid] = known and known.name or "?"
+	end
+	-- The leader's pick for a session you run: yours from now on too.
+	if council ~= data.council and session and session.ml ~= member.guid and Session.IsMine() and not session.test then
+		wipe(data.council)
+		for guid, name in pairs(council) do
+			data.council[guid] = name
+		end
+	end
+	Changed("council")
+end
+
+function Handlers.I(member, id, index, quality, from, link)
+	local session = From(member, id, true)
+	index = tonumber(index)
+	if not (session and index and link and link ~= "") then
+		return
+	end
+	local new = session.items[index] == nil
+	local item = session.items[index] or { answers = {}, added = time() }
+	item.link, item.quality, item.from = link, tonumber(quality), from ~= "" and from or nil
+	session.items[index] = item
+	Changed("item", index)
+	if new then
+		ns.Fire("LOOT_COUNCIL_NEW", index)
+	end
+end
+
+function Handlers.X(member, id, index, removed)
+	local session = From(member, id)
+	local item = session and session.items[tonumber(index) or 0]
+	if item then
+		item.removed = removed == "1" or nil
+		Changed("item", tonumber(index))
+	end
+end
+
+function Handlers.A(member, id, index, guid)
+	local session = From(member, id)
+	index = tonumber(index)
+	local item = session and session.items[index or 0]
+	if not item then
+		return
+	end
+	guid = guid ~= "" and guid or nil
+	local answer, winner = guid and item.answers[guid], guid and Comm.Member(guid)
+	item.award = guid
+	item.awardName = guid and (answer and answer.name or winner and winner.name or "?") or nil
+	item.awardClass = guid and (answer and answer.class or winner and winner.class) or nil
+	Changed("award", index)
+	if guid and guid == Comm.Me() then
+		ns.Print(L.LC_WON:format(item.link))
+	end
+end
+
+function Handlers.E(member, id)
+	if From(member, id) then
+		data.session = nil
+		Changed("session")
+	end
+end
+
+function Handlers.R(member, id, index, code, gear1, gear2, note)
+	local session = Session.Current()
+	index = tonumber(index)
+	if not (session and session.id == id and index and ANSWERS[code or ""]) then
+		return
+	end
+	if Session.IsCouncil() then
+		local gear = {}
+		for _, worn in ipairs({ gear1, gear2 }) do
+			gear[#gear + 1] = worn ~= "" and worn or nil
+		end
+		Keep(session, index, member, ANSWERS[code], CleanNote(note), gear)
+	end
+end
+
+-- Answers the master looter relays (a Sync), with their rolls.
+function Handlers.W(member, id, index, guid, code, roll, gear1, gear2, note)
+	local session = From(member, id)
+	index = tonumber(index)
+	if not (session and index and Session.IsCouncil() and ANSWERS[code or ""] and session.items[index]) then
+		return
+	end
+	local raider = Comm.Member(guid) or { guid = guid, name = "?" }
+	local gear = {}
+	for _, worn in ipairs({ gear1, gear2 }) do
+		gear[#gear + 1] = worn ~= "" and worn or nil
+	end
+	Keep(session, index, raider, ANSWERS[code], CleanNote(note), gear, tonumber(roll))
+end
+
+function Handlers.L(member, id, index, list)
+	local session = From(member, id)
+	index = tonumber(index)
+	local item = session and session.items[index or 0]
+	if not item then
+		return
+	end
+	for guid, roll in tostring(list or ""):gmatch("([^=;]+)=(%d+)") do
+		local answer = item.answers[guid]
+		if answer then
+			answer.roll = tonumber(roll)
+		elseif Session.IsCouncil() then
+			-- The roll came first: the answer follows.
+			local raider = Comm.Member(guid) or { guid = guid, name = "?" }
+			item.answers[guid] = {
+				answer = "need",
+				roll = tonumber(roll),
+				at = time(),
+				name = raider.name,
+				class = raider.class,
+				gear = {},
+			}
+		end
+	end
+	Changed("answer", index)
+end
+
+function Handlers.H(member, id)
+	local session = Session.Current()
+	if not session or session.test then
+		return
+	end
+	-- One who lacks the session: yours, while you may still start one (others take it only then).
+	if Session.IsMine() and id ~= session.id and (Session.IsMasterLooter() or UnitIsGroupLeader("player")) then
+		SendState(session)
+	end
+	-- The master looter or a council member back from a /reload: what they may have missed.
+	if member.guid == session.ml or session.council[member.guid] then
+		Resend(session)
+	end
+end
+
+function Handlers.Q(member, id)
+	local session = Session.Current()
+	if not (session and session.id == id and Session.IsMine() and session.council[member.guid]) then
+		return
+	end
+	for index, item in ipairs(session.items) do
+		if not item.award and not item.removed then
+			for guid, answer in pairs(item.answers) do
+				local gear = answer.gear or {}
+				Send(
+					"W",
+					session.id,
+					index,
+					guid,
+					CODES[answer.answer],
+					answer.roll or "",
+					gear[1] or "",
+					gear[2] or "",
+					answer.note or ""
+				)
+			end
+		end
+	end
+end
+
+------------------------------------------------------------------------------
+-- A test session (/tui council test): made-up raiders, nothing sent
+
+local TEST_ITEMS = {
+	{ 16800, "Lucifron" }, -- Arcanist Boots
+	{ 18820, "Lucifron" }, -- Talisman of Ephemeral Power
+	{ 17109, "Magmadar" }, -- Choker of Enlightenment
+	{ 16802, "Gehennas" }, -- Arcanist Belt
+}
+local TEST_RAIDERS = {
+	{ "Ana Brindle", "PRIEST" },
+	{ "Brenna Vale", "WARLOCK" },
+	{ "Thandor Ashby", "DRUID" },
+	{ "Corin Pell", "MAGE" },
+	{ "Wren Holt", "ROGUE" },
+}
+local TEST_GEAR = { 16682, 11832, 12103, 16685 }
+
+function Session.Test()
+	local session = Session.Current()
+	if session and not session.test then
+		return false
+	end
+	session = NewSession("test", Comm.Me() or "player", UnitName("player"))
+	session.test = true
+	session.roster = {}
+	for number, raider in ipairs(TEST_RAIDERS) do
+		session.roster[number] = { guid = "Test-" .. number, name = raider[1], class = raider[2] }
+	end
+	for index, entry in ipairs(TEST_ITEMS) do
+		local link = select(2, C_Item.GetItemInfo(entry[1])) or ("item:" .. entry[1])
+		session.items[index] = { link = link, quality = 4, from = entry[2], added = time(), answers = {} }
+		for number, raider in ipairs(TEST_RAIDERS) do
+			if (number + index) % 4 ~= 0 then
+				local guid = "Test-" .. number
+				local need = (number + index) % 3 ~= 0
+				session.items[index].answers[guid] = {
+					answer = need and "need" or "pass",
+					note = need and L.LC_TEST_NOTES[(number + index) % #L.LC_TEST_NOTES + 1] or nil,
+					gear = { "item:" .. TEST_GEAR[index] },
+					roll = need and math.random(1, 100) or nil,
+					at = time(),
+					name = raider[1],
+					class = raider[2],
+				}
+			end
+		end
+	end
+	Changed("session")
+	return true
+end
+
+------------------------------------------------------------------------------
+-- Saved data
+
+local function CleanAnswer(raw)
+	if type(raw) ~= "table" or not CODES[raw.answer] then
+		return nil
+	end
+	local gear = {}
+	for _, worn in ipairs(type(raw.gear) == "table" and raw.gear or {}) do
+		gear[#gear + 1] = type(worn) == "string" and worn or nil
+	end
+	return {
+		answer = raw.answer,
+		note = type(raw.note) == "string" and raw.note or nil,
+		gear = gear,
+		roll = type(raw.roll) == "number" and raw.roll or nil,
+		at = type(raw.at) == "number" and raw.at or 0,
+		name = type(raw.name) == "string" and raw.name or "?",
+		class = type(raw.class) == "string" and raw.class or nil,
+	}
+end
+
+local function CleanSession(raw)
+	if type(raw) ~= "table" or type(raw.id) ~= "string" or type(raw.items) ~= "table" then
+		return nil
+	end
+	local started = type(raw.started) == "number" and raw.started or 0
+	if raw.test or time() - started > KEEP then
+		return nil -- a test, or too old
+	end
+	local session = NewSession(raw.id, raw.ml, raw.mlName)
+	session.started = started
+	for guid, name in pairs(type(raw.council) == "table" and raw.council or {}) do
+		session.council[guid] = type(name) == "string" and name or "?"
+	end
+	for index, item in ipairs(raw.items) do
+		if type(item) ~= "table" or type(item.link) ~= "string" then
+			break
+		end
+		local clean = {
+			link = item.link,
+			quality = type(item.quality) == "number" and item.quality or nil,
+			from = type(item.from) == "string" and item.from or nil,
+			added = type(item.added) == "number" and item.added or 0,
+			removed = item.removed == true or nil,
+			award = type(item.award) == "string" and item.award or nil,
+			awardName = type(item.awardName) == "string" and item.awardName or nil,
+			awardClass = type(item.awardClass) == "string" and item.awardClass or nil,
+			source = type(item.source) == "string" and item.source or nil,
+			traded = item.traded == true or nil,
+			answers = {},
+		}
+		for guid, answer in pairs(type(item.answers) == "table" and item.answers or {}) do
+			clean.answers[guid] = type(guid) == "string" and CleanAnswer(answer) or nil
+		end
+		session.items[index] = clean
+	end
+	for index, mine in pairs(type(raw.mine) == "table" and raw.mine or {}) do
+		local clean = CleanAnswer(mine)
+		if clean and session.items[index] then
+			session.mine[index] = clean
+		end
+	end
+	return session
+end
+
+--- Checks the saved loot council (at ADDON_LOADED).
+function Session.Load(db)
+	local raw = type(db.lootSession) == "table" and db.lootSession or {}
+	data = { council = {}, session = nil }
+	for guid, name in pairs(type(raw.council) == "table" and raw.council or {}) do
+		if type(guid) == "string" and type(name) == "string" then
+			data.council[guid] = name
+		end
+	end
+	db.lootSession = data
+	data.session = CleanSession(raw.session)
+end
+
+function Session.Init()
+	if not data then
+		Session.Load(TimmyUIDB)
+	end
+	for kind, handler in pairs(Handlers) do
+		Comm.On(kind, handler)
+	end
+	-- After a /reload or a login, or as you join a group: hello.
+	ns.RegisterEvent("PLAYER_ENTERING_WORLD", function(login, reload)
+		if (login or reload) and IsInGroup() then
+			C_Timer.After(3, Session.Hello)
+		end
+	end)
+	ns.RegisterEvent("GROUP_ROSTER_UPDATE", function()
+		local inGroup = IsInGroup()
+		if inGroup and not wasInGroup then
+			C_Timer.After(1, Session.Hello)
+		end
+		wasInGroup = inGroup
+	end)
+	wasInGroup = IsInGroup()
+end

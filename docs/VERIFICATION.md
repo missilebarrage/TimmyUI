@@ -866,3 +866,32 @@ New files: restart the game (a /reload doesn't load them).
       one: the counter follows, and the Lists tab's ticks are as they were. Pick None: the same.
 - [ ] Enter a dungeon: its list is in use. Switch to another there; after a /reload it is still in use.
 - [ ] Enter a raid: the raids' list. Back in town it stays; the next dungeon brings the dungeons' list.
+
+## 48. Loot council
+
+Needs two players at least (three to see a council member who isn't the master looter). Make a raid,
+set master loot (a threshold of Uncommon or Rare makes testing easy: any drop at or above it counts),
+and on the master looter tick Loot > **Run the loot council**.
+
+- [ ] Solo first: `/tui council test`. The council window with four items and made-up raiders: Need first
+      by roll, then Pass, then No answer; gear icons with item levels and "+7"-style differences; notes in
+      full on hover. Right-click a raider: Award; the item's line and the header name them. End session
+      (two clicks) closes it. Nothing appears for anyone else.
+- [ ] The master looter loots a corpse: each raider's window opens with the items at or above the
+      threshold (after the fight, if one is on), the newest first. Opening the corpse again adds nothing.
+- [ ] A raider picks Need with a note: the master looter's council window shows it, with a roll and what
+      they wear there. Pass, then Need again: the same roll.
+- [ ] Council: the raid leader (or the master looter) ticks a member; that member's `/tui council` shows
+      the answers. A raider who isn't on it gets their own list and a chat line instead.
+- [ ] The master looter right-clicks a raider > Award: every window shows the winner; the winner gets a
+      chat line and can't change their answer. Clear award: open again.
+- [ ] Right-click an item > Remove: gone from the raiders' windows; Put back brings it back.
+- [ ] Master looter: loot the item, open a trade with the winner: it is put in the trade window (a chat
+      line says so); click Trade. The item's line says "(traded)". The council window shows each held
+      item's trade time left.
+- [ ] Loot an epic with Run the loot council off, turn it on, **Add from bags**: it joins the session.
+- [ ] A /reload on the master looter while a raider answers: after it, the answer is there. A /reload on
+      a raider: their answers are still picked.
+- [ ] Someone joins the raid after the loot: their window opens with the items.
+- [ ] Loot council popups off on a raider: no window; `/tui loot` still opens it.
+- [ ] No errors in BugSack.

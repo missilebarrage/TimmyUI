@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: TimmyUI
-## Notes: Useful UI elements, quality of life and helper features, each off until you pick it (/timmy): alerts (your messages and sounds for buffs, cooldowns, combat and out-of-range casts), kill feed, flight path labels and departures, /way waypoints, error muting, a daily reset countdown, guild roster search, filters and a changelog of who joined and left, quest auto accept, complete and share, an XP bar, a trinket bar (swaps, combat queue, rotation), reset announcements, a modern Dungeon Tracker, a buff counter with presets, loot rolls, bind confirmations, mail and auction sales on the minimap, profession profits.
+## Notes: Useful UI elements, quality of life and helper features, each off until you pick it (/timmy): alerts (your messages and sounds for buffs, cooldowns, combat and out-of-range casts), kill feed, flight path labels and departures, /way waypoints, error muting, a daily reset countdown, guild roster search, filters and a changelog of who joined and left, quest auto accept, complete and share, an XP bar, a trinket bar (swaps, combat queue, rotation), reset announcements, a modern Dungeon Tracker, a buff counter with presets, loot rolls, a loot council for master loot, bind confirmations, mail and auction sales on the minimap, profession profits.
 ## Author: Tim
 ## Version: @project-version@
 ## IconTexture: Interface\Icons\INV_Misc_Note_01
@@ -58,6 +58,11 @@ Loot\LootRolls.lua
 Loot\LootHistory.lua
 Loot\BindConfirm.lua
 Loot\RollPrice.lua
+LootCouncil\Comm.lua
+LootCouncil\Session.lua
+LootCouncil\Loot.lua
+LootCouncil\Answer.lua
+LootCouncil\Board.lua
 Mail\Mail.lua
 Mail\AuctionSales.lua
 Mail\SalesIcon.lua

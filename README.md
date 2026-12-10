@@ -478,6 +478,44 @@ again: later loots and rolls of the same item are confirmed for you (on all your
 and chat says when an item is remembered. Disenchant rolls always ask. Cancel, and it keeps asking.
 **Forget all** makes every item ask again; `/tui status` shows what happened to the last prompt.
 
+### Loot Council
+
+For raids under master loot where the master looter (usually the raid leader) collects the items and
+hands them out later by trade. Everyone in the raid needs TimmyUI.
+
+**Run the loot council** (off): as master looter, the items you loot at or above the master loot
+threshold (epic, unless you set another) go to the raid's TimmyUIs, named after the boss killed last.
+Opening the same corpse again adds nothing. One session holds the whole run, until you end it (or 12
+hours pass); it stays yours to award and end if you switch to group loot for trash or after the last boss.
+
+**Loot council popups** (on): your side as a raider. It only does anything when your raid's master looter
+runs a TimmyUI loot council. A window lists the session's items, the newest first: each with its slot,
+item level and boss, what you wear there (item level, and the drop's against it), **Need** and **Pass**,
+and a note (100 letters). You can change your answer until the item is awarded; then its winner shows
+instead. It opens as items come (after the fight during one); `/tui loot` opens it too.
+
+The council's window (`/tui council`, or **Open**), for the council and the master looter: the items
+on the left (boss, how many Need, the winner and, for whoever holds the item, what is left of its trade
+time), the picked item's raiders on the right: Need first, highest roll first, then Pass, then those who
+haven't answered. Each shows their answer, roll, what they wear there (both rings or trinkets for one)
+with the item level difference, and their note (in full on hover). The roll (1-100) is made by the
+master looter's TimmyUI for a raider's first Need on an item, kept if they change their answer, for ties;
+only the council sees it.
+
+- The master looter right-clicks a raider to **Award** (or **Clear award**) the item: everyone's window
+  shows the winner, and the winner gets a chat line. Right-click an item to **Remove** it (or put it back).
+- **Council** (the raid leader or the master looter): tick the raid members who see the answers. It is
+  kept for your next sessions.
+- **Add from bags**: tradeable items at or above the threshold in your bags that the session lacks.
+- **End session** (two clicks) ends it for the whole raid.
+- **Sync** (a council member): asks the master looter for every answer on items not awarded yet.
+- Trading: open a trade with a winner and their items go into the trade window (up to 6); click Trade.
+
+Answers travel over the game's hidden addon channel; another addon could read them. Messages wait
+through a boss fight (the game holds addon messages then). After a /reload the session is still there;
+what you missed in the last 5 minutes comes again. Someone who joins late gets the open items.
+`/tui council test` shows a sample session with made-up raiders, only on your screen.
+
 ## Mail
 
 **Open All skips mail from players** (off): the inbox's Open All button takes gold and items only
@@ -604,7 +642,8 @@ with Shift + drag.
 (your buffs with spell IDs), `/tui add gained|expired <spell IDs> [message]`, `/tui list`,
 `/tui remove <number>`, `/tui status`; `/tui add ready <spell IDs> [message]` adds a spell-ready
 message, `/tui add item <item IDs> [message]` an item-ready one. `/way` sets a waypoint (Waypoints).
-`/tui guild` opens or closes the guild changelog.
+`/tui guild` opens or closes the guild changelog. `/tui loot`: your loot council items; `/tui council`:
+the council's window; `/tui council test`: a sample session.
 `/tui trinkets` opens the Trinkets page; `/tui trinkets pause|resume [top|bottom]` pauses or resumes
 the trinket rotation (until a reload), `/tui trinkets load <queue> top|bottom` loads a saved queue,
 `/tui trinkets test` shows a ready alert.

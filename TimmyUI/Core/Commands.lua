@@ -148,6 +148,18 @@ function Commands.Run(input)
 		if ns.GuildLogWindow then
 			ns.GuildLogWindow.Toggle()
 		end
+	elseif command == "loot" then
+		if ns.LootAnswer then
+			ns.LootAnswer.Toggle()
+		end
+	elseif command == "council" then
+		if not ns.LootBoard then
+			return
+		elseif rest:lower() == "test" then
+			ns.LootBoard.Test()
+		else
+			ns.LootBoard.Open()
+		end
 	elseif command == "list" then
 		ListRules()
 	elseif command == "status" then

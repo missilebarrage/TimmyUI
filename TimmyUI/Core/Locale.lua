@@ -62,7 +62,8 @@ L.PAGE_QUESTS = "Quests accepted, handed in and shared for you."
 L.PAGE_XP_BAR = "A bar of your experience: time played, XP per hour and the time to your next level."
 L.PAGE_DUNGEONS = "Instance resets told to your group, and a modern look for DungeonJournal's Dungeon Tracker."
 L.PAGE_BUFFS = "A counter of the buffs you could have in dungeons and raids, with your lists of consumables."
-L.PAGE_LOOT = "A panel of your group's loot rolls, prices on roll popups, and bind confirmations remembered."
+L.PAGE_LOOT =
+	"A panel of your group's loot rolls, prices on roll popups, bind confirmations remembered, and a loot council."
 L.PAGE_PROFESSIONS = "Recipe profits, reagent costs, auction prices and cooldowns."
 L.PAGE_MAIL = "The inbox's Open All button, and your auction sales on the minimap."
 L.PAGE_TRINKETS = "A bar for your two trinkets, with swaps, a rotation and ready alerts."
@@ -169,6 +170,7 @@ L.WIZARD_FEATURES = {
 	lootRolls = { "Loot roll panel", "Who rolled what on group loot, and who won." },
 	lootPrice = { "Prices on roll popups", "What an item is worth, on the Need/Greed popup." },
 	rememberBinds = { "Remember bind confirmations", "An item asks once before binding to you." },
+	lootCouncilRun = { "Run a loot council", "As master looter: raiders answer Need or Pass, the council sees all." },
 	listOverlay = { "Recipe list with profits", "A compact recipe list with each craft's profit." },
 	showCosts = { "Reagent costs", "What a recipe's reagents cost, on the recipe." },
 	pricesTab = { "Prices tab", "Auction prices of your favorite items, with history." },
@@ -587,6 +589,74 @@ L.OPTION_LOOT_HISTORY_BUTTON_TOOLTIP = "A dice button over the panel for this in
 L.SAMPLE_LOOT_ITEM = "Cruel Barb"
 L.SAMPLE_LOOT_ITEM_2 = "Cape of the Brotherhood"
 
+-- Loot council
+L.LOOT_COUNCIL = "Loot Council"
+L.OPTION_LC_POPUPS = "Loot council popups"
+L.OPTION_LC_POPUPS_TOOLTIP = "Need or Pass on items when your raid's master looter runs a TimmyUI loot council."
+L.OPTION_LC_RUN = "Run the loot council"
+L.OPTION_LC_RUN_TOOLTIP = "As master looter, items you loot at or above the threshold go to the council."
+L.OPTION_LC_COUNCIL = "Council members"
+L.BUTTON_LC_COUNCIL = "Pick"
+L.OPTION_LC_COUNCIL_TOOLTIP = "Who sees everyone's answers. The raid leader or master looter picks them."
+L.OPTION_LC_OPEN = "Windows"
+L.BUTTON_LC_OPEN = "Open"
+L.OPTION_LC_OPEN_TOOLTIP = "The council's answers, or your own items (/tui council, /tui loot)."
+L.BUTTON_LC_TEST = "Test session"
+L.LC_TEST_TOOLTIP = "A sample session with made-up raiders, only on your screen."
+L.WIZARD_LC_RUN_TOOLTIP = "Master loot raids: raiders answer Need or Pass, the council sees it all."
+L.LC_TITLE = "Loot council"
+L.LC_BOARD_TITLE = "Loot council answers"
+L.LC_NEED = "Need"
+L.LC_PASS = "Pass"
+L.LC_NOTE = "Note"
+L.LC_AWARDED = "Awarded to %s"
+L.LC_YOU = "you"
+L.LC_TEST = "Test"
+L.LC_NO_ITEMS = "No items yet."
+L.LC_NO_SESSION = "No loot council session."
+L.LC_WON = "The loot council gave you %s."
+L.LC_TRADE_PLACED = "Put in the trade: %s. Click Trade to give them."
+L.LC_COUNCIL = "Council"
+L.LC_COUNCIL_TIP = "Pick who sees the answers."
+L.LC_COUNCIL_TITLE = "Loot council"
+L.LC_COUNCIL_NOT_LEADER = "Only the raid leader or the master looter picks the loot council."
+L.LC_ADD_BAGS = "Add from bags"
+L.LC_ADD_BAGS_TIP = "Adds tradeable items from your bags that the list lacks."
+L.LC_ADDED = "Added %d items from your bags."
+L.LC_ADDED_ONE = "Added 1 item from your bags."
+L.LC_ADDED_NONE = "No tradeable items in your bags to add."
+L.LC_END = "End session"
+L.LC_END_SURE = "Sure?"
+L.LC_END_TIP = "Ends the session for the whole raid."
+L.LC_SYNC = "Sync"
+L.LC_SYNC_TIP = "Asks the master looter for every answer."
+L.LC_SYNCING = "Asked the master looter for the answers."
+L.LC_NEED_COUNT = "%d Need"
+L.LC_REMOVED = "Removed"
+L.LC_TRADED = "(traded)"
+L.LC_COL_NAME = "Name"
+L.LC_COL_ANSWER = "Answer"
+L.LC_COL_ROLL = "Roll"
+L.LC_COL_GEAR = "Equipped"
+L.LC_COL_NOTE = "Note"
+L.LC_NO_ANSWER = "No answer"
+L.LC_AWARD = "Award"
+L.LC_CLEAR_AWARD = "Clear award"
+L.LC_REMOVE = "Remove"
+L.LC_PUT_BACK = "Put back"
+L.LC_HOURS = "%dh %dm"
+L.LC_MINUTES = "%dm"
+L.LC_NOT_COUNCIL = "Only the loot council sees everyone's answers. Here are yours."
+L.LC_TEST_STARTED = "Test session, only on your screen. /tui loot shows a raider's window."
+L.LC_TEST_BUSY = "A loot council session is on: no test until it ends."
+L.LC_TEST_NOTES = {
+	"BiS for me",
+	"Big upgrade, second set piece",
+	"Offspec, but would use it",
+	"Small upgrade",
+	"Need it for the 3-piece bonus",
+}
+
 -- Default messages
 L.DEFAULT_COMBAT_START = "+Combat"
 L.DEFAULT_COMBAT_END = "-Combat"
@@ -707,6 +777,8 @@ L.HELP = {
 	"/tui move - unlock the frames to move them (/tui lock locks them)",
 	"/tui test - show samples in the feeds and the loot roll panel (those that are on)",
 	"/tui guild - who joined and left your guild (its changelog)",
+	"/tui loot - your loot council items (Need or Pass), /tui council - the council's answers",
+	"/tui council test - a sample loot council session, only you see it",
 	"/tui buffs - list your current buffs with their spell IDs",
 	"/tui add gained|expired|ready <spell IDs> [message] - add a buff or spell-ready message",
 	"/tui add item <item IDs> [message] - add an item-ready message",

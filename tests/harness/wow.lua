@@ -1753,8 +1753,37 @@ local ITEMS = {
 		subclass = 0,
 		uncached = true,
 	},
+	-- Raid drops and what raiders wear (the loot council): `quality` (3 unless given) and `level`
+	-- (60 unless given), as GetItemInfo gives them.
+	[16800] = { name = "Arcanist Boots", equip = "INVTYPE_FEET", quality = 4, level = 66, class = 4, subclass = 1 },
+	[16802] = { name = "Arcanist Belt", equip = "INVTYPE_WAIST", quality = 4, level = 66, class = 4, subclass = 1 },
+	[17109] = {
+		name = "Choker of Enlightenment",
+		equip = "INVTYPE_NECK",
+		quality = 4,
+		level = 65,
+		class = 4,
+		subclass = 0,
+	},
+	[19140] = { name = "Cauterizing Band", equip = "INVTYPE_FINGER", quality = 4, level = 71, class = 4, subclass = 0 },
+	[18814] = {
+		name = "Choker of the Fire Lord",
+		equip = "INVTYPE_NECK",
+		quality = 4,
+		level = 78,
+		class = 4,
+		subclass = 0,
+	},
+	[16682] = { name = "Magister's Boots", equip = "INVTYPE_FEET", quality = 3, level = 59, class = 4, subclass = 1 },
+	[12103] = { name = "Star of Mystaria", equip = "INVTYPE_NECK", quality = 3, level = 61, class = 4, subclass = 0 },
+	[13001] = { name = "Maiden's Circle", equip = "INVTYPE_FINGER", quality = 3, level = 63, class = 4, subclass = 0 },
+	[12545] = { name = "Eye of Orgrimmar", equip = "INVTYPE_FINGER", quality = 3, level = 61, class = 4, subclass = 0 },
 }
 World.ITEMS = ITEMS
+
+-- Item link colours by quality.
+local QUALITY_HEX = { [0] = "9d9d9d", [1] = "ffffff", [2] = "1eff00", [3] = "0070dd", [4] = "a335ee", [5] = "ff8000" }
+World.QUALITY_HEX = QUALITY_HEX
 
 local KNOWN_EVENTS = {
 	ADDON_LOADED = true,
@@ -1784,6 +1813,12 @@ local KNOWN_EVENTS = {
 	ITEM_DATA_LOAD_RESULT = true,
 	LOOT_BIND_CONFIRM = true,
 	LOOT_CLOSED = true,
+	LOOT_OPENED = true,
+	CHAT_MSG_ADDON = true,
+	TRADE_SHOW = true,
+	TRADE_CLOSED = true,
+	PARTY_LOOT_METHOD_CHANGED = true,
+	ENCOUNTER_END = true,
 	CONFIRM_LOOT_ROLL = true,
 	CANCEL_LOOT_ROLL = true,
 	LOOT_HISTORY_UPDATE_DROP = true,
@@ -2529,7 +2564,10 @@ function World.new(options)
 			return w.playerName, w.options.surname
 		end
 		local member = w:Member(unit)
-		return member and member.name or nil
+		if not member then
+			return nil
+		end
+		return member.name, member.surname
 	end
 	env.UnitClass = function(unit)
 		local class = unit == "player" and w.class or (w:Member(unit) or {}).class
@@ -2717,6 +2755,7 @@ function World.new(options)
 	self:BuildTrinkets()
 	self:BuildAuctions()
 	self:BuildLoot()
+	self:BuildLootCouncil()
 	if self.options.guild then
 		self:BuildGuild()
 	end
@@ -3000,6 +3039,7 @@ local FEATURES = {
 	"mailSkipPlayers",
 	"buffs",
 	"xpBar",
+	"lootCouncilRun",
 }
 World.FEATURES = FEATURES
 
@@ -3390,6 +3430,7 @@ end
 function World:Me()
 	self.me = self.me or {}
 	self.me.name, self.me.class, self.me.level = self.playerName, self.class, self.level
+	self.me.guid, self.me.surname = self.playerGUID, self.options.surname
 	self.me.subgroup, self.me.online, self.me.isPlayer = self.subgroup, true, true
 	return self.me
 end
@@ -3842,11 +3883,13 @@ function World:BuildGroupContent()
 		return "Eastern Kingdoms", "none", 0, "", 0, 0, false, 0
 	end
 	-- Context menus (MenuUtil): the last one opened, as w.menu = { owner, buttons = { { text,
-	-- callback } }, radios = { { text, isSelected, setSelected, value } }, titles, dividers (a
-	-- count), items = every entry in order as { kind, text } }.
+	-- callback } }, radios = { { text, isSelected, setSelected, value } }, checkboxes = { { text,
+	-- isSelected, setSelected, data } }, titles, dividers (a count), items = every entry in order as
+	-- { kind, text }, scrollExtent }.
 	-- A button's own entries make it a submenu (button.buttons, .radios, ...).
 	local function MenuLevel(level)
 		level.buttons, level.radios, level.titles, level.dividers, level.items = {}, {}, {}, 0, {}
+		level.checkboxes = {}
 		function level.CreateButton(_, text, callback)
 			local button = MenuLevel({ text = text, callback = callback, enabled = true })
 			function button.SetEnabled(b, enabled)
@@ -3868,6 +3911,15 @@ function World:BuildGroupContent()
 		function level.CreateTitle(_, text)
 			level.titles[#level.titles + 1] = text
 			level.items[#level.items + 1] = { kind = "title", text = text }
+		end
+		function level.CreateCheckbox(_, text, isSelected, setSelected, data)
+			local box = { text = text, isSelected = isSelected, setSelected = setSelected, data = data }
+			level.checkboxes[#level.checkboxes + 1] = box
+			level.items[#level.items + 1] = { kind = "checkbox", text = text }
+			return box
+		end
+		function level.SetScrollMode(_, extent)
+			level.scrollExtent = extent
 		end
 		function level.CreateDivider()
 			level.dividers = level.dividers + 1
@@ -4317,7 +4369,7 @@ function World:BuildPopups()
 		if not name then
 			return nil
 		end
-		return 134400, name, 1, nil, 2
+		return 134400, name, 1, nil, (w.lootQuality or {})[slot] or 2
 	end
 	env.StaticPopupDialogs = {
 		LOOT_BIND = {
@@ -5589,7 +5641,11 @@ function World:BuildTrinkets()
 		self.containers[0][index] = { id = id, bound = type(entry) == "table" and entry.bound or nil }
 	end
 	local function Link(id)
-		return World.ItemLink(id, ITEMS[id] and ITEMS[id].name or ("Item " .. id))
+		local item = ITEMS[id]
+		return World.ItemLink(id, item and item.name or ("Item " .. id), QUALITY_HEX[item and item.quality])
+	end
+	self.ItemLinkOf = function(_, id)
+		return Link(id)
 	end
 	local function Fits(id, slot)
 		return ITEMS[id] ~= nil and ITEMS[id].equip == "INVTYPE_TRINKET" and (slot == 13 or slot == 14)
@@ -5716,10 +5772,11 @@ function World:BuildTrinkets()
 		local id = w.equipped[slot]
 		return id and 100000 + id or nil
 	end
+	-- w.equippedLinks[slot]: the link the game gives for that slot's item instead (an enchant, a suffix...).
 	env.GetInventoryItemLink = function(unit, slot)
 		assert(unit == "player", "only the player's gear is modelled")
 		local id = w.equipped[slot]
-		return id and Link(id) or nil
+		return id and (w.equippedLinks and w.equippedLinks[slot] or Link(id)) or nil
 	end
 	env.IsInventoryItemLocked = function(slot)
 		local held = w.cursorItem
@@ -5737,8 +5794,8 @@ function World:BuildTrinkets()
 			-- sell price, class, subclass, bind type
 			return entry.name,
 				Link(id),
-				3,
-				60,
+				entry.quality or 3,
+				entry.level or 60,
 				50,
 				"Armor",
 				"Miscellaneous",
@@ -6529,6 +6586,382 @@ end
 -- The roster changed (the server said so, or the player picked an order).
 function World:GuildUpdate()
 	self:AsGame(self.env.CommunitiesFrame.MemberList.UpdateMemberList, self.env.CommunitiesFrame.MemberList)
+end
+
+------------------------------------------------------------------------------
+-- The loot council (LootCouncil/): master loot, a loot window's items, addon messages (between test
+-- clients linked into one group: World.LinkClients), a trade window, the trade time on bag tooltips.
+
+local ADDON_RESULT = {
+	Success = 0,
+	InvalidPrefix = 1,
+	InvalidMessage = 2,
+	AddonMessageThrottle = 3,
+	InvalidChatType = 4,
+	NotInGroup = 5,
+	TargetRequired = 6,
+	InvalidChannel = 7,
+	ChannelThrottle = 8,
+	GeneralError = 9,
+	NotInGuild = 10,
+	AddOnMessageLockdown = 11,
+	TargetOffline = 12,
+}
+World.ADDON_RESULT = ADDON_RESULT
+local TRADE_LINE = 36 -- Enum.TooltipDataLineType.TradeTimeRemaining
+
+-- "1 hour 45 min", as the game writes a trade time.
+local function TradeTimeText(seconds)
+	local hours, minutes = math.floor(seconds / 3600), math.floor(seconds % 3600 / 60)
+	if hours > 0 then
+		return ("%d %s %d min"):format(hours, hours == 1 and "hour" or "hours", minutes)
+	elseif minutes > 0 then
+		return ("%d min"):format(minutes)
+	end
+	return ("%d sec"):format(math.floor(seconds))
+end
+
+-- Master loot: w.lootMethod = { method (Enum.LootMethod), ml = the master looter's GUID } (w:SetMasterLoot),
+-- its threshold w.lootThreshold (2 unless set); w.leader, the group leader's GUID.
+-- The loot window (w:OpenLoot): w.lootSlots, w.lootQuality and w.lootSources (the corpse's GUID,
+-- unless w.noLootSources) by slot.
+-- Addon messages: w.addonSent = { { prefix, text, channel, at } } that this client sent. The game's
+-- allowance, 10 at once then one a second (AddonMessageThrottle past it); w.addonLockdown: refused
+-- with AddOnMessageLockdown (a boss fight); w.addonResult: that answer to every message instead.
+-- A message over 255 letters is an addon error.
+-- Trade (w:OpenTrade, w:FinishTrade): w.trade = { partner (GUID), items = { [slot] = { id, bag,
+-- slot } } }; ClickTradeButton puts the cursor's bag item there. MAX_TRADABLE_ITEMS is 6.
+-- Bag tooltips (C_TooltipInfo.GetBagItem): an item put in the bags with a trade time
+-- (w:AddBagItem) tells what is left of it.
+function World:BuildLootCouncil()
+	local env, w = self.env, self
+	-- WoW Forever's region-wide names, a first name and a surname (options.regional).
+	if self.options.regional then
+		env.RegionalUniqueNamesEnabled = function()
+			return true
+		end
+	end
+	env.Enum.SendAddonMessageResult = copy(ADDON_RESULT)
+	env.Enum.LootMethod =
+		{ Freeforall = 0, Roundrobin = 1, Masterlooter = 2, Group = 3, Needbeforegreed = 4, Personal = 5 }
+	env.Enum.LootSlotType = { None = 0, Item = 1, Money = 2, Currency = 3 }
+	env.Enum.TooltipDataLineType = { None = 0, TradeTimeRemaining = TRADE_LINE }
+	self.lootMethod, self.lootThreshold = { method = 3 }, 2
+	env.C_PartyInfo = {
+		GetLootMethod = function()
+			local method, ml = w.lootMethod.method, w.lootMethod.ml
+			if method ~= 2 or w.group == "none" then
+				return method, nil, nil
+			end
+			if ml == w.playerGUID then
+				return method, 0, w.group == "raid" and 1 or nil
+			end
+			for index, member in ipairs(w.members) do
+				if member.guid == ml then
+					if w.group == "raid" then
+						return method, nil, index + 1
+					end
+					return method, index, nil
+				end
+			end
+			return method, nil, nil
+		end,
+	}
+	env.GetLootThreshold = function()
+		return w.lootThreshold
+	end
+	env.UnitIsGroupLeader = function(unit)
+		local guid = env.UnitGUID(unit)
+		return w.group ~= "none" and guid ~= nil and guid == w.leader
+	end
+	-- The loot window.
+	self.lootQuality, self.lootSources = {}, {}
+	env.GetNumLootItems = function()
+		local count = 0
+		for slot in pairs(w.lootSlots) do
+			count = math.max(count, slot)
+		end
+		return count
+	end
+	env.GetLootSlotType = function(slot)
+		return w.lootSlots[slot] and 1 or 0
+	end
+	env.GetLootSourceInfo = function(slot)
+		local source = not w.noLootSources and w.lootSources[slot]
+		if source then
+			return source, 1
+		end
+		return nil
+	end
+	-- Addon messages.
+	self.addonSent, self.addonPrefixes = {}, {}
+	self.addonTokens, self.addonFilled = 10, self.now
+	env.C_ChatInfo.RegisterAddonMessagePrefix = function(prefix)
+		assert(type(prefix) == "string" and #prefix <= 16, "a prefix of 16 letters at most")
+		w.addonPrefixes[prefix] = true
+		return true
+	end
+	env.C_ChatInfo.SendAddonMessage = function(prefix, text, channel)
+		if type(text) ~= "string" or #text > 255 or text:find("\0", 1, true) then
+			table.insert(w.errors, "bad addon message: " .. tostring(text))
+			return ADDON_RESULT.InvalidMessage
+		end
+		if w.addonResult then
+			return w.addonResult
+		elseif w.addonLockdown then
+			return ADDON_RESULT.AddOnMessageLockdown
+		elseif w.group == "none" then
+			return ADDON_RESULT.NotInGroup
+		elseif channel ~= (w.group == "raid" and "RAID" or "PARTY") then
+			return ADDON_RESULT.InvalidChatType
+		end
+		w.addonTokens = math.min(10, w.addonTokens + (w.now - w.addonFilled))
+		w.addonFilled = w.now
+		if w.addonTokens < 1 then
+			w.addonThrottled = (w.addonThrottled or 0) + 1
+			return ADDON_RESULT.AddonMessageThrottle
+		end
+		w.addonTokens = w.addonTokens - 1
+		table.insert(w.addonSent, { prefix = prefix, text = text, channel = channel, at = w.now })
+		if w.bus then
+			table.insert(w.bus.pending, { from = w, prefix = prefix, text = text, channel = channel })
+		end
+		return ADDON_RESULT.Success
+	end
+	-- Trade.
+	env.MAX_TRADABLE_ITEMS = 6
+	local unitGUID = env.UnitGUID
+	env.UnitGUID = function(unit)
+		if unit == "NPC" then
+			return w.trade and w.trade.partner or nil
+		end
+		return unitGUID(unit)
+	end
+	env.ClickTradeButton = function(slot)
+		assert(w.trade, "no trade window open")
+		assert(type(slot) == "number" and slot >= 1 and slot <= 6, "a trade slot 1 to 6")
+		local held = w.cursorItem
+		if held and held.bag and not w.trade.items[slot] then
+			w.trade.items[slot] = { id = held.id, bag = held.bag, slot = held.slot }
+			w.cursorItem = nil
+		end
+	end
+	env.GetTradePlayerItemLink = function(slot)
+		local item = w.trade and w.trade.items[slot]
+		return item and w:ItemLinkOf(item.id) or nil
+	end
+	-- Bag tooltips.
+	env.C_TooltipInfo = {
+		GetBagItem = function(bag, slot)
+			local entry = (w.containers[bag] or {})[slot]
+			if not entry then
+				return nil
+			end
+			local lines = { { type = 0, leftText = (ITEMS[entry.id] or {}).name or "?" } }
+			local left = entry.tradeUntil and entry.tradeUntil - w.now
+			if left and left > 0 then
+				lines[#lines + 1] = {
+					type = TRADE_LINE,
+					leftText = ("You may trade this item with players that were also eligible to loot this item for the next %s."):format(
+						TradeTimeText(left)
+					),
+				}
+			end
+			return { lines = lines }
+		end,
+	}
+end
+
+-- Master loot to the group member (or the player) with GUID `guid`, at threshold `threshold` (4, epic,
+-- unless given); nil `guid`: group loot.
+function World:SetMasterLoot(guid, threshold)
+	self.lootMethod = guid and { method = 2, ml = guid } or { method = 3 }
+	self.lootThreshold = threshold or 4
+	self:Fire("PARTY_LOOT_METHOD_CHANGED")
+end
+
+-- The loot window opens on `items` = { id or { id, source = the corpse's GUID, quality } ... }.
+function World:OpenLoot(items)
+	self.lootSlots, self.lootQuality, self.lootSources = {}, {}, {}
+	for slot, item in ipairs(items) do
+		local id = type(item) == "table" and item[1] or item
+		local entry = ITEMS[id] or {}
+		self.lootSlots[slot] = self:ItemLinkOf(id)
+		self.lootQuality[slot] = type(item) == "table" and item.quality or entry.quality or 2
+		self.lootSources[slot] = type(item) == "table" and item.source or nil
+	end
+	self.lootOpen = true
+	self:Fire("LOOT_OPENED", false, false)
+end
+
+-- Item `id` in bag 0's first free slot; with `tradeSeconds`, tradeable that long. Returns the slot.
+function World:AddBagItem(id, tradeSeconds)
+	local bag = self.containers[0]
+	for slot = 1, self.bagSizes[0] do
+		if not bag[slot] then
+			bag[slot] = { id = id, tradeUntil = tradeSeconds and self.now + tradeSeconds or nil }
+			self:Fire("BAG_UPDATE_DELAYED")
+			return slot
+		end
+	end
+	error("bag 0 is full")
+end
+
+-- A trade window opens with the player of GUID `partner`.
+function World:OpenTrade(partner)
+	self.trade = { partner = partner, items = {} }
+	self:Fire("TRADE_SHOW")
+end
+
+-- The trade window closes: `accepted`, the items in it leave your bags.
+function World:FinishTrade(accepted)
+	local trade = assert(self.trade, "no trade window open")
+	self.trade = nil
+	if accepted then
+		for _, item in pairs(trade.items) do
+			self.containers[item.bag][item.slot] = nil
+		end
+		self:Fire("BAG_UPDATE_DELAYED")
+	end
+	self:Fire("TRADE_CLOSED")
+end
+
+-- Test clients in one group: what one sends over the addon channel reaches them all (itself too,
+-- as the game echoes it), in order, as the bus delivers it (bus:Flush, or bus:Advance).
+local Bus = {}
+Bus.__index = Bus
+
+--- Puts test clients `worlds` in a group of `kind` ("raid" unless "party") with `others` ({ name,
+--- class, surname } ...: members without the addon; one GUID each on every client). Each sees the
+--- rest as its members. Returns the bus: { worlds, others (with their GUIDs), pending, kind }.
+--- Link clients before they load the addon to have them in the group from the start (a /reload).
+function World.LinkClients(worlds, kind, others)
+	local bus = setmetatable({ worlds = worlds, pending = {}, others = {}, kind = kind or "raid" }, Bus)
+	for _, other in ipairs(others or {}) do
+		local member = copy(other)
+		nextInstance = nextInstance + 1
+		member.guid = member.guid or ("Player-4372-%08d"):format(nextInstance)
+		bus.others[#bus.others + 1] = member
+	end
+	bus:Relink()
+	return bus
+end
+
+-- Every client's members again, from the bus's clients and others (GROUP_ROSTER_UPDATE on each);
+-- the master looter and the leader set on the bus (bus:SetMasterLoot, bus:SetLeader) on them all.
+function Bus:Relink()
+	for _, w in ipairs(self.worlds) do
+		local members = {}
+		for _, other in ipairs(self.worlds) do
+			if other ~= w then
+				members[#members + 1] = {
+					name = other.playerName,
+					surname = other.options.surname,
+					class = other.class,
+					guid = other.playerGUID,
+				}
+			end
+		end
+		for _, other in ipairs(self.others) do
+			members[#members + 1] = copy(other)
+		end
+		w.bus = self
+		w.leader = self.leader
+		if self.masterLoot then
+			w.lootMethod = self.masterLoot.guid and { method = 2, ml = self.masterLoot.guid } or { method = 3 }
+			w.lootThreshold = self.masterLoot.threshold
+		end
+		for _, member in ipairs(members) do
+			w.players[member.guid] = { name = member.name, class = member.class }
+		end
+		w:SetGroup(self.kind, members)
+	end
+end
+
+-- Client `w` takes the place of client `index` (a /reload: the same character) or (no index) joins.
+-- Its clock goes to the others'.
+function Bus:Join(w, index)
+	local old = index and self.worlds[index]
+	if old then
+		old.bus = nil
+		self.retired = self.retired or {}
+		self.retired[#self.retired + 1] = old
+	end
+	w.now = (old or self.worlds[1]).now
+	self.worlds[index or #self.worlds + 1] = w
+	self:Relink()
+end
+
+-- Master loot to `guid` at `threshold` (4 unless given) on every client; nil `guid`: group loot.
+function Bus:SetMasterLoot(guid, threshold)
+	self.masterLoot = { guid = guid, threshold = threshold or 4 }
+	for _, w in ipairs(self.worlds) do
+		w:SetMasterLoot(guid, threshold)
+	end
+end
+
+-- The group's leader, `guid`, on every client.
+function Bus:SetLeader(guid)
+	self.leader = guid
+	for _, w in ipairs(self.worlds) do
+		w.leader = guid
+	end
+end
+
+-- Delivers what was sent, in order, and what that brings on, until nothing is left. Returns how many.
+function Bus:Flush()
+	local count = 0
+	while #self.pending > 0 do
+		count = count + 1
+		assert(count < 20000, "addon messages never stop")
+		local message = table.remove(self.pending, 1)
+		local sender = message.from.playerName .. "-Forever12"
+		for _, w in ipairs(self.worlds) do
+			if w.group ~= "none" and w.addonPrefixes[message.prefix] then
+				w:Fire(
+					"CHAT_MSG_ADDON",
+					message.prefix,
+					message.text,
+					message.channel,
+					sender,
+					w.playerName,
+					0,
+					0,
+					"",
+					0
+				)
+			end
+		end
+	end
+	return count
+end
+
+-- Moves every client's clock on `seconds` together, `step` at a time (0.05 s unless given), delivering
+-- messages as they go.
+function Bus:Advance(seconds, step)
+	local done = 0
+	while done < seconds - 1e-9 do
+		local dt = math.min(step or 0.05, seconds - done)
+		for _, w in ipairs(self.worlds) do
+			w:Advance(dt)
+		end
+		self:Flush()
+		done = done + dt
+	end
+	self:Flush()
+end
+
+-- Addon errors on any client this bus has had.
+function Bus:Errors()
+	local errors = {}
+	for _, list in ipairs({ self.worlds, self.retired or {} }) do
+		for _, w in ipairs(list) do
+			for _, err in ipairs(w.errors) do
+				errors[#errors + 1] = w.playerName .. ": " .. tostring(err)
+			end
+		end
+	end
+	return errors
 end
 
 return World

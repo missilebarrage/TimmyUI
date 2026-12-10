@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.9] - 2026-12-10
+
+- New **Loot Council** (Dungeons & Raids > Loot), for master loot raids where everyone runs TimmyUI:
+  - **Run the loot council** (off): as master looter, the items you loot at or above the threshold go
+    to the raid for Need or Pass, with a note. One session holds the whole run.
+  - **Loot council popups** (on): a raider's window with each item, what you wear there and its item
+    level difference, Need, Pass and a note; `/tui loot`.
+  - The council's window (`/tui council`): every item with each raider's answer, a hidden tie-break roll,
+    their gear against the drop and their note. The master looter awards with a right-click; everyone
+    sees the winner. The raid leader or master looter picks the council.
+  - Opening a trade with a winner puts their items in the trade window. The holder sees each item's
+    trade time left.
+  - `/tui council test`: a sample session, only on your screen.
+
 ## [0.1.8] - 2026-12-09
 
 - Buffs > Lists: **Add item** (was Add entry) sits right under the list's items, and **Add potion**
