@@ -1,8 +1,9 @@
--- Loot council, a raider's window: the session's items, the newest first, each with Need and Pass, a note
--- and what you wear where it goes (its item level against the drop's). An answer can change until the item
--- is awarded; then its winner shows instead. It opens by itself as items come (after the fight during
--- one), with "Loot council popups" on; /tui loot opens it too. In the popover look; drag it by any empty
--- part, its X or Escape closes it.
+-- Loot council, a raider's window: items, the newest first, each with Need and Pass, a note and what you
+-- wear where it goes (its item level against the drop's). Your picks and notes go to the raid when you
+-- click Submit, which closes the window; its X or Escape closes it without sending them. It opens by itself
+-- with what dropped since you last closed it (after the fight during one), with "Loot council popups" on.
+-- /tui loot opens it with every item: one you skipped, or an answer to change until the item is awarded
+-- (then its winner shows instead). In the popover look; drag it by any empty part.
 local _, ns = ...
 local L = ns.L
 local Popover = ns.Popover
@@ -14,6 +15,7 @@ ns.LootAnswer = Answer
 
 local WIDTH = 560
 local ROW = 54
+local FOOTER = 38 -- under the list: Submit
 local ICON = 36
 local GEAR = 20
 local MAX_VIEW = 7 * ROW
@@ -21,9 +23,12 @@ local QUALITY = { [2] = "1eff00", [3] = "0070dd", [4] = "a335ee", [5] = "ff8000"
 local GREEN, RED = { 0.4, 0.86, 0.4 }, { 1, 0.35, 0.35 }
 local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
 
-local popover, fonts, empty
+local popover, fonts, empty, submit
 local rows = {}
 local pending = false -- to open once the fight is over
+local everything = false -- every item (/tui loot), not only those new since the window last closed
+-- Picks and notes not sent yet: [item index] = { answer, note }, for the session `drafted` (its id).
+local drafts, drafted = {}, nil
 
 --- An item's text: its link, or (without a name in it) its name in its quality's colour.
 function Answer.ItemText(link, quality)
@@ -94,13 +99,82 @@ function Answer.GearIcon(parent, font, size)
 end
 
 ------------------------------------------------------------------------------
--- The rows
+-- Drafts: your picks and notes until Submit
 
-local function Submit(row, answer)
-	if row.index then
-		Session.Answer(row.index, answer, row.note:GetText())
+local function Draft(index)
+	drafts[index] = drafts[index] or {}
+	return drafts[index]
+end
+
+-- What row `row` shows: the pick and the note (a draft's, else what you sent).
+local function Shows(index)
+	local session = Session.Current()
+	local mine = session and session.mine[index]
+	local draft = drafts[index] or {}
+	local note = draft.note
+	if note == nil then
+		note = mine and mine.note or ""
+	end
+	return draft.answer or (mine and mine.answer), note
+end
+
+-- Notes typed into the rows go to their items' drafts (before the rows are filled again, or sent); not once
+-- the window is closed (its drafts are let go).
+local function KeepTyped()
+	if not popover.frame:IsShown() then
+		return
+	end
+	for _, row in ipairs(rows) do
+		if row.index and row:IsShown() and row.note:IsShown() and row.note:GetText() ~= row.shownNote then
+			Draft(row.index).note = row.note:GetText()
+			row.shownNote = row.note:GetText()
+		end
 	end
 end
+
+-- Submit, once a row shown has a pick.
+local function UpdateSubmit()
+	local any = false
+	for _, row in ipairs(rows) do
+		if row.index and row:IsShown() and row.need:IsShown() and Shows(row.index) then
+			any = true
+		end
+	end
+	submit:SetUsable(any)
+end
+
+local function Pick(row, answer)
+	if row.index then
+		Draft(row.index).answer = answer
+		row.need:SetActive(answer == "need")
+		row.pass:SetActive(answer == "pass")
+		UpdateSubmit()
+	end
+end
+
+-- Sends every pick shown that differs from what you sent (with its note), and closes the window.
+local function SubmitAll()
+	local session = Session.Current()
+	KeepTyped()
+	for _, row in ipairs(rows) do
+		local index = row:IsShown() and row.index
+		local item = index and session and session.items[index]
+		if item and not (item.award or item.removed) then
+			local answer, note = Shows(index)
+			local mine = session.mine[index]
+			if answer and not (mine and mine.answer == answer and (mine.note or "") == note) then
+				Session.Answer(index, answer, note)
+			end
+			if answer then
+				drafts[index] = nil
+			end
+		end
+	end
+	popover.frame:Hide()
+end
+
+------------------------------------------------------------------------------
+-- The rows
 
 local function NewRow()
 	local row = CreateFrame("Frame", nil, popover.list)
@@ -124,27 +198,23 @@ local function NewRow()
 	row.need = Popover.Button(row, L.LC_NEED, 64, 22, fonts.small)
 	row.need:SetPoint("TOPRIGHT", row, "TOPRIGHT", -72, -3)
 	row.need:SetScript("OnClick", function()
-		Submit(row, "need")
+		Pick(row, "need")
 	end)
 	row.pass = Popover.Button(row, L.LC_PASS, 64, 22, fonts.small)
 	row.pass:SetPoint("TOPRIGHT", row, "TOPRIGHT", -4, -3)
 	row.pass:SetScript("OnClick", function()
-		Submit(row, "pass")
+		Pick(row, "pass")
 	end)
 	row.note = Widgets.EditBox(row, 132, 20, L.LC_NOTE)
 	row.note:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -4, 3)
 	row.note:SetMaxLetters(Session.MAX_NOTE)
-	-- A note typed after answering goes with the answer again.
+	-- Escape puts back the note shown before.
 	row.note.OnCommit = function(box)
-		local cancelled = box.cancelled
-		box.cancelled = nil
-		local session = Session.Current()
-		local mine = session and row.index and session.mine[row.index]
-		if cancelled then
-			box:SetText(mine and mine.note or "")
-		elseif mine and (mine.note or "") ~= box:GetText() then
-			Session.Answer(row.index, mine.answer, box:GetText())
+		if box.cancelled then
+			box:SetText(row.shownNote or "")
 		end
+		box.cancelled = nil
+		KeepTyped()
 	end
 	row.winner = Popover.Text(row, fonts.body, "RIGHT")
 	row.winner:SetPoint("RIGHT", row, "RIGHT", -8, 0)
@@ -152,7 +222,12 @@ local function NewRow()
 	return row
 end
 
-local function FillRow(row, index, item, mine, y)
+local function FillRow(row, index, item, y)
+	-- A note being typed stays with its item (KeepTyped kept it): the row moving to another item lets go.
+	local typing = row.index == index and row.note:HasFocus()
+	if row.index ~= index and row.note:HasFocus() then
+		row.note:ClearFocus()
+	end
 	row.index = index
 	row:ClearAllPoints()
 	row:SetPoint("TOPLEFT", popover.list, "TOPLEFT", 0, -y)
@@ -179,10 +254,12 @@ local function FillRow(row, index, item, mine, y)
 	row.pass:SetShown(open)
 	row.note:SetShown(open)
 	row.winner:SetShown(not open)
-	row.need:SetActive(mine and mine.answer == "need")
-	row.pass:SetActive(mine and mine.answer == "pass")
-	if open and not row.note:HasFocus() then
-		row.note:SetText(mine and mine.note or "")
+	local answer, note = Shows(index)
+	row.need:SetActive(answer == "need")
+	row.pass:SetActive(answer == "pass")
+	if not typing then
+		row.note:SetText(note)
+		row.shownNote = note
 	end
 	if not open then
 		local you = item.award == ns.LootComm.Me()
@@ -195,14 +272,20 @@ end
 
 local function Build()
 	local session = Session.Current()
+	KeepTyped()
+	if (session and session.id) ~= drafted then
+		drafts, drafted = {}, session and session.id
+	end
 	local y, used = 0, 0
 	if session then
 		popover.subtitle:SetText(session.test and L.LC_TEST or session.mlName or "")
-		for index = #session.items, 1, -1 do
+		-- Every item, or those that dropped since the window last closed.
+		local from = everything and 1 or (session.seen or 0) + 1
+		for index = #session.items, from, -1 do
 			local item = session.items[index]
 			if not item.removed then
 				used = used + 1
-				FillRow(rows[used] or NewRow(), index, item, session.mine[index], y)
+				FillRow(rows[used] or NewRow(), index, item, y)
 				y = y + ROW
 			end
 		end
@@ -210,11 +293,16 @@ local function Build()
 		popover.subtitle:SetText("")
 	end
 	for index = used + 1, #rows do
+		if rows[index].note:HasFocus() then
+			rows[index].note:ClearFocus()
+		end
 		rows[index]:Hide()
 		rows[index].index = nil
 	end
-	empty:SetText(used == 0 and L.LC_NO_ITEMS or "")
+	empty:SetText(used > 0 and "" or session and not everything and L.LC_NO_NEW or L.LC_NO_ITEMS)
 	popover:Size(WIDTH, math.max(y, ROW), MAX_VIEW)
+	popover.frame:SetHeight(popover.frame:GetHeight() + FOOTER)
+	UpdateSubmit()
 end
 
 local function Create()
@@ -230,15 +318,34 @@ local function Create()
 	empty = Popover.Text(popover.list, fonts.body)
 	empty:SetPoint("TOPLEFT", popover.list, "TOPLEFT", 4, -ROW / 3)
 	empty:SetTextColor(1, 1, 1, Popover.DIM)
+	submit = Popover.Button(popover.frame, L.LC_SUBMIT, 110, 26, fonts.body)
+	submit:SetPoint("BOTTOMRIGHT", popover.frame, "BOTTOMRIGHT", -Popover.PAD, 12)
+	submit:SetScript("OnClick", function(self)
+		if self:IsEnabled() then
+			SubmitAll()
+		end
+	end)
+	-- Closed (Submit, X or Escape): what it showed isn't new any more; picks not sent are let go.
+	popover.frame:HookScript("OnHide", function()
+		Session.MarkSeen()
+		drafts = {}
+	end)
 	popover:Window()
 	popover.frame:SetPoint("TOP", UIParent, "TOP", 0, -140)
 end
 
-function Answer.Show()
+--- Opens the window: with `all`, every item (/tui loot); else what dropped since it last closed. Open
+--- already, it shows every item if asked to, and otherwise stays as it is.
+function Answer.Show(all)
 	if not popover then
 		Create()
 	end
-	popover.offset = 0
+	if not popover.frame:IsShown() then
+		everything = all == true
+		popover.offset = 0
+	elseif all then
+		everything = true
+	end
 	Build()
 	popover.frame:Show()
 	popover.frame:Raise()
@@ -248,11 +355,12 @@ function Answer.IsShown()
 	return popover ~= nil and popover.frame:IsShown()
 end
 
+--- /tui loot: every item, or the window shut if open.
 function Answer.Toggle()
 	if Answer.IsShown() then
 		popover.frame:Hide()
 	else
-		Answer.Show()
+		Answer.Show(true)
 	end
 end
 
@@ -291,14 +399,14 @@ function Answer.Init()
 	end)
 end
 
---- For tests: { shown, subtitle, empty, rows = { { index, name, detail, gear = { text, link }, need, pass
---- (picked), note, winner (shown: its text), frame } } }.
+--- For tests: { shown, everything, subtitle, empty, submit (the button), rows = { { index, name, detail, gear =
+--- { text, link }, need, pass (picked), open, note (the box), winner (shown: its text), frame } } }.
 function Answer.Shown()
-	local out = { shown = Answer.IsShown(), rows = {} }
+	local out = { shown = Answer.IsShown(), rows = {}, everything = everything }
 	if not popover then
 		return out
 	end
-	out.subtitle, out.empty, out.frame = popover.subtitle:GetText(), empty:GetText(), popover.frame
+	out.subtitle, out.empty, out.frame, out.submit = popover.subtitle:GetText(), empty:GetText(), popover.frame, submit
 	for _, row in ipairs(rows) do
 		if row:IsShown() then
 			local gear = {}

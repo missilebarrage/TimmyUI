@@ -20,8 +20,9 @@
 -- raid leader), session = { id, ml (GUID), mlName, started, test, council = { [GUID] = name }, items = {
 -- { link, quality, from, added, removed, award (GUID), awardName, awardClass, source (the corpse's GUID, the
 -- master looter's), traded (the holder's), answers = { [GUID] = answer } } },
--- mine = { [index] = { answer, note, gear, at } } } }. An answer: { answer ("need" or "pass"), note, gear
--- (item strings), roll, at, name, class }.
+-- mine = { [index] = { answer, note, gear, at } }, seen (the items your window had shown when it last
+-- closed: those after it are new) } }. An answer: { answer ("need" or "pass"), note, gear (item strings),
+-- roll, at, name, class }.
 local _, ns = ...
 local L = ns.L
 local Comm = ns.LootComm
@@ -410,6 +411,14 @@ local function SendAnswer(session, index, mine)
 		gear[1] = ""
 	end
 	Send("R", session.id, index, CODES[mine.answer], gear[1], gear[2], note)
+end
+
+--- Your window closed: every item so far has been shown (the next ones are new).
+function Session.MarkSeen()
+	local session = Session.Current()
+	if session then
+		session.seen = math.max(session.seen or 0, #session.items)
+	end
 end
 
 --- Answers item `index`: "need" or "pass", with note `note`. Until it is awarded.
@@ -840,6 +849,7 @@ local function CleanSession(raw)
 			session.mine[index] = clean
 		end
 	end
+	session.seen = type(raw.seen) == "number" and math.min(raw.seen, #session.items) or nil
 	return session
 end
 

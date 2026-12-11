@@ -878,9 +878,14 @@ and on the master looter tick Loot > **Run the loot council**.
       full on hover. Right-click a raider: Award; the item's line and the header name them. End session
       (two clicks) closes it. Nothing appears for anyone else.
 - [ ] The master looter loots a corpse: each raider's window opens with the items at or above the
-      threshold (after the fight, if one is on), the newest first. Opening the corpse again adds nothing.
-- [ ] A raider picks Need with a note: the master looter's council window shows it, with a roll and what
-      they wear there. Pass, then Need again: the same roll.
+      threshold (after the fight, if one is on), the newest first, nothing picked. Opening the corpse again
+      adds nothing.
+- [ ] A raider picks Need with a note and clicks Submit: the window closes, and the master looter's council
+      window shows the answer, with a roll and what they wear there. `/tui loot`: Pass, Submit, then Need
+      again: the same roll.
+- [ ] The next corpse: the window shows only its items, nothing picked, no notes. Close it with its X:
+      nothing is sent, and those items don't pop up again (`/tui loot` has them). Type a note while another
+      corpse is looted: the note stays on its item.
 - [ ] Council: the raid leader (or the master looter) ticks a member; that member's `/tui council` shows
       the answers. A raider who isn't on it gets their own list and a chat line instead.
 - [ ] The master looter right-clicks a raider > Award: every window shows the winner; the winner gets a

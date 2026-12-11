@@ -172,8 +172,11 @@ local function Tick(w, guid)
 	error("no " .. guid .. " in the council menu")
 end
 
--- `w`'s window row for item `index`.
+-- `w`'s window row for item `index` (the window opened with every item, if it is closed).
 local function Row(w, index)
+	if not w.ns.LootAnswer.IsShown() then
+		w.ns.LootAnswer.Show(true)
+	end
 	for _, row in ipairs(w.ns.LootAnswer.Shown().rows) do
 		if row.index == index then
 			return row
@@ -182,14 +185,13 @@ local function Row(w, index)
 	return nil
 end
 
--- `w` answers item `index` "need" or "pass", with `note`, on its window.
+-- `w` answers item `index` "need" or "pass", with `note`, in its window (every item), and submits.
 local function Answer(w, index, answer, note)
-	if not w.ns.LootAnswer.IsShown() then
-		w.ns.LootAnswer.Show()
-	end
+	w.ns.LootAnswer.Show(true)
 	local row = assert(Row(w, index), "no row for item " .. index)
 	row.note:SetText(note or "")
 	row.frame[answer]:Click()
+	w.ns.LootAnswer.Shown().submit:Click()
 end
 
 -- `w`'s council window, item `index` picked.
@@ -358,14 +360,15 @@ councilTest("answers: Need or Pass with a note and gear; the council sees them a
 	ok(raider.ns.LootAnswer.IsShown())
 end)
 
-councilTest("a note typed after answering goes with the answer", function()
+councilTest("a note added after answering goes with the answer on Submit", function()
 	local raid, ml, _, raider = Raid()
 	Loot(raid, ml, { BOOTS })
 	Answer(raider, 1, "pass")
 	raid:Advance(3)
 	local row = Row(raider, 1)
+	ok(row.pass, "your answer shows")
 	row.note:SetText("Offspec only")
-	row.note.OnCommit(row.note)
+	raider.ns.LootAnswer.Shown().submit:Click()
 	raid:Advance(3)
 	local answer = Session(ml).items[1].answers[RAIDER]
 	eq(answer.answer, "pass")
@@ -561,8 +564,7 @@ councilTest("a boss fight: messages wait through its lockdown, then go", functio
 	eq(Session(ml).items[1].answers[RAIDER].note, "now")
 	eq(raider.ns.LootComm.Pending(), 0)
 	-- In a fight the window waits for its end.
-	raider.ns.LootAnswer.Toggle()
-	ok(not raider.ns.LootAnswer.IsShown())
+	ok(not raider.ns.LootAnswer.IsShown(), "Submit closed it")
 	raider:EnterCombat()
 	Loot(raid, ml, { CHOKER })
 	ok(not raider.ns.LootAnswer.IsShown(), "not in a fight")
@@ -619,6 +621,8 @@ councilTest("a /reload: the session stays, and what was missed meanwhile comes a
 	wren:Load(ROOT, saved)
 	raid:Advance(5)
 	wren.ns.LootAnswer.Show()
+	eq(#wren.ns.LootAnswer.Shown().rows, 0, "nothing new after a /reload")
+	wren.ns.LootAnswer.Show(true)
 	ok(Row(wren, 1).need, "her Need after a /reload")
 	eq(Row(wren, 2).note:GetText(), "while you were away")
 end)
@@ -1351,4 +1355,110 @@ councilTest("Forever names: first name and surname on every window", function()
 	Award(ml, 1, RAIDER)
 	raid:Advance(1)
 	eq(Session(council).items[1].awardName, "Wren Holt")
+end)
+
+councilTest("new drops pop up on their own, nothing picked; Submit sends the picks and notes, and closes", function()
+	local raid, ml, _, raider = Raid()
+	Loot(raid, ml, { BOOTS, CHOKER })
+	local shown = raider.ns.LootAnswer.Shown()
+	ok(shown.shown and not shown.everything)
+	eq(#shown.rows, 2)
+	ok(not shown.submit:IsEnabled(), "nothing picked yet")
+	Row(raider, 1).note:SetText("BiS")
+	Row(raider, 1).frame.need:Click()
+	Row(raider, 2).frame.pass:Click()
+	ok(Row(raider, 1).need and Row(raider, 2).pass, "picked")
+	ok(shown.submit:IsEnabled())
+	raid:Advance(3)
+	eq(next(Session(ml).items[1].answers), nil, "nothing sent before Submit")
+	shown.submit:Click()
+	ok(not raider.ns.LootAnswer.IsShown(), "Submit closes it")
+	raid:Advance(3)
+	eq(Session(ml).items[1].answers[RAIDER].answer, "need")
+	eq(Session(ml).items[1].answers[RAIDER].note, "BiS")
+	eq(Session(ml).items[2].answers[RAIDER].answer, "pass")
+	-- The next corpse: only its drop, cleared.
+	Loot(raid, ml, { BELT }, "Creature-0-4372-409-12-11982-000007")
+	shown = raider.ns.LootAnswer.Shown()
+	ok(shown.shown)
+	eq(#shown.rows, 1, "only the new drop")
+	local belt = shown.rows[1]
+	eq(belt.index, 3)
+	ok(not belt.need and not belt.pass, "nothing picked")
+	eq(belt.note:GetText(), "", "no note")
+	ok(not shown.submit:IsEnabled())
+end)
+
+councilTest("closing without Submit sends nothing; those items don't pop up again, /tui loot has them", function()
+	local raid, ml, _, raider = Raid()
+	Loot(raid, ml, { BOOTS })
+	local row = Row(raider, 1)
+	row.note:SetText("only a note")
+	ok(not raider.ns.LootAnswer.Shown().submit:IsEnabled(), "a note alone isn't an answer")
+	row.frame.need:Click()
+	raider.ns.LootAnswer.Shown().frame:Hide() -- its X, or Escape
+	raid:Advance(3)
+	eq(Session(ml).items[1].answers[RAIDER], nil, "nothing sent")
+	Loot(raid, ml, { CHOKER }, "Creature-0-4372-409-12-11982-000007")
+	local shown = raider.ns.LootAnswer.Shown()
+	eq(#shown.rows, 1)
+	eq(shown.rows[1].index, 2, "only the new drop pops up")
+	shown.frame:Hide()
+	raider.env.SlashCmdList.TIMMYUI("loot")
+	shown = raider.ns.LootAnswer.Shown()
+	ok(shown.everything)
+	eq(#shown.rows, 2, "/tui loot: every item")
+	row = Row(raider, 1)
+	ok(not row.need, "the pick not sent is gone")
+	eq(row.note:GetText(), "")
+end)
+
+councilTest("a note being typed stays with its item when another drop comes in", function()
+	local raid, ml, _, raider = Raid()
+	Loot(raid, ml, { BOOTS })
+	local box = Row(raider, 1).note
+	box:SetFocus()
+	box:SetText("for the boots")
+	Loot(raid, ml, { CHOKER }, "Creature-0-4372-409-12-11982-000007")
+	eq(#raider.ns.LootAnswer.Shown().rows, 2)
+	eq(Row(raider, 2).note:GetText(), "", "the new drop's note is empty")
+	eq(Row(raider, 1).note:GetText(), "for the boots", "the boots keep theirs")
+	Row(raider, 1).frame.need:Click()
+	raider.ns.LootAnswer.Shown().submit:Click()
+	raid:Advance(3)
+	eq(Session(ml).items[1].answers[RAIDER].note, "for the boots")
+	eq(Session(ml).items[2].answers[RAIDER], nil, "no pick, nothing sent")
+end)
+
+councilTest("/tui loot shows your answers; Submit sends only what changed", function()
+	local raid, ml, _, raider = Raid()
+	Loot(raid, ml, { BOOTS, CHOKER })
+	Answer(raider, 1, "need", "boots")
+	Answer(raider, 2, "need")
+	raid:Advance(3)
+	local sent = Count(raider, "R")
+	raider.env.SlashCmdList.TIMMYUI("loot")
+	ok(Row(raider, 1).need and Row(raider, 2).need)
+	eq(Row(raider, 1).note:GetText(), "boots")
+	Row(raider, 2).frame.pass:Click()
+	raider.ns.LootAnswer.Shown().submit:Click()
+	raid:Advance(3)
+	eq(Count(raider, "R"), sent + 1, "only the changed one")
+	eq(Session(ml).items[2].answers[RAIDER].answer, "pass")
+	eq(Session(ml).items[1].answers[RAIDER].note, "boots")
+	-- Escape in a note puts back what it said.
+	raider.env.SlashCmdList.TIMMYUI("loot")
+	local box = Row(raider, 1).note
+	box:SetFocus()
+	box:SetText("oops")
+	box.scripts.OnEscapePressed(box)
+	eq(box:GetText(), "boots")
+	-- An item awarded meanwhile: its winner, nothing to send.
+	Row(raider, 2).frame.need:Click()
+	Award(ml, 2, ML)
+	raid:Advance(1)
+	ok(not Row(raider, 2).open, "awarded")
+	raider.ns.LootAnswer.Shown().submit:Click()
+	raid:Advance(3)
+	eq(Session(ml).items[2].answers[RAIDER].answer, "pass", "not changed after the award")
 end)

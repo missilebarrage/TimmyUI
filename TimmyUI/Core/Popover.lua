@@ -159,7 +159,8 @@ function Popover.CloseGlyph(button)
 end
 
 --- A small flat button in `parent`, its text in `font`: dim, brighter under the mouse. button:SetActive(on)
---- marks it picked, in the accent colour; button.tooltip, a line shown under it.
+--- marks it picked, in the accent colour; button:SetUsable(on) greys it out and back; button.tooltip, a line
+--- shown under it.
 function Popover.Button(parent, text, width, height, font)
 	local button = CreateFrame("Button", nil, parent)
 	button:SetSize(width, height)
@@ -170,7 +171,9 @@ function Popover.Button(parent, text, width, height, font)
 	button.text:SetPoint("RIGHT", button, "RIGHT", -4, 0)
 	button.text:SetText(text)
 	local function Paint(hover)
-		local r, g, b, a = 1, 1, 1, hover and 0.35 or 0.15
+		local usable = button:IsEnabled()
+		hover = hover and usable
+		local r, g, b, a = 1, 1, 1, hover and 0.35 or usable and 0.15 or 0.06
 		if button.active then
 			r, g, b = Popover.Accent()
 			a = 0.9
@@ -178,7 +181,8 @@ function Popover.Button(parent, text, width, height, font)
 		for _, edge in ipairs(button.edges) do
 			edge:SetColorTexture(r, g, b, a)
 		end
-		button.text:SetTextColor(r, g, b, (hover or button.active) and 1 or Popover.DIM)
+		local alpha = not usable and Popover.MUTED or (hover or button.active) and 1 or Popover.DIM
+		button.text:SetTextColor(r, g, b, alpha)
 	end
 	button:SetScript("OnEnter", function()
 		Paint(true)
@@ -196,6 +200,10 @@ function Popover.Button(parent, text, width, height, font)
 	end)
 	function button.SetActive(self, on)
 		self.active = on or nil
+		Paint(self:IsMouseOver())
+	end
+	function button.SetUsable(self, on)
+		self:SetEnabled(on)
 		Paint(self:IsMouseOver())
 	end
 	Paint(false)

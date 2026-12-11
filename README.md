@@ -489,10 +489,12 @@ Opening the same corpse again adds nothing. One session holds the whole run, unt
 hours pass); it stays yours to award and end if you switch to group loot for trash or after the last boss.
 
 **Loot council popups** (on): your side as a raider. It only does anything when your raid's master looter
-runs a TimmyUI loot council. A window lists the session's items, the newest first: each with its slot,
-item level and boss, what you wear there (item level, and the drop's against it), **Need** and **Pass**,
-and a note (100 letters). You can change your answer until the item is awarded; then its winner shows
-instead. It opens as items come (after the fight during one); `/tui loot` opens it too.
+runs a TimmyUI loot council. A window opens with what dropped since you last closed it (after the fight
+during one), the newest first: each item with its slot, item level and boss, what you wear there (item
+level, and the drop's against it), **Need** and **Pass**, and a note (100 letters), nothing picked.
+**Submit** sends your picks and notes and closes the window; its X closes it without sending them.
+`/tui loot` lists every item: answer one you skipped, or change an answer until the item is awarded (then
+its winner shows instead).
 
 The council's window (`/tui council`, or **Open**), for the council and the master looter: the items
 on the left (boss, how many Need, the winner and, for whoever holds the item, what is left of its trade

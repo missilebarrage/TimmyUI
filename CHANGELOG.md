@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.10] - 2026-12-11
+
+- Loot council: the raider's window opens with only the new drops, nothing picked and no notes. Need, Pass
+  and notes go to the raid with the new **Submit** button, which closes the window; its X closes it without
+  sending them. A note being typed no longer jumps to a new drop's row. `/tui loot` still lists every item,
+  to answer one you skipped or change an answer.
+
 ## [0.1.9] - 2026-12-10
 
 - New **Loot Council** (Dungeons & Raids > Loot), for master loot raids where everyone runs TimmyUI:
