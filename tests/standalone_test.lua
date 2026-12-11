@@ -66,15 +66,6 @@ test("standalone: TimmyUI's own accent, the game's fonts and the game's sounds",
 	ok(registered, "registered with the game")
 end)
 
-test("standalone: the auction sales icon joins the game's own minimap icons", function()
-	local w, ns = AllOn()
-	ns.SalesIcon.Preview()
-	local button = ns.SalesIcon.Button()
-	eq(button.home, "blizzard")
-	eq(button:GetParent(), w.env.MinimapCluster.IndicatorFrame)
-	ok(button:IsShown())
-end)
-
 -- Lua source without comments and the insides of strings (so text that names EllesmereUI doesn't
 -- count, only code that uses it).
 local function Code(line)

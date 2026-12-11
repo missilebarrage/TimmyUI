@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.12] - 2026-12-11
+
+- Loot council: the raider's window shows a drop at a time (one corpse's items), with **Back** and **Next**
+  arrows through the run's drops and your answers to them, to change until an item is awarded. It opens at
+  the first drop you haven't seen; while another one waits, Next lights up and Submit goes on to it.
+- Loot council: the first time in a play session that you are in a raid instance as the raid leader (or the
+  master looter), a small window asks whether to run the loot council, with the setting's switch. A
+  `/reload` or another raid doesn't ask again; logging in again does.
+- Loot council: raiders have nothing to turn on (checked for new installs and installs from before the loot
+  council); only the master looter turns on Run the loot council.
+- After an update installed while the game was running, a `/reload` can't load the files it adds (the game
+  loads new files only at a restart): chat now says to restart the game, and the loot council's commands
+  and buttons say so too instead of doing nothing. This version adds one: restart the game after updating.
+- Removed **Auction sales on the minimap** (Mail): it wasn't reliable. Its setting and each character's
+  saved sales are deleted.
+
 ## [0.1.11] - 2026-12-11
 
 - Loot council: **OS** (off-spec) next to Need and Pass. The council's window lists OS answers after the

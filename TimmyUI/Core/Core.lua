@@ -146,8 +146,6 @@ ns.DEFAULTS = {
 	wayY = -392,
 	-- Mail
 	mailSkipPlayers = false,
-	-- Mail > the Auction House icon on the minimap while your auctions have sold.
-	ahSales = false,
 	lootHide = 20,
 	lootX = 360,
 	lootY = 120,
@@ -241,7 +239,6 @@ local BOOLEANS = {
 	announceFlights = true,
 	rememberBinds = true,
 	mailSkipPlayers = true,
-	ahSales = true,
 	buffs = true,
 	buffsEverywhere = true,
 	buffsBanks = true,
@@ -581,10 +578,8 @@ function ns.InitDB()
 	if ns.TrinketRotation then
 		ns.TrinketRotation.Load(db)
 	end
-	-- Each character's auction sales of the last week (Mail/AuctionSales.lua cleans them).
-	if ns.AuctionSales then
-		ns.AuctionSales.Load(db)
-	end
+	-- Auction sales on the minimap, since removed: each character's sales of the last week.
+	db.auctionSales = nil
 	-- Each guild's members as last seen, and who joined and left (Guild/Log.lua cleans them).
 	if ns.GuildLog then
 		ns.GuildLog.Load(db)
@@ -609,8 +604,8 @@ function ns.InitDB()
 			end
 		end
 	end
-	-- Settings of removed features (loot shown at the cursor, the loot filter, Invite to Guild), in
-	-- every profile and from before profiles.
+	-- Settings of removed features (loot shown at the cursor, the loot filter, Invite to Guild, auction
+	-- sales on the minimap), in every profile and from before profiles.
 	local holders = { db }
 	if type(db.profiles) == "table" then
 		for _, profile in pairs(db.profiles) do
@@ -620,7 +615,8 @@ function ns.InitDB()
 		end
 	end
 	for _, holder in ipairs(holders) do
-		for _, key in ipairs({ "lootToast", "lootToastTime", "lootFilter", "lootFilterRolls", "guildInvite" }) do
+		local removed = { "lootToast", "lootToastTime", "lootFilter", "lootFilterRolls", "guildInvite", "ahSales" }
+		for _, key in ipairs(removed) do
 			holder[key] = nil
 		end
 		-- Schema 4: the minimap button's first build saved its default, then off, in every profile.

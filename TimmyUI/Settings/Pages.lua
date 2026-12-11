@@ -221,6 +221,18 @@ local function Buffs()
 	}
 end
 
+-- `fn(board, ...)` with the loot council's window (LootCouncil/Board.lua), or, when its file didn't load (an
+-- update installed while the game ran), the line saying to restart the game.
+local function WithBoard(fn)
+	return function(...)
+		if ns.LootBoard then
+			fn(ns.LootBoard, ...)
+		else
+			ns.Print(L.RESTART_NEEDED)
+		end
+	end
+end
+
 local function Loot()
 	return {
 		Header(L.LOOT_ROLLS),
@@ -247,17 +259,32 @@ local function Loot()
 		Header(L.LOOT_COUNCIL),
 		Toggle("lootCouncil", L.OPTION_LC_POPUPS, L.OPTION_LC_POPUPS_TOOLTIP),
 		Toggle("lootCouncilRun", L.OPTION_LC_RUN, L.OPTION_LC_RUN_TOOLTIP),
-		Button(L.OPTION_LC_COUNCIL, L.BUTTON_LC_COUNCIL, L.OPTION_LC_COUNCIL_TOOLTIP, function(button)
-			ns.LootBoard.CouncilMenu(button)
-		end),
-		Button(L.OPTION_LC_OPEN, L.BUTTON_LC_OPEN, L.OPTION_LC_OPEN_TOOLTIP, function()
-			ns.Window.Close()
-			ns.LootBoard.Open()
-		end),
-		Button(L.OPTION_TEST, L.BUTTON_LC_TEST, L.LC_TEST_TOOLTIP, function()
-			ns.Window.Close()
-			ns.LootBoard.Test()
-		end),
+		Button(
+			L.OPTION_LC_COUNCIL,
+			L.BUTTON_LC_COUNCIL,
+			L.OPTION_LC_COUNCIL_TOOLTIP,
+			WithBoard(function(board, button)
+				board.CouncilMenu(button)
+			end)
+		),
+		Button(
+			L.OPTION_LC_OPEN,
+			L.BUTTON_LC_OPEN,
+			L.OPTION_LC_OPEN_TOOLTIP,
+			WithBoard(function(board)
+				ns.Window.Close()
+				board.Open()
+			end)
+		),
+		Button(
+			L.OPTION_TEST,
+			L.BUTTON_LC_TEST,
+			L.LC_TEST_TOOLTIP,
+			WithBoard(function(board)
+				ns.Window.Close()
+				board.Test()
+			end)
+		),
 	}
 end
 
@@ -265,11 +292,6 @@ local function Mail()
 	return {
 		Header(L.MAIL_HINT_TITLE),
 		Toggle("mailSkipPlayers", L.OPTION_MAIL_SKIP_PLAYERS, L.OPTION_MAIL_SKIP_PLAYERS_TOOLTIP),
-		Header(L.HEADER_AH_SALES),
-		Toggle("ahSales", L.OPTION_AH_SALES, L.OPTION_AH_SALES_TOOLTIP),
-		Test(L.AH_SALES_PREVIEW_TOOLTIP, function()
-			ns.SalesIcon.Preview()
-		end),
 	}
 end
 

@@ -1818,6 +1818,7 @@ local KNOWN_EVENTS = {
 	TRADE_SHOW = true,
 	TRADE_CLOSED = true,
 	PARTY_LOOT_METHOD_CHANGED = true,
+	PARTY_LEADER_CHANGED = true,
 	ENCOUNTER_END = true,
 	CONFIRM_LOOT_ROLL = true,
 	CANCEL_LOOT_ROLL = true,
@@ -2753,7 +2754,7 @@ function World.new(options)
 		self:BuildWorldMap()
 	end
 	self:BuildTrinkets()
-	self:BuildAuctions()
+	self:BuildMinimap()
 	self:BuildLoot()
 	self:BuildLootCouncil()
 	if self.options.guild then
@@ -3071,9 +3072,12 @@ function World:Load(root, sv)
 	self.ns = {}
 	local toc = io.open(root .. "/" .. ADDON .. "/" .. ADDON .. ".toc")
 	assert(toc, "TOC not found")
+	-- options.missingFiles = { [TOC line] = true }: files the game doesn't load (added by an update installed
+	-- while the game ran: it sees new files only after a restart).
+	local missingFiles = self.options.missingFiles or {}
 	for line in toc:lines() do
 		line = line:gsub("\r", "")
-		if line ~= "" and not line:match("^#") then
+		if line ~= "" and not line:match("^#") and not missingFiles[line] then
 			local path = root .. "/" .. ADDON .. "/" .. line:gsub("\\", "/")
 			local chunk = assert(loadfile(path))
 			setfenv(chunk, self.env)
@@ -5967,21 +5971,9 @@ function World:Totem(index, duration, name)
 end
 
 ------------------------------------------------------------------------------
--- The auction house, its mail, and the minimap's icons.
---
--- w.ownedAuctions: your auctions as C_AuctionHouse.GetOwnedAuctions gives them ({ auctionID,
--- itemLink, itemKey = { itemID }, quantity, buyoutAmount, bidAmount, status: 0 active, 1 sold });
--- QueryOwnedAuctions asks for them (w.ownedQueries counts), OWNED_AUCTIONS_UPDATED follows.
--- w:SellAuction(id, name) is the game's news of a sale. Mail: an inbox entry may carry an invoice
--- ({ kind ("seller" unless given), item, buyer, bid, buyout, deposit, cut, count }) and daysLeft.
--- The minimap: Minimap, and MinimapCluster.IndicatorFrame (the game's minimap icons: Layout()
--- puts its shown children in layoutIndex order, in .order); w:EllesmereMinimap adds EllesmereUI's.
-function World:BuildAuctions()
-	local env, w = self.env, self
+-- The auction house's and the mailbox's events, and the minimap (Minimap, MinimapCluster).
+function World:BuildMinimap()
 	for _, event in ipairs({
-		"AUCTION_HOUSE_SHOW_FORMATTED_NOTIFICATION",
-		"OWNED_AUCTIONS_UPDATED",
-		"AUCTION_HOUSE_AUCTION_CREATED",
 		"AUCTION_HOUSE_SHOW",
 		"AUCTION_HOUSE_CLOSED",
 		"MAIL_SHOW",
@@ -5990,109 +5982,9 @@ function World:BuildAuctions()
 	}) do
 		self.knownEvents[event] = true
 	end
-	self.ownedAuctions = {}
-	self.ownedQueries = 0
-	env.Enum.AuctionHouseNotification =
-		{ BidPlaced = 0, AuctionRemoved = 1, AuctionWon = 2, AuctionOutbid = 3, AuctionSold = 4, AuctionExpired = 5 }
-	env.Enum.AuctionStatus = { Active = 0, Sold = 1 }
-	env.C_AuctionHouse = {
-		GetOwnedAuctions = function()
-			return copy(w.ownedAuctions)
-		end,
-		QueryOwnedAuctions = function(sorts)
-			assert(type(sorts) == "table", "sorts expected")
-			w.ownedQueries = w.ownedQueries + 1
-			env.C_Timer.After(0.2, function()
-				w:Fire("OWNED_AUCTIONS_UPDATED")
-			end)
-		end,
-	}
-	-- invoiceType, itemName, playerName, bid, buyout, deposit, consignment, moneyDelay, etaHour,
-	-- etaMin, count, commerceAuction
-	env.GetInboxInvoiceInfo = function(index)
-		local m = w.inbox[index]
-		local v = m and m.invoice
-		if not v then
-			return nil
-		end
-		return v.kind or "seller",
-			v.item,
-			v.buyer,
-			v.bid,
-			v.buyout,
-			v.deposit or 0,
-			v.cut or 0,
-			0,
-			0,
-			0,
-			v.count or 1,
-			false
-	end
 	local minimap = self:CreateFrame("Frame", "Minimap")
 	minimap:SetSize(140, 140)
-	local cluster = self:CreateFrame("Frame", "MinimapCluster")
-	local indicators = self:CreateFrame("Frame", nil, cluster)
-	function indicators.Layout(f)
-		local shown = {}
-		for _, child in ipairs(f.children) do
-			if child.isFrame and child.shown and child.layoutIndex then
-				shown[#shown + 1] = child
-			end
-		end
-		table.sort(shown, function(a, b)
-			return a.layoutIndex < b.layoutIndex
-		end)
-		f.order = shown
-	end
-	cluster.IndicatorFrame = indicators
-	indicators.MailFrame = self:CreateFrame("Frame", nil, indicators)
-	indicators.MailFrame.layoutIndex = 1
-end
-
--- The game's news that auction `id` (of `name`) sold.
-function World:SellAuction(id, name)
-	self:Fire("AUCTION_HOUSE_SHOW_FORMATTED_NOTIFICATION", 4, name, id)
-end
-
--- At a mailbox: it opens, and the inbox arrives.
-function World:OpenMailbox()
-	self:Fire("MAIL_SHOW")
-	self:Fire("MAIL_INBOX_UPDATE")
-end
-
--- EllesmereUI's minimap icons, as its square map lays them out by default: a column down from
--- the map's top-left corner, outside it (tracking, calendar, then mail and crafting orders while
--- they show). options: { tracking = false, mail = true, crafting = true }. w:EllesmereLayout()
--- places them again, as EllesmereUI does whenever it likes.
-function World:EllesmereMinimap(options)
-	options = options or {}
-	local icons = {}
-	for _, key in ipairs({ "_tracking", "_gameTime", "_mail", "_crafting" }) do
-		local button = self:CreateFrame("Button", nil, self.env.Minimap)
-		button:SetSize(21, 21)
-		button:SetFrameLevel(21)
-		button._indicatorKey = key
-		button._bg = self:CreateFrame("Frame", nil, button)
-		icons[key] = button
-	end
-	icons._tracking:SetShown(options.tracking ~= false)
-	icons._mail:SetShown(options.mail == true)
-	icons._crafting:SetShown(options.crafting == true)
-	self.euiIcons = icons
-	self:EllesmereLayout()
-	return icons
-end
-
-function World:EllesmereLayout()
-	local y = 0
-	for _, key in ipairs({ "_tracking", "_gameTime", "_mail", "_crafting" }) do
-		local button = self.euiIcons[key]
-		if button:IsShown() then
-			button:ClearAllPoints()
-			button:SetPoint("TOPRIGHT", self.env.Minimap, "TOPLEFT", 0, y)
-			y = y - 21
-		end
-	end
+	self:CreateFrame("Frame", "MinimapCluster")
 end
 
 World.SECRET = SECRET
@@ -6904,11 +6796,12 @@ function Bus:SetMasterLoot(guid, threshold)
 	end
 end
 
--- The group's leader, `guid`, on every client.
+-- The group's leader, `guid`, on every client (PARTY_LEADER_CHANGED).
 function Bus:SetLeader(guid)
 	self.leader = guid
 	for _, w in ipairs(self.worlds) do
 		w.leader = guid
+		w:Fire("PARTY_LEADER_CHANGED")
 	end
 end
 

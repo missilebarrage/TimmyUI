@@ -117,7 +117,7 @@ function Loot.AddFromBags()
 		return 0
 	end
 	-- How many of each item the session has (by item ID: a link in your bags may differ from the corpse's).
-	local threshold, held, added = Threshold(), {}, 0
+	local threshold, held, added, drop = Threshold(), {}, 0, nil
 	for _, item in ipairs(session and session.items or {}) do
 		local id = Session.ItemID(item.link)
 		if id and not item.removed then
@@ -130,7 +130,8 @@ function Loot.AddFromBags()
 			if (held[id] or 0) > 0 then
 				held[id] = held[id] - 1
 			else
-				Session.AddItem(item.link, item.quality, nil)
+				local index = Session.AddItem(item.link, item.quality, nil, nil, drop)
+				drop = drop or index -- the items added together are one drop
 				added = added + 1
 			end
 		end
@@ -204,13 +205,14 @@ local function Opened()
 		end
 	end
 	local from = lastBoss and time() - lastBoss.at < BOSS and lastBoss.name or nil
-	local place = Place()
+	local place, drop = Place(), nil
 	for _, item in ipairs(found) do
 		local key = item.source and item.source .. item.link
 		if key and (had[key] or 0) > 0 then
 			had[key] = had[key] - 1
 		else
-			local index = Session.AddItem(item.link, item.quality, from, place)
+			local index = Session.AddItem(item.link, item.quality, from, place, drop)
+			drop = drop or index -- this corpse's items are one drop
 			Session.Current().items[index].source = item.source
 		end
 	end

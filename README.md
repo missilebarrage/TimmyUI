@@ -3,14 +3,17 @@
 Useful UI elements, quality of life and helper features for WoW Forever, in one addon. No
 libraries, no dependencies, works with any UI. Settings: `/timmy`, in a window of its own.
 
+After updating TimmyUI while the game is running, restart the game: a `/reload` doesn't load files an
+update adds (chat says so when that happened).
+
 ## Works on its own
 
 TimmyUI needs nothing but the game. These addons are optional; when one is installed, TimmyUI
 makes use of it:
 
 - **EllesmereUI**: the settings window and TimmyUI's panels take its accent colour and Expressway
-  font, its font and alert sounds join TimmyUI's lists, the auction sales icon joins its row of
-  minimap icons, and the minimap button its group of addon buttons.
+  font, its font and alert sounds join TimmyUI's lists, and the minimap button joins its group of
+  addon buttons.
 - **SharedMedia** packs (LibSharedMedia-3.0): their fonts and sounds join TimmyUI's lists.
 - **Auctionator**: prices on loot roll popups and in the loot history, and the Professions part's
   profits and Prices tab.
@@ -481,21 +484,25 @@ and chat says when an item is remembered. Disenchant rolls always ask. Cancel, a
 ### Loot Council
 
 For raids under master loot where the master looter (usually the raid leader) collects the items and
-hands them out later by trade. Everyone in the raid needs TimmyUI.
+hands them out later by trade. Everyone in the raid needs TimmyUI. Raiders have nothing to turn on: their
+popups are on from the start, installs from before the loot council included. Only the master looter turns
+on **Run the loot council**.
 
 **Run the loot council** (off): as master looter, the items you loot at or above the master loot
 threshold (epic, unless you set another) go to the raid's TimmyUIs, named after the boss killed last.
 Opening the same corpse again adds nothing. One session holds the whole run, until you end it (or 12
 hours pass); it stays yours to award and end if you switch to group loot for trash or after the last boss.
+The first time in a play session that you are in a raid instance as its raid leader (or its master
+looter), a small window asks, with the same switch: a reminder to turn it on.
 
 **Loot council popups** (on): your side as a raider. It only does anything when your raid's master looter
-runs a TimmyUI loot council. A window opens with what dropped since you last closed it (after the fight
-during one), the newest first: each item with its slot, item level and boss, what you wear there (item
-level, and the drop's against it), **Need**, **OS** (off-spec) and **Pass**, and a note (100 letters),
-nothing picked.
-**Submit** sends your picks and notes and closes the window; its X closes it without sending them.
-`/tui loot` lists every item: answer one you skipped, or change an answer until the item is awarded (then
-its winner shows instead).
+runs a TimmyUI loot council. A window opens with a drop (one corpse's items) you haven't seen yet (after
+the fight during one): each item with its slot, item level and boss, what you wear there (item level, and
+the drop's against it), **Need**, **OS** (off-spec) and **Pass**, and a note (100 letters), nothing picked.
+The **Back** and **Next** arrows go through the session's drops ("2 / 5 · Lucifron"): your answers to the
+earlier ones, to change until an item is awarded (then its winner shows instead). **Submit** sends your
+picks and notes, every page's, then shows the next drop you haven't seen (Next lights up while there is
+one), or closes the window; its X closes it without sending them. `/tui loot` opens it too.
 
 The council's window, **Loot Council** (`/timmy lc` or `/tui council`, or **Open**), for the council and the
 master looter: the items on the left (boss, how many Need and OS, the winner and, for whoever holds the
@@ -527,19 +534,6 @@ what you missed in the last 5 minutes comes again. Someone who joins late gets t
 from mail the game sent (the auction house, NPCs, the postmaster). Mail from players (including
 your alts) stays unopened, for you to open yourself; chat says how many were left. Blizzard's own
 rules still apply: GM and cash-on-delivery mail are never opened by Open All.
-
-**Auction sales on the minimap** (off): an Auction House icon (a gold coin) shows on the minimap
-while some of your auctions have sold since you last visited a mailbox, where their gold arrives.
-Point at it for the week's sales, each item (with how many) and its price, the new ones first,
-and their total. With EllesmereUI's minimap it is one of its row of icons, right after the
-calendar (the mail and crafting icons move one place on while it shows); with the game's minimap
-it goes before the mail icon. Mail > Test shows it for a moment.
-
-A sale's price is what you asked for it, read from your list of auctions the last time the auction
-house showed it (when you or Auctionator looked at your auctions, or right after you posted); the
-auction house's mail of the sale then gives its exact price, read at the mailbox without opening the
-mail. Sales made while you were offline are added from that mail. A sale whose price isn't known
-yet shows "?". Each character keeps its own week of sales.
 
 ## Professions
 

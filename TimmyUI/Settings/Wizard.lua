@@ -199,7 +199,6 @@ local function Cards()
 				Craft("cooldownsTab", craftL.OPTION_COOLDOWNS_TAB_TOOLTIP),
 				Craft("cooldownAlerts", craftL.OPTION_COOLDOWN_ALERTS_TOOLTIP),
 				Setting("mailSkipPlayers", L.OPTION_MAIL_SKIP_PLAYERS_TOOLTIP),
-				Setting("ahSales", L.OPTION_AH_SALES_TOOLTIP),
 			},
 		},
 	}

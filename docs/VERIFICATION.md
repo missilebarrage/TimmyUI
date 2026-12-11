@@ -641,28 +641,6 @@ New files and a Bindings.xml: restart the game fully (not just /reload).
       row into view.
 - [ ] No errors in BugSack.
 
-## 33. Auction sales on the minimap
-
-New files: restart the game fully (not just /reload).
-
-- [ ] `/timmy` > Economy > Mail: switch on "Auction sales on the minimap". Test: a gold coin icon
-      shows for a moment in EllesmereUI's column of minimap icons, right under the calendar (the
-      mail icon, if you have mail, one place lower); pointing at it says there are no sales yet.
-- [ ] At the auction house, open your auctions (Blizzard's Auctions tab or Auctionator's Cancelling
-      tab) or post something, so TimmyUI sees their prices.
-- [ ] When one sells (the "A buyer has been found for your auction of ..." chat line): the coin
-      shows under the calendar and the mail icon moves one place down. Point at it: "Auction House
-      sales", "New since your last mailbox visit", the item (with how many) and its price, and
-      "Total this week".
-- [ ] A sale of an auction TimmyUI never saw: its price shows "?" with a line saying why.
-- [ ] Open a mailbox: the coin goes and the mail icon moves back. After the next sale, the tooltip
-      lists the new one first and the earlier ones under "Earlier this week", with the exact
-      prices from the auction house's mail (sales made while offline added from it). The mail
-      itself stays unread.
-- [ ] EllesmereUI moving its icons (a new mail arriving, its settings changed): the coin keeps its
-      place after the calendar.
-- [ ] No errors in BugSack.
-
 ## 35. Prices tab favorites = the auction house's favorites
 
 - [ ] With the Prices tab on, open the auction house: everything starred on the Prices tab is now
@@ -812,8 +790,6 @@ New files (code and picture): restart the game (a /reload doesn't load them).
       never on the map itself.
 - [ ] Without EllesmereUI: a round button in the gold ring, the face centred in it. Drag it around the
       map; it stays there after a /reload, per profile.
-- [ ] Mail > auction sales icon with EllesmereUI: after a sale (or Preview) and a /reload, the coin is on
-      the row after the calendar, not in the group.
 - [ ] No errors in BugSack.
 
 ## 44. Guild changelog
@@ -873,7 +849,12 @@ Needs two players at least (three to see a council member who isn't the master l
 set master loot (a threshold of Uncommon or Rare makes testing easy: any drop at or above it counts),
 and on the master looter tick Loot > **Run the loot council**.
 
-- [ ] Solo first: `/tui council test`. The council window with four items and made-up raiders: Need first
+- [ ] As raid leader, enter a raid instance: a small Loot Council window with the instance's name and the
+      Run the loot council switch. Flip it: the settings page agrees. Leave and come back, another raid, a
+      /reload: not asked again. Log out and back in: asked again. Raiders aren't asked.
+- [ ] A raider who never opened /timmy (a new install, or one from before 0.1.9) gets the popup with
+      nothing turned on.
+- [ ] Solo first: `/tui council test`. The council window with five items (two instances) and made-up raiders: Need first
       by roll, then Pass, then No answer; gear icons with item levels and "+7"-style differences; notes in
       full on hover. Right-click a raider: Award; the item's line and the header name them. End session
       (two clicks) closes it. Nothing appears for anyone else.
@@ -889,6 +870,9 @@ and on the master looter tick Loot > **Run the loot council**.
       are under Other.
 - [ ] OS: a raider answers OS (its button's tooltip says off-spec): the council window lists it after the
       Needs, with a roll, and the item's line says "1 OS". Changed to Need and back: the same roll.
+- [ ] Back and Next: after two bosses, the window says "2 / 2  ·  <boss>"; Back shows the first drop with
+      your answers. Change one there and Submit: the council sees the change. Two bosses down during one
+      fight: after it, the first drop shows with Next lit; Submit goes on to the second.
 - [ ] The next corpse: the window shows only its items, nothing picked, no notes. Close it with its X:
       nothing is sent, and those items don't pop up again (`/tui loot` has them). Type a note while another
       corpse is looted: the note stays on its item.

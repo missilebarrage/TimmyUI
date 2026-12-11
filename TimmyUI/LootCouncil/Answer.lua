@@ -1,10 +1,10 @@
--- Loot council, a raider's window: items, the newest first, each with Need, OS (off-spec) and Pass, a note
--- and what you
--- wear where it goes (its item level against the drop's). Your picks and notes go to the raid when you
--- click Submit, which closes the window; its X or Escape closes it without sending them. It opens by itself
--- with what dropped since you last closed it (after the fight during one), with "Loot council popups" on.
--- /tui loot opens it with every item: one you skipped, or an answer to change until the item is awarded
--- (then its winner shows instead). In the popover look; drag it by any empty part.
+-- Loot council, a raider's window: one drop a page (the items one corpse dropped), each item with Need, OS
+-- (off-spec) and Pass, a note and what you wear where it goes (its item level against the drop's). Back and
+-- Next go through the session's drops: your answers to earlier ones, to change until an item is awarded (then
+-- its winner shows instead). Submit sends your picks and notes, every page's, then shows the next drop you
+-- haven't seen, or closes the window; its X or Escape closes it without sending them. It opens by itself at
+-- the first drop you haven't seen (after the fight during one), with "Loot council popups" on; /tui loot
+-- opens it too. In the popover look; drag it by any empty part.
 local _, ns = ...
 local L = ns.L
 local Popover = ns.Popover
@@ -16,7 +16,7 @@ ns.LootAnswer = Answer
 
 local WIDTH = 600
 local ROW = 54
-local FOOTER = 38 -- under the list: Submit
+local FOOTER = 38 -- under the list: the arrows, where you are, Submit
 local ANSWER_TEXT = { need = "LC_NEED", os = "LC_OS", pass = "LC_PASS" }
 local ICON = 36
 local GEAR = 20
@@ -25,10 +25,11 @@ local QUALITY = { [2] = "1eff00", [3] = "0070dd", [4] = "a335ee", [5] = "ff8000"
 local GREEN, RED = { 0.4, 0.86, 0.4 }, { 1, 0.35, 0.35 }
 local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
 
-local popover, fonts, empty, submit
+local popover, fonts, empty, submit, back, forward, where
 local rows = {}
 local pending = false -- to open once the fight is over
-local everything = false -- every item (/tui loot), not only those new since the window last closed
+local page -- the drop shown: one of its items' index (nil: the window picks one as it opens)
+local shownUpTo = 0 -- the last item the window has shown since it opened
 -- Picks and notes not sent yet: [item index] = { answer, note }, for the session `drafted` (its id).
 local drafts, drafted = {}, nil
 
@@ -103,6 +104,52 @@ function Answer.GearIcon(parent, font, size)
 end
 
 ------------------------------------------------------------------------------
+-- Drops: the pages
+
+-- The session's drops, oldest first: { items = { item index, ... } }. A drop is the items one corpse dropped
+-- (from a master looter's TimmyUI that doesn't say, the items in a row from one boss and place); removed
+-- items are left out.
+local function Drops(session)
+	local drops, last = {}, nil
+	for index, item in ipairs(session and session.items or {}) do
+		if not item.removed then
+			local key = item.drop and ("#" .. item.drop) or ((item.from or "") .. "|" .. (item.place or ""))
+			if key ~= last then
+				drops[#drops + 1] = { items = {} }
+				last = key
+			end
+			local items = drops[#drops].items
+			items[#items + 1] = index
+		end
+	end
+	return drops
+end
+
+-- The number of the drop holding item `index`; else (taken out) the first one after it, else the last one.
+local function DropAt(drops, index)
+	for number, drop in ipairs(drops) do
+		for _, each in ipairs(drop.items) do
+			if each >= index then
+				return number
+			end
+		end
+	end
+	return #drops
+end
+
+-- The number of the first drop with items you haven't seen (not shown since the window opened, nor when it
+-- last closed); nil: none.
+local function FirstNew(session, drops)
+	local seen = math.max(session.seen or 0, shownUpTo)
+	for number, drop in ipairs(drops) do
+		if drop.items[#drop.items] > seen then
+			return number
+		end
+	end
+	return nil
+end
+
+------------------------------------------------------------------------------
 -- Drafts: your picks and notes until Submit
 
 local function Draft(index)
@@ -136,9 +183,12 @@ local function KeepTyped()
 	end
 end
 
--- Submit, once a row shown has a pick.
+-- Submit, once there is a pick: on this page (one you sent too), or on another one not sent yet.
 local function UpdateSubmit()
 	local any = false
+	for _, draft in pairs(drafts) do
+		any = any or draft.answer ~= nil
+	end
 	for _, row in ipairs(rows) do
 		if row.index and row:IsShown() and row.need:IsShown() and Shows(row.index) then
 			any = true
@@ -157,13 +207,29 @@ local function Pick(row, answer)
 	end
 end
 
--- Sends every pick shown that differs from what you sent (with its note), and closes the window.
+local Build
+
+-- Shows drop number `number` of `drops`.
+local function Turn(drops, number)
+	if drops[number] then
+		page = drops[number].items[1]
+		popover.offset = 0
+		Build()
+	end
+end
+
+-- Sends every pick that differs from what you sent (with its note), on any page; then shows the next drop you
+-- haven't seen, or closes the window.
 local function SubmitAll()
 	local session = Session.Current()
 	KeepTyped()
-	for _, row in ipairs(rows) do
-		local index = row:IsShown() and row.index
-		local item = index and session and session.items[index]
+	local indexes = {}
+	for index in pairs(drafts) do
+		indexes[#indexes + 1] = index
+	end
+	table.sort(indexes)
+	for _, index in ipairs(indexes) do
+		local item = session and session.items[index]
 		if item and not (item.award or item.removed) then
 			local answer, note = Shows(index)
 			local mine = session.mine[index]
@@ -175,7 +241,13 @@ local function SubmitAll()
 			end
 		end
 	end
-	popover.frame:Hide()
+	local drops = Drops(session)
+	local new = session and FirstNew(session, drops)
+	if new then
+		Turn(drops, new)
+	else
+		popover.frame:Hide()
+	end
 end
 
 ------------------------------------------------------------------------------
@@ -277,27 +349,38 @@ local function FillRow(row, index, item, y)
 	row:Show()
 end
 
-local function Build()
+-- An arrow in its state: dim when there's no page that way; Next in the accent colour while a later drop
+-- has items you haven't seen.
+local function PaintArrow(button, usable, new)
+	button:SetUsable(usable)
+	button:SetActive(new)
+	local r, g, b = 1, 1, 1
+	if new then
+		r, g, b = Popover.Accent()
+	end
+	for _, stroke in ipairs(button.arrow.strokes) do
+		stroke:SetColorTexture(r, g, b, usable and 0.9 or 0.25)
+	end
+end
+
+function Build()
 	local session = Session.Current()
 	KeepTyped()
 	if (session and session.id) ~= drafted then
-		drafts, drafted = {}, session and session.id
+		drafts, drafted, page = {}, session and session.id, nil
 	end
+	local drops = Drops(session)
+	-- The drop shown: the one asked for (it stays while open), else the first you haven't seen, else the last.
+	local number = page and DropAt(drops, page) or (session and FirstNew(session, drops)) or #drops
+	local drop = drops[number]
+	page = drop and drop.items[1] or nil
+	popover.subtitle:SetText(session and (session.test and L.LC_TEST or session.mlName) or "")
 	local y, used = 0, 0
-	if session then
-		popover.subtitle:SetText(session.test and L.LC_TEST or session.mlName or "")
-		-- Every item, or those that dropped since the window last closed.
-		local from = everything and 1 or (session.seen or 0) + 1
-		for index = #session.items, from, -1 do
-			local item = session.items[index]
-			if not item.removed then
-				used = used + 1
-				FillRow(rows[used] or NewRow(), index, item, y)
-				y = y + ROW
-			end
-		end
-	else
-		popover.subtitle:SetText("")
+	for _, index in ipairs(drop and drop.items or {}) do
+		used = used + 1
+		FillRow(rows[used] or NewRow(), index, session.items[index], y)
+		y = y + ROW
+		shownUpTo = math.max(shownUpTo, index)
 	end
 	for index = used + 1, #rows do
 		if rows[index].note:HasFocus() then
@@ -306,10 +389,35 @@ local function Build()
 		rows[index]:Hide()
 		rows[index].index = nil
 	end
-	empty:SetText(used > 0 and "" or session and not everything and L.LC_NO_NEW or L.LC_NO_ITEMS)
+	empty:SetText(used > 0 and "" or L.LC_NO_ITEMS)
+	-- Where you are: the drop's number, and its boss (or place).
+	if drop then
+		local first = session.items[drop.items[1]]
+		local name = first.from or first.place or L.LC_OTHER_PLACE
+		where:SetText(L.LC_PAGE:format(number, #drops) .. "  ·  " .. name)
+	else
+		where:SetText("")
+	end
+	local new = session and FirstNew(session, drops)
+	PaintArrow(back, number > 1, false)
+	PaintArrow(forward, number < #drops, new ~= nil and new > number)
 	popover:Size(WIDTH, math.max(y, ROW), MAX_VIEW)
 	popover.frame:SetHeight(popover.frame:GetHeight() + FOOTER)
 	UpdateSubmit()
+end
+
+local function Arrow(direction, tooltip, step)
+	local button = Popover.Button(popover.frame, "", 26, 24, fonts.body)
+	button.arrow = Widgets.Chevron(button, direction, 0.9)
+	button.arrow:SetPoint("CENTER")
+	button.tooltip = tooltip
+	button:SetScript("OnClick", function(self)
+		if self:IsEnabled() then
+			local drops = Drops(Session.Current())
+			Turn(drops, DropAt(drops, page or 0) + step)
+		end
+	end)
+	return button
 end
 
 local function Create()
@@ -325,6 +433,7 @@ local function Create()
 	empty = Popover.Text(popover.list, fonts.body)
 	empty:SetPoint("TOPLEFT", popover.list, "TOPLEFT", 4, -ROW / 3)
 	empty:SetTextColor(1, 1, 1, Popover.DIM)
+	-- The footer: Back and Next, where you are, Submit.
 	submit = Popover.Button(popover.frame, L.LC_SUBMIT, 110, 26, fonts.body)
 	submit:SetPoint("BOTTOMRIGHT", popover.frame, "BOTTOMRIGHT", -Popover.PAD, 12)
 	submit:SetScript("OnClick", function(self)
@@ -332,42 +441,66 @@ local function Create()
 			SubmitAll()
 		end
 	end)
+	back = Arrow("left", L.LC_BACK_TIP, -1)
+	back:SetPoint("BOTTOMLEFT", popover.frame, "BOTTOMLEFT", Popover.PAD, 13)
+	forward = Arrow("right", L.LC_NEXT_TIP, 1)
+	forward:SetPoint("LEFT", back, "RIGHT", 4, 0)
+	where = Popover.Text(popover.frame, fonts.body)
+	where:SetPoint("LEFT", forward, "RIGHT", 10, 0)
+	where:SetPoint("RIGHT", submit, "LEFT", -10, 0)
+	where:SetTextColor(1, 1, 1, Popover.DIM)
 	-- Closed (Submit, X or Escape): what it showed isn't new any more; picks not sent are let go.
 	popover.frame:HookScript("OnHide", function()
-		Session.MarkSeen()
-		drafts = {}
+		Session.MarkSeen(shownUpTo)
+		drafts, shownUpTo, page = {}, 0, nil
 	end)
 	popover:Window()
 	popover.frame:SetPoint("TOP", UIParent, "TOP", 0, -140)
 end
 
---- Opens the window: with `all`, every item (/tui loot); else what dropped since it last closed. Open
---- already, it shows every item if asked to, and otherwise stays as it is.
-function Answer.Show(all)
+local function Open()
 	if not popover then
 		Create()
 	end
 	if not popover.frame:IsShown() then
-		everything = all == true
 		popover.offset = 0
-	elseif all then
-		everything = true
 	end
 	Build()
 	popover.frame:Show()
 	popover.frame:Raise()
 end
 
+--- Opens the window at the first drop you haven't seen, else the newest one; open already, it stays where it
+--- is.
+function Answer.Show()
+	if popover and not popover.frame:IsShown() then
+		page = nil
+	end
+	Open()
+end
+
+--- Opens the window at the drop of item `index`.
+function Answer.ShowItem(index)
+	if popover and popover.frame:IsShown() and page then
+		KeepTyped()
+	end
+	page = index
+	if popover then
+		popover.offset = 0
+	end
+	Open()
+end
+
 function Answer.IsShown()
 	return popover ~= nil and popover.frame:IsShown()
 end
 
---- /tui loot: every item, or the window shut if open.
+--- /tui loot: the window, or shut if open.
 function Answer.Toggle()
 	if Answer.IsShown() then
 		popover.frame:Hide()
 	else
-		Answer.Show(true)
+		Answer.Show()
 	end
 end
 
@@ -406,14 +539,16 @@ function Answer.Init()
 	end)
 end
 
---- For tests: { shown, everything, subtitle, empty, submit (the button), rows = { { index, name, detail, gear =
---- { text, link }, need, os, pass (picked), open, note (the box), winner (shown: its text), frame } } }.
+--- For tests: { shown, subtitle, empty, where (the drop's number and boss), back, forward, submit (the buttons),
+--- rows = { { index, name, detail, gear = { text, link }, need, os, pass (picked), open, note (the box), winner
+--- (shown: its text), frame } } }.
 function Answer.Shown()
-	local out = { shown = Answer.IsShown(), rows = {}, everything = everything }
+	local out = { shown = Answer.IsShown(), rows = {} }
 	if not popover then
 		return out
 	end
-	out.subtitle, out.empty, out.frame, out.submit = popover.subtitle:GetText(), empty:GetText(), popover.frame, submit
+	out.subtitle, out.empty, out.frame = popover.subtitle:GetText(), empty:GetText(), popover.frame
+	out.where, out.back, out.forward, out.submit = where:GetText(), back, forward, submit
 	for _, row in ipairs(rows) do
 		if row:IsShown() then
 			local gear = {}

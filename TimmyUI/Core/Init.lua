@@ -12,11 +12,15 @@ end)
 -- Starts part `name`. Each part starts on its own: an error in one (reported to the error
 -- handler) leaves the others working, so the slash commands survive a broken options page
 -- and so on. A part whose file didn't load is skipped (the game loads files added to the
--- TOC only after a restart, so an update installed mid-session can lack them).
+-- TOC only after a restart, so an update installed mid-session can lack them): chat says to
+-- restart the game.
+local missing = false
 local function Start(name)
 	local part = ns[name]
 	if part and part.Init then
 		securecallfunction(part.Init)
+	elseif not part then
+		missing = true
 	end
 end
 
@@ -48,8 +52,8 @@ ns.RegisterEvent("PLAYER_LOGIN", function()
 	Start("LootCouncilLoot")
 	Start("LootAnswer")
 	Start("LootBoard")
+	Start("LootReminder")
 	Start("Mail")
-	Start("SalesIcon")
 	Start("TooltipIDs")
 	Start("FlightLabels")
 	Start("Departures")
@@ -69,6 +73,9 @@ ns.RegisterEvent("PLAYER_LOGIN", function()
 	Start("Window")
 	Start("Wizard")
 	Start("MinimapButton")
+	if missing then
+		ns.Print(ns.L.RESTART_NEEDED)
+	end
 end)
 
 ns.RegisterEvent("PLAYER_REGEN_DISABLED", function()

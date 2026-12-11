@@ -203,6 +203,24 @@ test("removed features: their settings and the loot filter's list leave the save
 	ok(ns.LootFilter == nil and ns.GuildInvite == nil, "the parts are gone")
 end)
 
+test("removed auction sales on the minimap: its setting and the saved sales leave the saved variables", function()
+	local w, ns = load(nil, {
+		schema = 4,
+		setupDone = true,
+		profiles = { Default = { ahSales = true, mailSkipPlayers = true }, Alt = { ahSales = false } },
+		auctionSales = {
+			["Player-4372-00000001"] = { sales = { { at = 1, name = "Arcanist Boots", price = 90000 } }, auctions = {} },
+		},
+	})
+	local db = w.env.TimmyUIDB
+	eq(db.auctionSales, nil, "the sales")
+	for name, profile in pairs(db.profiles) do
+		eq(profile.ahSales, nil, name)
+	end
+	eq(ns.db.mailSkipPlayers, true, "the Mail page's other setting stays")
+	ok(ns.AuctionSales == nil and ns.SalesIcon == nil, "the parts are gone")
+end)
+
 test("removed loot filter: a game auto loot key it never gave back comes back at login, once", function()
 	-- The filter had set the key to none and remembered Shift (and Auto Loot on) when the game shut down.
 	local w, ns = load({ autoLootKey = "NONE" }, { lootFilterYours = { key = "SHIFT", auto = true } })

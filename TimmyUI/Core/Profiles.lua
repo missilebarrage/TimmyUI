@@ -367,9 +367,6 @@ function Profiles.Forget(guid)
 	if ns.TrinketRotation then
 		ns.TrinketRotation.Forget(guid) -- its trinket lists
 	end
-	if ns.AuctionSales then
-		ns.AuctionSales.Forget(guid) -- its auction sales
-	end
 	ns.Fire("PROFILE_CHANGED", activeName)
 	return true
 end

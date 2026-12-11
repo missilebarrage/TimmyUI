@@ -65,7 +65,7 @@ L.PAGE_BUFFS = "A counter of the buffs you could have in dungeons and raids, wit
 L.PAGE_LOOT =
 	"A panel of your group's loot rolls, prices on roll popups, bind confirmations remembered, and a loot council."
 L.PAGE_PROFESSIONS = "Recipe profits, reagent costs, auction prices and cooldowns."
-L.PAGE_MAIL = "The inbox's Open All button, and your auction sales on the minimap."
+L.PAGE_MAIL = "The inbox's Open All button."
 L.PAGE_TRINKETS = "A bar for your two trinkets, with swaps, a rotation and ready alerts."
 L.PAGE_TOOLTIPS = "The game's IDs at the bottom of tooltips."
 L.PAGE_GUILD = "Search and filters on the guild roster, and a changelog of who joined and left."
@@ -180,7 +180,6 @@ L.WIZARD_FEATURES = {
 	cooldownsTab = { "Cooldowns tab", "Every character's profession cooldowns." },
 	cooldownAlerts = { "Cooldown alerts", "A chat line when a profession cooldown is ready." },
 	mailSkipPlayers = { "Open All skips players' mail", "Open All takes only mail the game sent." },
-	ahSales = { "Auction sales on the minimap", "An icon when your auctions sell, listing them with prices." },
 	trinkets = { "Trinket bar", "Your two trinkets: use, swap, queue and rotate them." },
 }
 
@@ -593,6 +592,8 @@ L.SAMPLE_LOOT_ITEM = "Cruel Barb"
 L.SAMPLE_LOOT_ITEM_2 = "Cape of the Brotherhood"
 
 -- Loot council
+L.RESTART_NEEDED =
+	"TimmyUI was updated while the game ran: restart the game (a /reload isn't enough) to load all of it."
 L.LOOT_COUNCIL = "Loot Council"
 L.OPTION_LC_POPUPS = "Loot council popups"
 L.OPTION_LC_POPUPS_TOOLTIP = "Need, OS or Pass on items when your raid's master looter runs a TimmyUI loot council."
@@ -618,8 +619,11 @@ L.LC_AWARDED = "Awarded to %s"
 L.LC_YOU = "you"
 L.LC_TEST = "Test"
 L.LC_NO_ITEMS = "No items yet."
-L.LC_NO_NEW = "No new items."
 L.LC_SUBMIT = "Submit"
+L.LC_DONE = "Done"
+L.LC_PAGE = "%d / %d"
+L.LC_BACK_TIP = "Earlier drops, with your answers."
+L.LC_NEXT_TIP = "Later drops."
 L.LC_NO_SESSION = "No loot council session."
 L.LC_WON = "The loot council gave you %s."
 L.LC_TRADE_PLACED = "Put in the trade: %s. Click Trade to give them."
@@ -1008,17 +1012,3 @@ L.TRINKET_QUEUE_FULL = "You have %d saved queues already: delete one first."
 L.TRINKET_QUEUE_NAME = "Type a name for the queue first."
 L.TRINKET_QUEUE_LOADED = "Loaded the queue %s into the %s rotation."
 L.TRINKET_QUEUE_MISSING = "No saved queue named %s."
-
--- Mail > Auction sales on the minimap (Mail/AuctionSales.lua, Mail/SalesIcon.lua)
-L.HEADER_AH_SALES = "Auction House"
-L.OPTION_AH_SALES = "Auction sales on the minimap"
-L.OPTION_AH_SALES_TOOLTIP =
-	"A coin on the minimap once auctions sell, until you visit a mailbox. Point at it for the sales."
-L.AH_SALES_PREVIEW_TOOLTIP = "Shows the icon for a moment, to see where it goes and what it lists."
-L.SALES_TITLE = "Auction House sales"
-L.SALES_NONE = "No sales in the last 7 days."
-L.SALES_NEW = "New since your last mailbox visit"
-L.SALES_EARLIER = "Earlier this week"
-L.SALES_MORE = "...and %d more"
-L.SALES_TOTAL = "Total this week"
-L.SALES_UNKNOWN = "?: the price shows once the auction house's mail of that sale arrives."

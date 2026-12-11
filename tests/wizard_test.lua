@@ -133,7 +133,7 @@ test("wizard: welcome, two pages of feature cards, then a summary; Back and Next
 		"Interface 1 / 5",
 		"Dungeons & Raids 0 / 6",
 		"Social 0 / 2",
-		"Economy 0 / 7",
+		"Economy 0 / 6",
 	}, "no Dungeon Tracker row without DungeonJournal; the minimap button starts on")
 	-- Every card fits on its page (768 high, less the 150 of the header and the 96 of the footer).
 	for _, card in ipairs(state.cards) do

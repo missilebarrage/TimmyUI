@@ -136,7 +136,6 @@ local files = {
 	"profiles_test.lua",
 	"trinkets_test.lua",
 	"trinketsui_test.lua",
-	"sales_test.lua",
 	"cooldownreminder_test.lua",
 	"guildroster_test.lua",
 	"guildlog_test.lua",

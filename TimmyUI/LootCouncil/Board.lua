@@ -641,7 +641,7 @@ function Board.Open()
 		Board.Hide()
 	elseif Session.Current() and not Session.IsCouncil() then
 		ns.Print(L.LC_NOT_COUNCIL)
-		Answer.Show(true)
+		Answer.Show()
 	else
 		Board.Show()
 	end

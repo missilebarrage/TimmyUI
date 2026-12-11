@@ -151,10 +151,12 @@ function Commands.Run(input)
 	elseif command == "loot" then
 		if ns.LootAnswer then
 			ns.LootAnswer.Toggle()
+		else
+			ns.Print(L.RESTART_NEEDED) -- an update installed while the game ran
 		end
 	elseif command == "council" or command == "lc" then
 		if not ns.LootBoard then
-			return
+			ns.Print(L.RESTART_NEEDED)
 		elseif rest:lower() == "test" then
 			ns.LootBoard.Test()
 		else

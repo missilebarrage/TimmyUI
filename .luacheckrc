@@ -288,9 +288,7 @@ files["TimmyUI/**/*.lua"] = {
 		"GameTooltip_SetDefaultAnchor",
 		-- Auction sales on the minimap: the auction house, its mail's invoices, the minimap.
 		"C_AuctionHouse",
-		"GetInboxInvoiceInfo",
 		"Minimap",
-		"MinimapCluster",
 	},
 }
 

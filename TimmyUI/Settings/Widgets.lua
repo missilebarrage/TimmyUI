@@ -119,18 +119,27 @@ end
 ------------------------------------------------------------------------------
 -- Glyphs
 
---- A chevron ("up" or "down") of two thin strokes, 10 by 6, in a frame of its own.
+--- A chevron ("up", "down", "left" or "right") of two thin strokes, 10 by 6 (6 by 10 for left and right), in
+--- a frame of its own.
 function Widgets.Chevron(parent, direction, alpha)
 	local holder = CreateFrame("Frame", nil, parent)
-	holder:SetSize(10, 6)
+	local across = direction == "left" or direction == "right"
+	holder:SetSize(across and 6 or 10, across and 10 or 6)
 	holder.strokes = {}
 	for index, side in ipairs({ -1, 1 }) do
 		local stroke = holder:CreateTexture(nil, "ARTWORK")
 		stroke:SetSize(6, 1.5)
 		stroke:SetColorTexture(1, 1, 1, alpha or 1)
-		stroke:SetPoint("CENTER", side * 1.8, 0)
-		-- "^": "/" left and "\" right; "v" the other way round.
-		local degrees = ((side < 0) == (direction == "up")) and 45 or -45
+		local degrees
+		if across then
+			-- "<": "/" over "\"; ">" the other way round.
+			stroke:SetPoint("CENTER", 0, side * 1.8)
+			degrees = ((side > 0) == (direction == "left")) and 45 or -45
+		else
+			-- "^": "/" left and "\" right; "v" the other way round.
+			stroke:SetPoint("CENTER", side * 1.8, 0)
+			degrees = ((side < 0) == (direction == "up")) and 45 or -45
+		end
 		stroke:SetRotation(math.rad(degrees))
 		holder.strokes[index] = stroke
 	end

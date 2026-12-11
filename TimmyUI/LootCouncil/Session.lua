@@ -18,9 +18,10 @@
 --
 -- TimmyUIDB.lootSession = { council = { [GUID] = name } (the council this account sets as master looter or
 -- raid leader), session = { id, ml (GUID), mlName, started, test, council = { [GUID] = name }, items = {
--- { link, quality, from (the boss), place (the instance, or out in the world the zone, where it dropped),
--- added, removed, award (GUID), awardName, awardClass, source (the corpse's GUID, the master looter's), traded
--- (the holder's), answers = { [GUID] = answer } } },
+-- { link, quality, from (the boss), place (the instance, or out in the world the zone, where it dropped), drop
+-- (the index of the first item of its corpse: the items one corpse dropped share it), added, removed, award
+-- (GUID), awardName, awardClass, source (the corpse's GUID, the master looter's), traded (the holder's),
+-- answers = { [GUID] = answer } } },
 -- mine = { [index] = { answer, note, gear, at } }, seen (the items your window had shown when it last
 -- closed: those after it are new) } }. An answer: { answer ("need", "os" or "pass"), note, gear (item strings),
 -- roll, at, name, class }.
@@ -223,10 +224,10 @@ local function SendCouncil(id, council)
 end
 
 -- An item to the group, shortened to fit if need be: without its boss, then its place, then with its item
--- string for its link. The place comes last (TimmyUI 0.1.10 and older doesn't read it).
+-- string for its link. The place and the drop come last (older TimmyUIs don't read them).
 local function SendItem(session, index)
 	local item = session.items[index]
-	local fields = { item.quality or "", item.from or "", item.link, item.place or "" }
+	local fields = { item.quality or "", item.from or "", item.link, item.place or "", item.drop or "" }
 	local function Fits()
 		return Comm.Length("I", session.id, index, unpack(fields)) <= Comm.MAX
 	end
@@ -274,14 +275,23 @@ function Session.Start()
 end
 
 --- Adds item `link` (quality `quality`, from `from`, a boss's name, at `place`, the instance or zone) to the
---- session, starting one if need be. Returns its index.
-function Session.AddItem(link, quality, from, place)
+--- session, starting one if need be; `drop`: the index of the first item of its corpse (none: this one, the
+--- first). Returns its index.
+function Session.AddItem(link, quality, from, place, drop)
 	local session = Session.Current()
 	if not (session and Session.IsMine() and not session.test and time() - session.started < KEEP) then
 		session = Session.Start()
 	end
 	local index = #session.items + 1
-	session.items[index] = { link = link, quality = quality, from = from, place = place, added = time(), answers = {} }
+	session.items[index] = {
+		link = link,
+		quality = quality,
+		from = from,
+		place = place,
+		drop = drop or index,
+		added = time(),
+		answers = {},
+	}
 	SendItem(session, index)
 	Changed("item", index)
 	ns.Fire("LOOT_COUNCIL_NEW", index) -- the master looter may want it too
@@ -422,11 +432,12 @@ local function SendAnswer(session, index, mine)
 	Send("R", session.id, index, CODES[mine.answer], gear[1], gear[2], note)
 end
 
---- Your window closed: every item so far has been shown (the next ones are new).
-function Session.MarkSeen()
+--- Your window closed having shown the items up to `upTo` (every item so far, without it): those after it
+--- are new.
+function Session.MarkSeen(upTo)
 	local session = Session.Current()
 	if session then
-		session.seen = math.max(session.seen or 0, #session.items)
+		session.seen = math.max(session.seen or 0, math.min(upTo or #session.items, #session.items))
 	end
 end
 
@@ -596,7 +607,7 @@ function Handlers.C(member, id, part, _, guids)
 	Changed("council")
 end
 
-function Handlers.I(member, id, index, quality, from, link, place)
+function Handlers.I(member, id, index, quality, from, link, place, drop)
 	local session = From(member, id, true)
 	index = tonumber(index)
 	if not (session and index and link and link ~= "") then
@@ -606,6 +617,7 @@ function Handlers.I(member, id, index, quality, from, link, place)
 	local item = session.items[index] or { answers = {}, added = time() }
 	item.link, item.quality, item.from = link, tonumber(quality), from ~= "" and from or nil
 	item.place = place ~= "" and place or nil
+	item.drop = tonumber(drop)
 	session.items[index] = item
 	Changed("item", index)
 	if new then
@@ -747,12 +759,12 @@ end
 ------------------------------------------------------------------------------
 -- A test session (/tui council test): made-up raiders, nothing sent
 
-local TEST_ITEMS = {
-	{ 16800, "Lucifron", "Molten Core" }, -- Arcanist Boots
-	{ 18820, "Lucifron", "Molten Core" }, -- Talisman of Ephemeral Power
-	{ 17109, "Magmadar", "Molten Core" }, -- Choker of Enlightenment
-	{ 16802, "Gehennas", "Molten Core" }, -- Arcanist Belt
-	{ 18813, "Onyxia", "Onyxia's Lair" }, -- Ring of Binding
+local TEST_ITEMS = { -- item, boss, place, the first item of its corpse
+	{ 16800, "Lucifron", "Molten Core", 1 }, -- Arcanist Boots
+	{ 18820, "Lucifron", "Molten Core", 1 }, -- Talisman of Ephemeral Power
+	{ 17109, "Magmadar", "Molten Core", 3 }, -- Choker of Enlightenment
+	{ 16802, "Gehennas", "Molten Core", 4 }, -- Arcanist Belt
+	{ 18813, "Onyxia", "Onyxia's Lair", 5 }, -- Ring of Binding
 }
 local TEST_RAIDERS = {
 	{ "Ana Brindle", "PRIEST" },
@@ -776,8 +788,15 @@ function Session.Test()
 	end
 	for index, entry in ipairs(TEST_ITEMS) do
 		local link = select(2, C_Item.GetItemInfo(entry[1])) or ("item:" .. entry[1])
-		session.items[index] =
-			{ link = link, quality = 4, from = entry[2], place = entry[3], added = time(), answers = {} }
+		session.items[index] = {
+			link = link,
+			quality = 4,
+			from = entry[2],
+			place = entry[3],
+			drop = entry[4],
+			added = time(),
+			answers = {},
+		}
 		for number, raider in ipairs(TEST_RAIDERS) do
 			if (number + index) % 4 ~= 0 then
 				local guid = "Test-" .. number
@@ -849,6 +868,7 @@ local function CleanSession(raw)
 			awardClass = type(item.awardClass) == "string" and item.awardClass or nil,
 			source = type(item.source) == "string" and item.source or nil,
 			place = type(item.place) == "string" and item.place or nil,
+			drop = type(item.drop) == "number" and item.drop or nil,
 			traded = item.traded == true or nil,
 			answers = {},
 		}
