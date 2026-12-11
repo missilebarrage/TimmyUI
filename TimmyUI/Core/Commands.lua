@@ -152,7 +152,7 @@ function Commands.Run(input)
 		if ns.LootAnswer then
 			ns.LootAnswer.Toggle()
 		end
-	elseif command == "council" then
+	elseif command == "council" or command == "lc" then
 		if not ns.LootBoard then
 			return
 		elseif rest:lower() == "test" then

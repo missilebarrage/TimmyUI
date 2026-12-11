@@ -860,10 +860,17 @@ councilTest("/tui council test: a sample session only on your screen", function(
 	eq(w.printed[1], PREFIX .. L.LC_TEST_STARTED)
 	local shown = ns.LootBoard.Shown()
 	ok(shown.shown)
-	eq(#shown.items, 4)
+	eq(#shown.items, 5)
 	eq(shown.subtitle, L.LC_TEST)
+	eq(shown.filter.text, "All instances (5)", "two instances to filter by")
 	eq(#shown.raiders, 5, "the made-up raiders, answered or not")
 	eq(shown.raiders[1].answer, "Need")
+	local answers = {}
+	for _, raider in ipairs(Board(w, 2).raiders) do
+		answers[raider.answer] = true
+	end
+	ok(answers.Need and answers.OS and answers.Pass, "Need, OS and Pass among them")
+	Board(w, 1)
 	ok(shown.buttons.finish and not shown.buttons.sync and not shown.buttons.add)
 	-- Answering it yourself.
 	w.env.SlashCmdList.TIMMYUI("loot")
@@ -1128,7 +1135,17 @@ councilTest("a /reload keeps all of it: winners, removed and traded items, the c
 	end
 	eq(after.council[COUNCIL], "Brenna")
 	for index, item in ipairs(before.items) do
-		for _, key in ipairs({ "link", "quality", "from", "added", "removed", "award", "awardName", "awardClass" }) do
+		for _, key in ipairs({
+			"link",
+			"quality",
+			"from",
+			"place",
+			"added",
+			"removed",
+			"award",
+			"awardName",
+			"awardClass",
+		}) do
 			eq(after.items[index][key], item[key], index .. ": " .. key)
 		end
 		eq(after.items[index].source, CORPSE, index .. ": its corpse")
@@ -1461,4 +1478,130 @@ councilTest("/tui loot shows your answers; Submit sends only what changed", func
 	raider.ns.LootAnswer.Shown().submit:Click()
 	raid:Advance(3)
 	eq(Session(ml).items[2].answers[RAIDER].answer, "pass", "not changed after the award")
+end)
+
+councilTest("OS: off-spec answers come after Need, with their own rolls; the item line counts them", function()
+	local raid, ml, council, raider = Raid(3, { { name = "Thandor", class = "DRUID" } })
+	Tick(ml, COUNCIL)
+	Loot(raid, ml, { BOOTS })
+	eq(Row(raider, 1).frame.os.text:GetText(), "OS", "a third button")
+	Answer(ml, 1, "need")
+	Answer(council, 1, "os", "offspec heals")
+	Answer(raider, 1, "os")
+	raid:Advance(3)
+	local shown = Board(ml, 1)
+	local order = {}
+	for _, row in ipairs(shown.raiders) do
+		order[#order + 1] = row.answer
+	end
+	same(order, { "Need", "OS", "OS", "No answer" })
+	ok(tonumber(shown.raiders[2].roll) >= tonumber(shown.raiders[3].roll), "OS by roll")
+	eq(Raider(shown, "Brenna").note, "offspec heals")
+	ok(shown.items[1].detail:find("1 Need  ·  2 OS", 1, true), "the item's line: " .. shown.items[1].detail)
+	-- A changed answer keeps its roll.
+	local roll = Raider(shown, "Wren").roll
+	Answer(raider, 1, "need")
+	raid:Advance(3)
+	eq(Raider(Board(ml, 1), "Wren").roll, roll, "Need: the same roll")
+	Answer(raider, 1, "pass")
+	raid:Advance(3)
+	eq(Raider(Board(ml, 1), "Wren").roll, "", "none shown for a Pass")
+	Answer(raider, 1, "os")
+	raid:Advance(3)
+	eq(Raider(Board(council, 1), "Wren").roll, roll, "OS again: the same roll, on the council's too")
+	local row = Row(raider, 1)
+	ok(row.os and not row.need and not row.pass, "her window shows OS")
+	-- Kept over a /reload, and relayed by Sync.
+	local brenna = Reload(raid, 2)
+	eq(Session(brenna).items[1].answers[RAIDER].answer, "os")
+	Session(brenna).items[1].answers = {}
+	Board(brenna, 1).buttons.sync:Click()
+	raid:Advance(3)
+	eq(Session(brenna).items[1].answers[RAIDER].answer, "os", "Sync")
+	eq(Session(brenna).items[1].answers[COUNCIL].note, "offspec heals")
+end)
+
+councilTest("the council's window is called Loot Council, and filters items by where they dropped", function()
+	local raid, ml, council, raider = Raid()
+	Tick(ml, COUNCIL)
+	eq(Board(council).title, "Loot Council")
+	ml:Zone({ name = "Molten Core", type = "raid", map = 409 })
+	Loot(raid, ml, { BOOTS, CHOKER })
+	ml:Zone({ name = "Onyxia's Lair", type = "raid", map = 249 })
+	Loot(raid, ml, { BAND }, "Creature-0-4372-249-12-10184-000001")
+	ml:Zone(nil)
+	ml.zoneText = "Mount Hyjal"
+	Loot(raid, ml, { BELT }, "Creature-0-4372-1-12-6109-000001")
+	ml:AddBagItem(BOOTS, 7200)
+	ml:AddBagItem(BOOTS, 7200)
+	Board(ml).buttons.add:Click()
+	raid:Advance(3)
+	-- Every copy knows where each item dropped.
+	local places = {}
+	for index, item in ipairs(Session(raider).items) do
+		places[index] = item.place or "-"
+	end
+	same(places, { "Molten Core", "Molten Core", "Onyxia's Lair", "Mount Hyjal", "-" })
+	-- The filter: every place with its count, then those added from bags.
+	local shown = Board(council)
+	eq(shown.filter.text, "All instances (5)")
+	council.menu = nil
+	shown.filter.button:Click()
+	local entries = {}
+	for _, radio in ipairs(council.menu.radios) do
+		entries[#entries + 1] = radio.text
+	end
+	same(entries, { "All instances (5)", "Molten Core (2)", "Onyxia's Lair (1)", "Mount Hyjal (1)", "Other (1)" })
+	ok(council.menu.radios[1].isSelected(council.menu.radios[1].value), "all, to begin with")
+	council.menu.radios[2].setSelected(council.menu.radios[2].value)
+	shown = council.ns.LootBoard.Shown()
+	eq(shown.filter.text, "Molten Core (2)")
+	same({ shown.items[1].index, shown.items[2].index }, { 1, 2 })
+	eq(#shown.items, 2)
+	ok(shown.picked == 1 or shown.picked == 2, "an item shown is picked")
+	ok(shown.head.detail:find("Molten Core", 1, true), "the picked item says where it dropped")
+	council.menu.radios[5].setSelected(council.menu.radios[5].value)
+	shown = council.ns.LootBoard.Shown()
+	eq(#shown.items, 1)
+	eq(shown.items[1].index, 5, "Other: the one added from bags")
+	-- New items elsewhere don't show under the filter; the count does.
+	council.menu.radios[3].setSelected(council.menu.radios[3].value)
+	ml:Zone({ name = "Onyxia's Lair", type = "raid", map = 249 })
+	Loot(raid, ml, { CHOKER }, "Creature-0-4372-249-12-10184-000002")
+	raid:Advance(1)
+	shown = council.ns.LootBoard.Shown()
+	eq(shown.filter.text, "Onyxia's Lair (2)")
+	eq(#shown.items, 2)
+	-- Another session: every item again.
+	ml.ns.LootSession.End()
+	raid:Advance(1)
+	ml:Zone({ name = "Barrows Deep", type = "party", map = 1 })
+	Loot(raid, ml, { BOOTS }, "Creature-0-4372-1-12-1-000003")
+	raid:Advance(1)
+	shown = Board(council)
+	eq(shown.filter.text, "All instances (1)")
+	eq(#shown.items, 1)
+	eq(Session(raider).items[1].place, "Barrows Deep")
+end)
+
+councilTest("/timmy lc opens and closes the Loot Council window; /timmy lc test, a sample session", function()
+	local raid, ml, _, raider = Raid()
+	Loot(raid, ml, { BOOTS })
+	ml.env.SlashCmdList.TIMMYUISETTINGS("lc")
+	ok(ml.ns.LootBoard.IsShown(), "open")
+	eq(ml.ns.LootBoard.Shown().title, "Loot Council")
+	ml.env.SlashCmdList.TIMMYUISETTINGS(" LC ")
+	ok(not ml.ns.LootBoard.IsShown(), "closed again")
+	ml.env.SlashCmdList.TIMMYUI("lc")
+	ok(ml.ns.LootBoard.IsShown(), "/tui lc too")
+	-- A raider off the council: their own items, as with /tui council.
+	raider.printed = {}
+	raider.env.SlashCmdList.TIMMYUISETTINGS("lc")
+	ok(not raider.ns.LootBoard.IsShown())
+	eq(raider.printed[1], PREFIX .. raider.ns.L.LC_NOT_COUNCIL)
+	ok(raider.ns.LootAnswer.IsShown())
+	-- On your own: a sample session.
+	local w, ns = Solo()
+	w.env.SlashCmdList.TIMMYUISETTINGS("lc test")
+	ok(ns.LootBoard.IsShown() and ns.LootSession.Current().test)
 end)

@@ -1,10 +1,10 @@
 -- Loot council: the session of a raid run, the same on every TimmyUI of the raid (each keeps its copy in
 -- saved data, so a /reload keeps it). The master looter's TimmyUI runs it:
 --   items   what dropped (Loot.lua adds them as the master looter opens a corpse), announced to the raid;
---   answers each raider's Need or Pass with a note and what they wear there, sent to the raid; the council
---           and the master looter keep them, everyone else only their own;
---   rolls   the master looter's TimmyUI rolls 1-100 for a raider's first Need on an item (a changed answer
---           keeps it), for ties; the council sees them;
+--   answers each raider's Need, OS (off-spec) or Pass with a note and what they wear there, sent to the raid;
+--           the council and the master looter keep them, everyone else only their own;
+--   rolls   the master looter's TimmyUI rolls 1-100 for a raider's first Need or OS on an item (a changed
+--           answer keeps it), for ties; the council sees them;
 --   awards  who gets an item, for everyone to see;
 --   council the raid members the master looter or the raid leader picked.
 -- A session belongs to the master looter who started it: only they announce, roll, award or end, also once
@@ -18,10 +18,11 @@
 --
 -- TimmyUIDB.lootSession = { council = { [GUID] = name } (the council this account sets as master looter or
 -- raid leader), session = { id, ml (GUID), mlName, started, test, council = { [GUID] = name }, items = {
--- { link, quality, from, added, removed, award (GUID), awardName, awardClass, source (the corpse's GUID, the
--- master looter's), traded (the holder's), answers = { [GUID] = answer } } },
+-- { link, quality, from (the boss), place (the instance, or out in the world the zone, where it dropped),
+-- added, removed, award (GUID), awardName, awardClass, source (the corpse's GUID, the master looter's), traded
+-- (the holder's), answers = { [GUID] = answer } } },
 -- mine = { [index] = { answer, note, gear, at } }, seen (the items your window had shown when it last
--- closed: those after it are new) } }. An answer: { answer ("need" or "pass"), note, gear (item strings),
+-- closed: those after it are new) } }. An answer: { answer ("need", "os" or "pass"), note, gear (item strings),
 -- roll, at, name, class }.
 local _, ns = ...
 local L = ns.L
@@ -38,8 +39,9 @@ local STATE_AGAIN = 15 -- seconds at least between two sends of the whole sessio
 local ROLL_BATCH = 2 -- seconds new rolls wait, to go out together
 local COUNCIL_BATCH = 2 -- seconds a council change waits, for the next ticks to go with it
 Session.MAX_NOTE = 100
-local ANSWERS = { N = "need", P = "pass" }
-local CODES = { need = "N", pass = "P" }
+local ANSWERS = { N = "need", O = "os", P = "pass" } -- as sent (TimmyUI 0.1.10 and older knows N and P only)
+local CODES = { need = "N", os = "O", pass = "P" }
+Session.ROLLED = { need = true, os = true } -- the answers that get a roll
 
 -- Where an item is worn (its equip location): the slots to compare it with.
 local SLOTS = {
@@ -220,17 +222,24 @@ local function SendCouncil(id, council)
 	end
 end
 
+-- An item to the group, shortened to fit if need be: without its boss, then its place, then with its item
+-- string for its link. The place comes last (TimmyUI 0.1.10 and older doesn't read it).
 local function SendItem(session, index)
 	local item = session.items[index]
-	local link = item.link
-	local from = item.from or ""
-	if Comm.Length("I", session.id, index, item.quality or "", from, link) > Comm.MAX then
-		from = ""
+	local fields = { item.quality or "", item.from or "", item.link, item.place or "" }
+	local function Fits()
+		return Comm.Length("I", session.id, index, unpack(fields)) <= Comm.MAX
 	end
-	if Comm.Length("I", session.id, index, item.quality or "", from, link) > Comm.MAX then
-		link = Session.ItemString(link) or link
+	if not Fits() then
+		fields[2] = ""
 	end
-	Send("I", session.id, index, item.quality or "", from, link)
+	if not Fits() then
+		fields[4] = ""
+	end
+	if not Fits() then
+		fields[3] = Session.ItemString(item.link) or item.link
+	end
+	Send("I", session.id, index, unpack(fields))
 end
 
 -- The whole session, to one who lacks it: the header, the council, the items and their awards.
@@ -264,15 +273,15 @@ function Session.Start()
 	return session
 end
 
---- Adds item `link` (quality `quality`, from `from`, a boss's name) to the session, starting one if need be.
---- Returns its index.
-function Session.AddItem(link, quality, from)
+--- Adds item `link` (quality `quality`, from `from`, a boss's name, at `place`, the instance or zone) to the
+--- session, starting one if need be. Returns its index.
+function Session.AddItem(link, quality, from, place)
 	local session = Session.Current()
 	if not (session and Session.IsMine() and not session.test and time() - session.started < KEEP) then
 		session = Session.Start()
 	end
 	local index = #session.items + 1
-	session.items[index] = { link = link, quality = quality, from = from, added = time(), answers = {} }
+	session.items[index] = { link = link, quality = quality, from = from, place = place, added = time(), answers = {} }
 	SendItem(session, index)
 	Changed("item", index)
 	ns.Fire("LOOT_COUNCIL_NEW", index) -- the master looter may want it too
@@ -379,7 +388,7 @@ local function Keep(session, index, member, answer, note, gear, roll)
 		class = member.class,
 	}
 	local kept = item.answers[member.guid]
-	if answer == "need" and not kept.roll and Session.IsMine() then
+	if Session.ROLLED[answer] and not kept.roll and Session.IsMine() then
 		kept.roll = math.random(1, 100)
 		if not session.test then
 			QueueRoll(index, member.guid, kept.roll)
@@ -421,7 +430,7 @@ function Session.MarkSeen()
 	end
 end
 
---- Answers item `index`: "need" or "pass", with note `note`. Until it is awarded.
+--- Answers item `index`: "need", "os" or "pass", with note `note`. Until it is awarded.
 function Session.Answer(index, answer, note)
 	local session = Session.Current()
 	local item = session and session.items[index]
@@ -587,7 +596,7 @@ function Handlers.C(member, id, part, _, guids)
 	Changed("council")
 end
 
-function Handlers.I(member, id, index, quality, from, link)
+function Handlers.I(member, id, index, quality, from, link, place)
 	local session = From(member, id, true)
 	index = tonumber(index)
 	if not (session and index and link and link ~= "") then
@@ -596,6 +605,7 @@ function Handlers.I(member, id, index, quality, from, link)
 	local new = session.items[index] == nil
 	local item = session.items[index] or { answers = {}, added = time() }
 	item.link, item.quality, item.from = link, tonumber(quality), from ~= "" and from or nil
+	item.place = place ~= "" and place or nil
 	session.items[index] = item
 	Changed("item", index)
 	if new then
@@ -738,10 +748,11 @@ end
 -- A test session (/tui council test): made-up raiders, nothing sent
 
 local TEST_ITEMS = {
-	{ 16800, "Lucifron" }, -- Arcanist Boots
-	{ 18820, "Lucifron" }, -- Talisman of Ephemeral Power
-	{ 17109, "Magmadar" }, -- Choker of Enlightenment
-	{ 16802, "Gehennas" }, -- Arcanist Belt
+	{ 16800, "Lucifron", "Molten Core" }, -- Arcanist Boots
+	{ 18820, "Lucifron", "Molten Core" }, -- Talisman of Ephemeral Power
+	{ 17109, "Magmadar", "Molten Core" }, -- Choker of Enlightenment
+	{ 16802, "Gehennas", "Molten Core" }, -- Arcanist Belt
+	{ 18813, "Onyxia", "Onyxia's Lair" }, -- Ring of Binding
 }
 local TEST_RAIDERS = {
 	{ "Ana Brindle", "PRIEST" },
@@ -750,7 +761,7 @@ local TEST_RAIDERS = {
 	{ "Corin Pell", "MAGE" },
 	{ "Wren Holt", "ROGUE" },
 }
-local TEST_GEAR = { 16682, 11832, 12103, 16685 }
+local TEST_GEAR = { 16682, 11832, 12103, 16685, 13001 }
 
 function Session.Test()
 	local session = Session.Current()
@@ -765,16 +776,18 @@ function Session.Test()
 	end
 	for index, entry in ipairs(TEST_ITEMS) do
 		local link = select(2, C_Item.GetItemInfo(entry[1])) or ("item:" .. entry[1])
-		session.items[index] = { link = link, quality = 4, from = entry[2], added = time(), answers = {} }
+		session.items[index] =
+			{ link = link, quality = 4, from = entry[2], place = entry[3], added = time(), answers = {} }
 		for number, raider in ipairs(TEST_RAIDERS) do
 			if (number + index) % 4 ~= 0 then
 				local guid = "Test-" .. number
-				local need = (number + index) % 3 ~= 0
+				local answer = ({ [0] = "need", "os", "pass" })[(number + index) % 3]
+				local wants = answer ~= "pass"
 				session.items[index].answers[guid] = {
-					answer = need and "need" or "pass",
-					note = need and L.LC_TEST_NOTES[(number + index) % #L.LC_TEST_NOTES + 1] or nil,
+					answer = answer,
+					note = wants and L.LC_TEST_NOTES[(number + index) % #L.LC_TEST_NOTES + 1] or nil,
 					gear = { "item:" .. TEST_GEAR[index] },
-					roll = need and math.random(1, 100) or nil,
+					roll = wants and math.random(1, 100) or nil,
 					at = time(),
 					name = raider[1],
 					class = raider[2],
@@ -835,6 +848,7 @@ local function CleanSession(raw)
 			awardName = type(item.awardName) == "string" and item.awardName or nil,
 			awardClass = type(item.awardClass) == "string" and item.awardClass or nil,
 			source = type(item.source) == "string" and item.source or nil,
+			place = type(item.place) == "string" and item.place or nil,
 			traded = item.traded == true or nil,
 			answers = {},
 		}

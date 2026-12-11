@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.1.11] - 2026-12-11
+
+- Loot council: **OS** (off-spec) next to Need and Pass. The council's window lists OS answers after the
+  Needs, each with its own tie-break roll, and the item's line counts them. Everyone needs this version:
+  TimmyUI 0.1.10 and older has no OS button and shows an OS answer as no answer.
+- Loot council: the council's window is now called **Loot Council**, and filters its items by where they
+  dropped: each instance (out in the world, the zone) with how many items; Other for those added from
+  bags. The master looter's TimmyUI records where each item dropped; from 0.1.10 and older, every item is
+  under Other.
+- `/timmy lc` opens or closes the Loot Council window (as `/tui council` does); `/timmy lc test` starts a
+  sample session.
+
 ## [0.1.10] - 2026-12-11
 
 - Loot council: the raider's window opens with only the new drops, nothing picked and no notes. Need, Pass

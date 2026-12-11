@@ -491,18 +491,21 @@ hours pass); it stays yours to award and end if you switch to group loot for tra
 **Loot council popups** (on): your side as a raider. It only does anything when your raid's master looter
 runs a TimmyUI loot council. A window opens with what dropped since you last closed it (after the fight
 during one), the newest first: each item with its slot, item level and boss, what you wear there (item
-level, and the drop's against it), **Need** and **Pass**, and a note (100 letters), nothing picked.
+level, and the drop's against it), **Need**, **OS** (off-spec) and **Pass**, and a note (100 letters),
+nothing picked.
 **Submit** sends your picks and notes and closes the window; its X closes it without sending them.
 `/tui loot` lists every item: answer one you skipped, or change an answer until the item is awarded (then
 its winner shows instead).
 
-The council's window (`/tui council`, or **Open**), for the council and the master looter: the items
-on the left (boss, how many Need, the winner and, for whoever holds the item, what is left of its trade
-time), the picked item's raiders on the right: Need first, highest roll first, then Pass, then those who
-haven't answered. Each shows their answer, roll, what they wear there (both rings or trinkets for one)
-with the item level difference, and their note (in full on hover). The roll (1-100) is made by the
-master looter's TimmyUI for a raider's first Need on an item, kept if they change their answer, for ties;
-only the council sees it.
+The council's window, **Loot Council** (`/timmy lc` or `/tui council`, or **Open**), for the council and the
+master looter: the items on the left (boss, how many Need and OS, the winner and, for whoever holds the
+item, what is left of its trade time), under a filter by where they dropped (each instance, or out in the
+world the zone, with how many items; Other for those added from bags), and the picked item's raiders on the
+right: Need first, highest roll first, then OS the same way, then Pass, then those who haven't answered.
+Each shows their answer, roll, what they wear there (both rings or trinkets for one) with the item level
+difference, and their note (in full on hover). The roll (1-100) is made by the master looter's TimmyUI for a
+raider's first Need or OS on an item, kept if they change their answer, for ties; only the council sees it.
+TimmyUI 0.1.10 and older has no OS: it shows an OS answer as no answer.
 
 - The master looter right-clicks a raider to **Award** (or **Clear award**) the item: everyone's window
   shows the winner, and the winner gets a chat line. Right-click an item to **Remove** it (or put it back).
@@ -644,8 +647,8 @@ with Shift + drag.
 (your buffs with spell IDs), `/tui add gained|expired <spell IDs> [message]`, `/tui list`,
 `/tui remove <number>`, `/tui status`; `/tui add ready <spell IDs> [message]` adds a spell-ready
 message, `/tui add item <item IDs> [message]` an item-ready one. `/way` sets a waypoint (Waypoints).
-`/tui guild` opens or closes the guild changelog. `/tui loot`: your loot council items; `/tui council`:
-the council's window; `/tui council test`: a sample session.
+`/tui guild` opens or closes the guild changelog. `/timmy lc` (or `/tui council`): the Loot Council window;
+`/timmy lc test`: a sample session; `/tui loot`: your own loot council items.
 `/tui trinkets` opens the Trinkets page; `/tui trinkets pause|resume [top|bottom]` pauses or resumes
 the trinket rotation (until a reload), `/tui trinkets load <queue> top|bottom` loads a saved queue,
 `/tui trinkets test` shows a ready alert.

@@ -150,6 +150,17 @@ local function Source(slot)
 	return ok and Plain(guid, "string") or nil
 end
 
+-- Where you are: the instance's name, or out in the world the zone's ("Mount Hyjal").
+local function Place()
+	local name, kind = GetInstanceInfo()
+	name, kind = Plain(name, "string"), Plain(kind, "string")
+	if name and name ~= "" and kind and kind ~= "none" then
+		return name
+	end
+	local zone = GetRealZoneText and Plain(GetRealZoneText(), "string")
+	return zone ~= "" and zone or nil
+end
+
 local function Opened()
 	if not (ns.db.lootCouncilRun and Session.IsMasterLooter()) then
 		return
@@ -193,12 +204,13 @@ local function Opened()
 		end
 	end
 	local from = lastBoss and time() - lastBoss.at < BOSS and lastBoss.name or nil
+	local place = Place()
 	for _, item in ipairs(found) do
 		local key = item.source and item.source .. item.link
 		if key and (had[key] or 0) > 0 then
 			had[key] = had[key] - 1
 		else
-			local index = Session.AddItem(item.link, item.quality, from)
+			local index = Session.AddItem(item.link, item.quality, from, place)
 			Session.Current().items[index].source = item.source
 		end
 	end

@@ -170,7 +170,10 @@ L.WIZARD_FEATURES = {
 	lootRolls = { "Loot roll panel", "Who rolled what on group loot, and who won." },
 	lootPrice = { "Prices on roll popups", "What an item is worth, on the Need/Greed popup." },
 	rememberBinds = { "Remember bind confirmations", "An item asks once before binding to you." },
-	lootCouncilRun = { "Run a loot council", "As master looter: raiders answer Need or Pass, the council sees all." },
+	lootCouncilRun = {
+		"Run a loot council",
+		"As master looter: raiders answer Need, OS or Pass; the council sees all.",
+	},
 	listOverlay = { "Recipe list with profits", "A compact recipe list with each craft's profit." },
 	showCosts = { "Reagent costs", "What a recipe's reagents cost, on the recipe." },
 	pricesTab = { "Prices tab", "Auction prices of your favorite items, with history." },
@@ -592,7 +595,7 @@ L.SAMPLE_LOOT_ITEM_2 = "Cape of the Brotherhood"
 -- Loot council
 L.LOOT_COUNCIL = "Loot Council"
 L.OPTION_LC_POPUPS = "Loot council popups"
-L.OPTION_LC_POPUPS_TOOLTIP = "Need or Pass on items when your raid's master looter runs a TimmyUI loot council."
+L.OPTION_LC_POPUPS_TOOLTIP = "Need, OS or Pass on items when your raid's master looter runs a TimmyUI loot council."
 L.OPTION_LC_RUN = "Run the loot council"
 L.OPTION_LC_RUN_TOOLTIP = "As master looter, items you loot at or above the threshold go to the council."
 L.OPTION_LC_COUNCIL = "Council members"
@@ -600,13 +603,15 @@ L.BUTTON_LC_COUNCIL = "Pick"
 L.OPTION_LC_COUNCIL_TOOLTIP = "Who sees everyone's answers. The raid leader or master looter picks them."
 L.OPTION_LC_OPEN = "Windows"
 L.BUTTON_LC_OPEN = "Open"
-L.OPTION_LC_OPEN_TOOLTIP = "The council's answers, or your own items (/tui council, /tui loot)."
+L.OPTION_LC_OPEN_TOOLTIP = "The Loot Council window, or your own items (/timmy lc, /tui loot)."
 L.BUTTON_LC_TEST = "Test session"
 L.LC_TEST_TOOLTIP = "A sample session with made-up raiders, only on your screen."
-L.WIZARD_LC_RUN_TOOLTIP = "Master loot raids: raiders answer Need or Pass, the council sees it all."
+L.WIZARD_LC_RUN_TOOLTIP = "Master loot raids: raiders answer Need, OS or Pass, the council sees it all."
 L.LC_TITLE = "Loot council"
-L.LC_BOARD_TITLE = "Loot council answers"
+L.LC_BOARD_TITLE = "Loot Council"
 L.LC_NEED = "Need"
+L.LC_OS = "OS"
+L.LC_OS_TIP = "Off-spec: you'd use it, but not for your main spec."
 L.LC_PASS = "Pass"
 L.LC_NOTE = "Note"
 L.LC_AWARDED = "Awarded to %s"
@@ -634,6 +639,11 @@ L.LC_SYNC = "Sync"
 L.LC_SYNC_TIP = "Asks the master looter for every answer."
 L.LC_SYNCING = "Asked the master looter for the answers."
 L.LC_NEED_COUNT = "%d Need"
+L.LC_ALL_PLACES = "All instances"
+L.LC_OTHER_PLACE = "Other"
+L.LC_COUNT_OF = "%s (%d)"
+L.LC_FILTER_TIP = "Show the items from one instance. Other: added from bags."
+L.LC_OS_COUNT = "%d OS"
 L.LC_REMOVED = "Removed"
 L.LC_TRADED = "(traded)"
 L.LC_COL_NAME = "Name"
@@ -779,8 +789,8 @@ L.HELP = {
 	"/tui move - unlock the frames to move them (/tui lock locks them)",
 	"/tui test - show samples in the feeds and the loot roll panel (those that are on)",
 	"/tui guild - who joined and left your guild (its changelog)",
-	"/tui loot - your loot council items (Need or Pass), /tui council - the council's answers",
-	"/tui council test - a sample loot council session, only you see it",
+	"/timmy lc - the Loot Council window (also /tui council), /tui loot - your own items: Need, OS or Pass",
+	"/timmy lc test - a sample loot council session, only you see it",
 	"/tui buffs - list your current buffs with their spell IDs",
 	"/tui add gained|expired|ready <spell IDs> [message] - add a buff or spell-ready message",
 	"/tui add item <item IDs> [message] - add an item-ready message",

@@ -6670,6 +6670,10 @@ function World:BuildLootCouncil()
 	env.GetLootThreshold = function()
 		return w.lootThreshold
 	end
+	-- The zone you are in: w.zoneText, else the instance's name (w:Zone), else Elwynn Forest.
+	env.GetRealZoneText = function()
+		return w.zoneText or (w.instance and w.instance.name) or "Elwynn Forest"
+	end
 	env.UnitIsGroupLeader = function(unit)
 		local guid = env.UnitGUID(unit)
 		return w.group ~= "none" and guid ~= nil and guid == w.leader

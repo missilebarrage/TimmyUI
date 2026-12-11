@@ -1,4 +1,5 @@
--- Loot council, a raider's window: items, the newest first, each with Need and Pass, a note and what you
+-- Loot council, a raider's window: items, the newest first, each with Need, OS (off-spec) and Pass, a note
+-- and what you
 -- wear where it goes (its item level against the drop's). Your picks and notes go to the raid when you
 -- click Submit, which closes the window; its X or Escape closes it without sending them. It opens by itself
 -- with what dropped since you last closed it (after the fight during one), with "Loot council popups" on.
@@ -13,9 +14,10 @@ local Session = ns.LootSession
 local Answer = {}
 ns.LootAnswer = Answer
 
-local WIDTH = 560
+local WIDTH = 600
 local ROW = 54
 local FOOTER = 38 -- under the list: Submit
+local ANSWER_TEXT = { need = "LC_NEED", os = "LC_OS", pass = "LC_PASS" }
 local ICON = 36
 local GEAR = 20
 local MAX_VIEW = 7 * ROW
@@ -47,8 +49,9 @@ function Answer.ItemIcon(link)
 end
 local ItemIcon = Answer.ItemIcon
 
---- An item's line under its name: where it is worn, its item level, the boss it's from.
-function Answer.Detail(item)
+--- An item's line under its name: where it is worn, its item level, the boss it's from (`place`: and where
+--- it dropped).
+function Answer.Detail(item, place)
 	local id = Session.ItemID(item.link)
 	local equip = id and C_Item.GetItemInfoInstant and select(4, C_Item.GetItemInfoInstant(id))
 	local level = Session.ItemLevel(item.link)
@@ -56,6 +59,7 @@ function Answer.Detail(item)
 	parts[#parts + 1] = equip and equip ~= "" and _G[equip] or nil
 	parts[#parts + 1] = level and tostring(level) or nil
 	parts[#parts + 1] = item.from
+	parts[#parts + 1] = place and item.place or nil
 	return table.concat(parts, "  ·  ")
 end
 
@@ -147,6 +151,7 @@ local function Pick(row, answer)
 	if row.index then
 		Draft(row.index).answer = answer
 		row.need:SetActive(answer == "need")
+		row.os:SetActive(answer == "os")
 		row.pass:SetActive(answer == "pass")
 		UpdateSubmit()
 	end
@@ -195,17 +200,17 @@ local function NewRow()
 		gear:SetPoint("LEFT", row, "LEFT", 296 + (index - 1) * 62, 0)
 		row.gear[index] = gear
 	end
-	row.need = Popover.Button(row, L.LC_NEED, 64, 22, fonts.small)
-	row.need:SetPoint("TOPRIGHT", row, "TOPRIGHT", -72, -3)
-	row.need:SetScript("OnClick", function()
-		Pick(row, "need")
-	end)
-	row.pass = Popover.Button(row, L.LC_PASS, 64, 22, fonts.small)
-	row.pass:SetPoint("TOPRIGHT", row, "TOPRIGHT", -4, -3)
-	row.pass:SetScript("OnClick", function()
-		Pick(row, "pass")
-	end)
-	row.note = Widgets.EditBox(row, 132, 20, L.LC_NOTE)
+	-- Need, OS and Pass side by side over the note, as wide as it.
+	for number, answer in ipairs({ "pass", "os", "need" }) do
+		local button = Popover.Button(row, L[ANSWER_TEXT[answer]], 50, 22, fonts.small)
+		button:SetPoint("TOPRIGHT", row, "TOPRIGHT", -4 - (number - 1) * 54, -3)
+		button:SetScript("OnClick", function()
+			Pick(row, answer)
+		end)
+		row[answer] = button
+	end
+	row.os.tooltip = L.LC_OS_TIP
+	row.note = Widgets.EditBox(row, 158, 20, L.LC_NOTE)
 	row.note:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -4, 3)
 	row.note:SetMaxLetters(Session.MAX_NOTE)
 	-- Escape puts back the note shown before.
@@ -251,11 +256,13 @@ local function FillRow(row, index, item, y)
 	end
 	local open = not item.award
 	row.need:SetShown(open)
+	row.os:SetShown(open)
 	row.pass:SetShown(open)
 	row.note:SetShown(open)
 	row.winner:SetShown(not open)
 	local answer, note = Shows(index)
 	row.need:SetActive(answer == "need")
+	row.os:SetActive(answer == "os")
 	row.pass:SetActive(answer == "pass")
 	if not typing then
 		row.note:SetText(note)
@@ -400,7 +407,7 @@ function Answer.Init()
 end
 
 --- For tests: { shown, everything, subtitle, empty, submit (the button), rows = { { index, name, detail, gear =
---- { text, link }, need, pass (picked), open, note (the box), winner (shown: its text), frame } } }.
+--- { text, link }, need, os, pass (picked), open, note (the box), winner (shown: its text), frame } } }.
 function Answer.Shown()
 	local out = { shown = Answer.IsShown(), rows = {}, everything = everything }
 	if not popover then
@@ -421,6 +428,7 @@ function Answer.Shown()
 				detail = row.detail:GetText(),
 				gear = gear,
 				need = row.need:IsShown() and row.need.active == true,
+				os = row.os:IsShown() and row.os.active == true,
 				pass = row.pass:IsShown() and row.pass.active == true,
 				open = row.need:IsShown(),
 				note = row.note,

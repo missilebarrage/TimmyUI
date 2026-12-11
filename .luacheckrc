@@ -119,6 +119,7 @@ files["TimmyUI/**/*.lua"] = {
 		"GetLootSourceInfo",
 		"GetNumLootItems",
 		"GetLootThreshold",
+		"GetRealZoneText",
 		"C_PartyInfo",
 		"UnitIsGroupLeader",
 		"C_TooltipInfo",

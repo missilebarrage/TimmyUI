@@ -883,6 +883,12 @@ and on the master looter tick Loot > **Run the loot council**.
 - [ ] A raider picks Need with a note and clicks Submit: the window closes, and the master looter's council
       window shows the answer, with a roll and what they wear there. `/tui loot`: Pass, Submit, then Need
       again: the same roll.
+- [ ] Loot in two instances (or an instance and a world boss's zone): the council window, titled Loot
+      Council, has a filter over the items, "All instances (N)". Its menu lists each place with its count;
+      picking one shows only its items, and the picked item's line names the place. Items added from bags
+      are under Other.
+- [ ] OS: a raider answers OS (its button's tooltip says off-spec): the council window lists it after the
+      Needs, with a roll, and the item's line says "1 OS". Changed to Need and back: the same roll.
 - [ ] The next corpse: the window shows only its items, nothing picked, no notes. Close it with its X:
       nothing is sent, and those items don't pop up again (`/tui loot` has them). Type a note while another
       corpse is looted: the note stays on its item.

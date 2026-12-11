@@ -1,10 +1,12 @@
 -- Loot council, the council's window. Left, the session's items in the order they dropped: the boss, how
--- many Need, the winner and, for whoever holds an item, what is left of its trade time. Right, the picked
--- item and its raiders: Need first by roll, then Pass, then those who haven't answered; each with what they
+-- many Need (and OS), the winner and, for whoever holds an item, what is left of its trade time. Right, the
+-- picked item and its raiders: Need first by roll, then OS (off-spec) by roll, then Pass, then those who
+-- haven't answered; each with what they
 -- wear where it goes (its item level, and the drop's against it) and their note, in full on hover. The
 -- master looter awards with a right-click on a raider, and takes an item out (or puts it back) with a
--- right-click on it. In the header: Council (the master looter or the raid leader picks it), Add from bags
--- and End session (the master looter), Sync (a council member).
+-- right-click on it. Over the items, a filter by where they dropped (an instance, or out in the world a
+-- zone). In the header: Council (the master looter or the raid leader picks it), Add from bags and End
+-- session (the master looter), Sync (a council member).
 local _, ns = ...
 local L = ns.L
 local Popover = ns.Popover
@@ -19,19 +21,27 @@ ns.LootBoard = Board
 local LEFT, RIGHT, GAP = 290, 600, 18 -- the panes' widths, and the gap between them
 local ITEM_ROW, ITEM_ICON = 44, 30
 local VIEW = 9 * ITEM_ROW -- both panes' height
+local FILTER = 30 -- the filter over the items
 local HEAD = 66 -- the picked item and the column titles, over its raiders
 local RAIDER_ROW, GEAR = 24, 18
 local CONFIRM = 3 -- seconds End session waits for its second click
 local SOON = 30 * 60 -- a trade time under this shows in red
 local TICK = 30 -- seconds between updates of the trade times while the window is open
 local COLUMNS = { name = 6, answer = 146, roll = 204, gear = 250, note = 414 }
-local ORDER = { need = 1, pass = 2 }
+local ORDER = { need = 1, os = 2, pass = 3 }
+local LOOKS = { -- an answer's word and colour
+	need = { L.LC_NEED, 0.4, 0.86, 0.4, 1 },
+	os = { L.LC_OS, 1, 0.78, 0.3, 1 },
+	pass = { L.LC_PASS, 1, 1, 1, Popover.DIM },
+}
 local COLORS = Popover.COLORS
 
-local popover, raiders, fonts, head, empty
+local popover, raiders, fonts, head, empty, filterButton
 local itemRows, raiderRows = {}, {}
 local buttons = {}
 local picked -- the picked item's index
+local OTHER = "" -- the filter's value for items without a place (added from bags)
+local filter -- the place whose items show (OTHER: those without one); nil: every item
 local due, ticking = false, false
 local confirming -- End session's question, while it waits for the second click
 
@@ -42,12 +52,14 @@ local function Duration(seconds)
 	return L.LC_MINUTES:format(math.max(1, math.floor(seconds / 60)))
 end
 
-local function Needs(item)
-	local count = 0
+-- How many answered Need, and OS.
+local function Wants(item)
+	local need, os = 0, 0
 	for _, answer in pairs(item.answers) do
-		count = count + (answer.answer == "need" and 1 or 0)
+		need = need + (answer.answer == "need" and 1 or 0)
+		os = os + (answer.answer == "os" and 1 or 0)
 	end
-	return count
+	return need, os
 end
 
 local function Winner(item)
@@ -68,7 +80,7 @@ local function Raiders(session, item)
 		end
 	end
 	table.sort(list, function(a, b)
-		local first, second = ORDER[a.answer and a.answer.answer] or 3, ORDER[b.answer and b.answer.answer] or 3
+		local first, second = ORDER[a.answer and a.answer.answer] or 4, ORDER[b.answer and b.answer.answer] or 4
 		if first ~= second then
 			return first < second
 		end
@@ -172,6 +184,58 @@ function Board.CouncilMenu(owner)
 end
 
 ------------------------------------------------------------------------------
+-- The filter: where items dropped
+
+-- The places of the session's items in the order they first dropped, how many items each has (`counts`,
+-- OTHER for those without a place) and how many in all. `mine`: the removed ones count too.
+local function Places(session, mine)
+	local places, counts, all = {}, {}, 0
+	for _, item in ipairs(session and session.items or {}) do
+		if mine or not item.removed then
+			local place = item.place or OTHER
+			if not counts[place] then
+				counts[place] = 0
+				if place ~= OTHER then
+					places[#places + 1] = place
+				end
+			end
+			counts[place] = counts[place] + 1
+			all = all + 1
+		end
+	end
+	return places, counts, all
+end
+
+local function PlaceText(place)
+	if place == nil then
+		return L.LC_ALL_PLACES
+	end
+	return place == OTHER and L.LC_OTHER_PLACE or place
+end
+
+local function FilterMenu(owner)
+	local places, counts, all = Places(Session.Current(), Session.IsMine())
+	if counts[OTHER] then
+		places[#places + 1] = OTHER
+	end
+	local function IsSelected(value)
+		return (value or nil) == filter
+	end
+	local function Select(value)
+		filter = value or nil
+		picked = nil
+		popover.offset = 0
+		Board.Build()
+	end
+	Menu(owner, function(_, root)
+		root:CreateRadio(L.LC_COUNT_OF:format(L.LC_ALL_PLACES, all), IsSelected, Select, false)
+		for _, place in ipairs(places) do
+			root:CreateRadio(L.LC_COUNT_OF:format(PlaceText(place), counts[place]), IsSelected, Select, place)
+		end
+	end)
+end
+
+------------------------------------------------------------------------------
 -- The items
 
 local function Pick(index)
@@ -226,8 +290,10 @@ local function FillItemRow(row, index, item, times, y)
 	if item.removed then
 		parts[1] = L.LC_REMOVED
 	else
+		local need, os = Wants(item)
 		parts[#parts + 1] = item.from
-		parts[#parts + 1] = L.LC_NEED_COUNT:format(Needs(item))
+		parts[#parts + 1] = L.LC_NEED_COUNT:format(need)
+		parts[#parts + 1] = os > 0 and L.LC_OS_COUNT:format(os) or nil
 		parts[#parts + 1] = item.award and Winner(item) or nil
 	end
 	row.detail:SetText(table.concat(parts, "  ·  "))
@@ -297,17 +363,11 @@ local function FillRaiderRow(row, entry, item, level, number)
 	row:SetPoint("TOPLEFT", raiders.list, "TOPLEFT", 0, -(number - 1) * RAIDER_ROW)
 	row.band:SetColorTexture(unpack(number % 2 == 0 and COLORS.rowEven or COLORS.rowOdd))
 	row.name:SetText(row.label)
-	if answer and answer.answer == "need" then
-		row.answer:SetText(L.LC_NEED)
-		row.answer:SetTextColor(0.4, 0.86, 0.4)
-	elseif answer then
-		row.answer:SetText(L.LC_PASS)
-		row.answer:SetTextColor(1, 1, 1, Popover.DIM)
-	else
-		row.answer:SetText(L.LC_NO_ANSWER)
-		row.answer:SetTextColor(1, 1, 1, Popover.MUTED)
-	end
-	row.roll:SetText(answer and answer.answer == "need" and answer.roll and tostring(answer.roll) or "")
+	local look = answer and LOOKS[answer.answer] or { L.LC_NO_ANSWER, 1, 1, 1, Popover.MUTED }
+	row.answer:SetText(look[1])
+	row.answer:SetTextColor(look[2], look[3], look[4], look[5])
+	local rolled = answer and Session.ROLLED[answer.answer] and answer.roll
+	row.roll:SetText(rolled and tostring(rolled) or "")
 	local gear = answer and answer.gear or {}
 	for slot, icon in ipairs(row.gear) do
 		local worn = gear[slot]
@@ -336,7 +396,7 @@ local function FillHead(item)
 	head.item.link = item.link
 	head.item.icon:SetTexture(Answer.ItemIcon(item.link))
 	head.name:SetText(Answer.ItemText(item.link, item.quality))
-	head.detail:SetText(Answer.Detail(item))
+	head.detail:SetText(Answer.Detail(item, true))
 	if item.award then
 		head.award:SetText(L.LC_AWARDED:format(Winner(item)))
 	else
@@ -368,9 +428,16 @@ end
 function Board.Build()
 	local session = Session.Current()
 	local mine = Session.IsMine()
+	-- The filter: a place no item has any more (another session) shows every item again.
+	local _, counts, all = Places(session, mine)
+	if filter ~= nil and not counts[filter] then
+		filter = nil
+	end
+	filterButton:SetShown(session ~= nil)
+	filterButton.text:SetText(L.LC_COUNT_OF:format(PlaceText(filter), filter == nil and all or counts[filter]))
 	local list = {}
 	for index, item in ipairs(session and session.items or {}) do
-		if mine or not item.removed then
+		if (mine or not item.removed) and (filter == nil or (item.place or OTHER) == filter) then
 			list[#list + 1] = index
 		end
 	end
@@ -398,7 +465,7 @@ function Board.Build()
 		itemRows[number].index = nil
 	end
 	empty:SetText(session == nil and L.LC_NO_SESSION or #list == 0 and L.LC_NO_ITEMS or "")
-	popover:Fit(LEFT, math.max(#list, 1) * ITEM_ROW, VIEW)
+	popover:Fit(LEFT, math.max(#list, 1) * ITEM_ROW, VIEW - FILTER)
 
 	local item = session and picked and session.items[picked]
 	FillHead(item)
@@ -467,6 +534,20 @@ local function Create()
 	empty = Popover.Text(popover.list, fonts.body)
 	empty:SetPoint("TOPLEFT", popover.list, "TOPLEFT", 4, -ITEM_ROW / 3)
 	empty:SetTextColor(1, 1, 1, Popover.DIM)
+
+	-- The filter over the items, a dropdown of the places they dropped at.
+	filterButton = Popover.Button(frame, "", LEFT, 22, fonts.small)
+	filterButton:SetPoint("TOPLEFT", frame, "TOPLEFT", Popover.PAD, -top)
+	filterButton.text:ClearAllPoints()
+	filterButton.text:SetPoint("LEFT", filterButton, "LEFT", 8, 0)
+	filterButton.text:SetPoint("RIGHT", filterButton, "RIGHT", -24, 0)
+	filterButton.text:SetJustifyH("LEFT")
+	filterButton.arrow = ns.Widgets.Chevron(filterButton, "down", 0.7)
+	filterButton.arrow:SetPoint("RIGHT", filterButton, "RIGHT", -9, 0)
+	filterButton.tooltip = L.LC_FILTER_TIP
+	filterButton:SetScript("OnClick", FilterMenu)
+	popover.scroll:ClearAllPoints()
+	popover.scroll:SetPoint("TOPLEFT", frame, "TOPLEFT", Popover.PAD, -(top + FILTER))
 
 	-- The picked item, and the column titles under it.
 	head = CreateFrame("Frame", nil, frame)
@@ -589,15 +670,18 @@ function Board.Init()
 	end)
 end
 
---- For tests: { shown, subtitle, empty, picked, items = { { index, name, detail, time, picked, faded, frame } },
---- head = { name, detail, award } (nil: hidden), raiders = { { guid, name, answer, roll, gear = { { text,
---- link } }, note, awarded, frame } }, buttons = { council, add, finish, sync = the button while shown } }.
+--- For tests: { shown, title, subtitle, empty, picked, filter = { text, button } (nil: hidden), items = { {
+--- index, name, detail, time, picked, faded, frame } }, head = { name, detail, award } (nil: hidden), raiders =
+--- { { guid, name, answer, roll, gear = { { text, link } }, note, awarded, frame } }, buttons = { council, add,
+--- finish, sync = the button while shown } }.
 function Board.Shown()
 	local out = { shown = Board.IsShown(), items = {}, raiders = {}, buttons = {} }
 	if not popover then
 		return out
 	end
 	out.subtitle, out.empty, out.picked, out.frame = popover.subtitle:GetText(), empty:GetText(), picked, popover.frame
+	out.filter = filterButton:IsShown() and { text = filterButton.text:GetText(), button = filterButton } or nil
+	out.title = popover.title:GetText()
 	for _, row in ipairs(itemRows) do
 		if row:IsShown() then
 			out.items[#out.items + 1] = {
