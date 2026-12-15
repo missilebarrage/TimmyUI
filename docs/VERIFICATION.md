@@ -529,6 +529,12 @@ Restart the game fully first (the window's files are new).
       sidebar with TimmyUI and its version, Setup Wizard and Move Frames, then the groups in
       your EllesmereUI accent colour; the page's name in large text with a line about it; the
       text in Expressway. `/timmy` again closes it; so do Escape, Close and the X.
+- [ ] The sidebar's sections are folded; the one holding the page showing has the accent bar. Click a
+      section's name: its pages show under it, its arrow turns down; click again: folded. `/cf` (or a button
+      that opens a page) unfolds that page's section. The background is slightly darker than before.
+- [ ] Loot > Loot Rolls: a small Defaults button at the title's right. It asks; Defaults: the section's
+      settings are back (Show loot rolls off, text size 14, the panel right of the middle), Roll Popup and
+      the rest as they were. Alerts > Position has none.
 - [ ] Every page shows your current values (nothing changed by the update: flight labels, the XP
       bar, loot rolls and the rest are as they were). Point at a setting: its help shows above
       it. Flip a toggle, drag a slider, type in a slider's box, pick from a dropdown: each takes

@@ -22,15 +22,19 @@ makes use of it:
 
 ## Settings
 
-`/timmy` opens TimmyUI's settings window, in a clean, flat look modeled on EllesmereUI's options
-(square corners, thin borders; with EllesmereUI loaded, its accent colour and Expressway font). The sidebar lists the pages by group (Alerts & Combat, Travel, Questing, Dungeons &
-Raids, Social, Economy, Interface) under three shortcuts, **Setup Wizard**, **Move Frames** and
-**Profiles**; the list scrolls when it is longer than the window. A page's
-settings sit two to a row; point at one for what it does. Pages with an editor have tabs: Alerts
-(**Messages**), Flight Path (**Labels**), Buffs (**Lists**). Every change applies at once;
-**Reload UI** is there for the rare one that needs it. The window won't open in combat and
-closes when a fight starts; Escape closes it and you can drag it by its empty parts. Esc >
-Options > AddOns > TimmyUI has a button that opens it.
+`/timmy` opens TimmyUI's settings window, in a clean, flat look modeled on EllesmereUI's options (square
+corners, thin borders; with EllesmereUI loaded, its accent colour and Expressway font). The sidebar
+lists the pages by section (Alerts & Combat, Travel, Questing, Dungeons & Raids, Social, Economy,
+Interface) under three shortcuts, **Setup Wizard**, **Move Frames** and **Profiles**. Sections start
+folded: click a section's name to show its pages, and again to hide them; opening a page from elsewhere
+(a command, a button) unfolds its section. The list scrolls when it is longer than the window. A page's
+settings sit two to a row; point at one for what it does. Each section of a page has a **Defaults**
+button by its title: it asks, then puts that section's settings back to their defaults (most features:
+off) and its frame, if it has one, to its usual spot; your lists, messages, labels and the like stay.
+Pages with an editor have tabs: Alerts (**Messages**), Flight Path (**Labels**), Buffs (**Lists**).
+Every change applies at once; **Reload UI** is there for the rare one that needs it. The window won't
+open in combat and closes when a fight starts; Escape closes it and you can drag it by its empty parts.
+Esc > Options > AddOns > TimmyUI has a button that opens it.
 
 **Profiles** (the sidebar's Profiles row): your settings saved by name. A profile holds every
 setting in the window, the frame positions, the alert messages, the buff lists and the

@@ -264,21 +264,7 @@ local function Refresh()
 end
 
 -- A small text button, dim until pointed at, then in the accent colour.
-local function Link(parent, text, onClick)
-	local link = CreateFrame("Button", nil, parent)
-	link.text = Theme.Text(link, 12, WHITE.dim)
-	link.text:SetPoint("CENTER")
-	link.text:SetText(text)
-	link:SetSize(link.text:GetStringWidth() + 6, 18)
-	link:SetScript("OnEnter", function(self)
-		self.text:SetTextColor(Theme.Accent())
-	end)
-	link:SetScript("OnLeave", function(self)
-		self.text:SetTextColor(1, 1, 1, WHITE.dim)
-	end)
-	link:SetScript("OnClick", onClick)
-	return link
-end
+local Link = Widgets.Link
 
 local function Highlight(card, on)
 	if on then

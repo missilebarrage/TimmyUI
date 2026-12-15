@@ -27,7 +27,15 @@ local function Header(text)
 end
 
 local function Toggle(key, label, tooltip)
-	return { type = "toggle", key = key, label = label, tooltip = tooltip, get = Get(key), set = Set(key) }
+	return {
+		type = "toggle",
+		key = key,
+		label = label,
+		tooltip = tooltip,
+		get = Get(key),
+		set = Set(key),
+		default = Database.DEFAULTS[key],
+	}
 end
 
 local function Dropdown(key, label, tooltip, choices)
@@ -39,6 +47,7 @@ local function Dropdown(key, label, tooltip, choices)
 		choices = choices,
 		get = Get(key),
 		set = Set(key),
+		default = Database.DEFAULTS[key],
 	}
 end
 
@@ -57,6 +66,7 @@ local function Slider(key, label, tooltip, format)
 		end,
 		get = Get(key),
 		set = Set(key),
+		default = Database.DEFAULTS[key],
 	}
 end
 

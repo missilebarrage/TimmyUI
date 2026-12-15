@@ -683,6 +683,24 @@ function Widgets.Button(parent, text, width, height, primary)
 	return button
 end
 
+--- A quiet text button: `text` in dim white (12), in the accent colour while pointed at; `onClick(self)`.
+function Widgets.Link(parent, text, onClick)
+	local link = CreateFrame("Button", nil, parent)
+	link.kind = "link"
+	link.text = Theme.Text(link, 12, WHITE.dim)
+	link.text:SetPoint("CENTER")
+	link.text:SetText(text)
+	link:SetSize(link.text:GetStringWidth() + 6, 18)
+	link:SetScript("OnEnter", function(self)
+		self.text:SetTextColor(Theme.Accent())
+	end)
+	link:SetScript("OnLeave", function(self)
+		self.text:SetTextColor(1, 1, 1, WHITE.dim)
+	end)
+	link:SetScript("OnClick", onClick)
+	return link
+end
+
 ------------------------------------------------------------------------------
 -- Scroll areas
 

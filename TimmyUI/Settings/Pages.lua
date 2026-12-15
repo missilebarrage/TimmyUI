@@ -7,7 +7,8 @@
 -- setting `key` (ns.Get, ns.Set) unless they bring their own get and set. A button:
 -- { type = "button", label, text, tooltip, onClick (given the button) }. Two items share a row, side by side. A
 -- dropdown's choices can be a function (read as it opens); `disabled` (a function) dims a setting
--- while it returns why it can't be used.
+-- while it returns why it can't be used. A header's Defaults button puts the settings under it back to their
+-- defaults (ns.DEFAULTS, or an item's own `default`), and its Reset position button's frame (`reset`).
 local _, ns = ...
 local L = ns.L
 
@@ -82,10 +83,12 @@ local function Move(tooltip)
 end
 
 local function Reset(tooltip, reset, said)
-	return Button(L.OPTION_RESET, L.BUTTON_RESET, tooltip, function()
+	local item = Button(L.OPTION_RESET, L.BUTTON_RESET, tooltip, function()
 		reset()
 		ns.Print(said)
 	end)
+	item.reset = reset
+	return item
 end
 
 local function Test(tooltip, test)

@@ -32,11 +32,12 @@ local HALF = CONTENT_WIDTH / 2
 
 local frame, sidebar, header, tabBar, content, footer
 local brand, profileLine, title, description, closeButton
-local groupHeads = {}
+local groupHeads = {} -- the sections' names
+local groups = {} -- the sidebar's sections: { head (its name's row), rows (its pages'), open }
 local fixedRows = {}
 local pageRows = {} -- page key -> its sidebar row
 local tabButtons = {}
-local built = {} -- page key -> the page as built: { spec, tabs, hosts, controls, buttons, list }
+local built = {} -- page key -> the page as built: { spec, tabs, hosts, controls, buttons, defaults, list }
 local current, currentTab -- what shows
 local shownHost
 
@@ -98,6 +99,77 @@ local function OpenWizard()
 	end
 end
 
+-- A section's heading: its name in the accent colour, an arrow at the right saying whether its pages show. A
+-- click shows or hides them (GroupClick).
+local function GroupHead(name, parent)
+	local head = CreateFrame("Button", nil, parent)
+	head:SetHeight(SIDEBAR_ROW)
+	head.hover = Theme.Fill(head, COLORS.hover, "BORDER")
+	head.hover:Hide()
+	head.bar = head:CreateTexture(nil, "ARTWORK")
+	head.bar:SetPoint("TOPLEFT")
+	head.bar:SetPoint("BOTTOMLEFT")
+	head.bar:SetWidth(3)
+	head.text = Theme.Text(head, 15, 1)
+	head.text:SetPoint("LEFT", 20, 0)
+	head.text:SetPoint("RIGHT", -30, 0)
+	head.text:SetText(name)
+	head.shut = Widgets.Chevron(head, "right", 0.5)
+	head.shut:SetPoint("RIGHT", -16, 0)
+	head.open = Widgets.Chevron(head, "down", 0.5)
+	head.open:SetPoint("RIGHT", -14, 0)
+	head:SetScript("OnEnter", function(self)
+		self.hover:Show()
+	end)
+	head:SetScript("OnLeave", function(self)
+		self.hover:Hide()
+	end)
+	return head
+end
+
+-- Places the sections in the sidebar's list: each heading, and under an open one its pages. A shut section
+-- holding the page that shows is marked as a selected page is.
+local function LayoutSidebar()
+	local y = 0
+	local r, g, b = Theme.Accent()
+	for _, group in ipairs(groups) do
+		local head, holds = group.head, false
+		head:ClearAllPoints()
+		head:SetPoint("TOPLEFT", 0, -y)
+		head:SetPoint("RIGHT")
+		group.top = y
+		y = y + SIDEBAR_ROW
+		for _, row in ipairs(group.rows) do
+			holds = holds or row.key == current
+			row:SetShown(group.open)
+			if group.open then
+				row:ClearAllPoints()
+				row:SetPoint("TOPLEFT", 0, -y)
+				row:SetPoint("RIGHT")
+				y = y + SIDEBAR_ROW
+			end
+		end
+		group.bottom = y
+		head.shut:SetShown(not group.open)
+		head.open:SetShown(group.open)
+		head.bar:SetColorTexture(r, g, b, 1)
+		head.bar:SetShown(holds and not group.open)
+		y = y + (group.open and 6 or 0)
+	end
+	sidebar.list:SetContentHeight(y)
+end
+
+-- A click on a section's heading: its pages show or hide; opened past the sidebar's end, it scrolls into view.
+local function GroupClick(group)
+	group.open = not group.open
+	LayoutSidebar()
+	local list = sidebar.list
+	local view = list:GetHeight() or 0
+	if group.open and view > 0 and group.bottom > list.offset + view then
+		list:ScrollTo(math.min(group.top, group.bottom - view))
+	end
+end
+
 local function BuildSidebar()
 	sidebar = CreateFrame("Frame", nil, frame)
 	sidebar:SetPoint("TOPLEFT")
@@ -143,39 +215,37 @@ local function BuildSidebar()
 	rule:SetPoint("RIGHT", -20, 0)
 	y = y + 18
 
-	-- The pages by group, in a list that scrolls when it is longer than the sidebar.
+	-- The pages by section, in a list that scrolls when it is longer than the sidebar; every section shut to
+	-- begin with (until a click on its name, or one of its pages opens).
 	local list = Widgets.ScrollArea(sidebar)
 	list:SetPoint("TOPLEFT", 0, -y)
 	list:SetPoint("BOTTOMRIGHT", -12, 8)
 	list.child:SetWidth(SIDEBAR - 12)
 	sidebar.list = list
-	local ly = 0
-	for _, group in ipairs(Pages.GROUPS) do
-		local here = {}
-		for _, key in ipairs(group.pages) do
-			here[#here + 1] = Pages.Find(key)
-		end
-		if #here > 0 then
-			local head = Theme.Text(list.child, 15, 1)
-			head:SetPoint("TOPLEFT", 20, -(ly + 7))
-			head:SetText(group.name)
-			groupHeads[#groupHeads + 1] = head
-			ly = ly + SIDEBAR_ROW
-			for _, page in ipairs(here) do
+	for _, spec in ipairs(Pages.GROUPS) do
+		local rows = {}
+		for _, key in ipairs(spec.pages) do
+			local page = Pages.Find(key)
+			if page then
 				local row = SidebarRow(page.name, SIDEBAR_ROW, 14, 36, list.child)
-				row:SetPoint("TOPLEFT", 0, -ly)
-				row:SetPoint("RIGHT")
 				row:SetScript("OnClick", function()
 					Window.Open(page.key)
 				end)
 				row.key = page.key
 				pageRows[page.key] = row
-				ly = ly + SIDEBAR_ROW
+				rows[#rows + 1] = row
 			end
-			ly = ly + 6
+		end
+		if #rows > 0 then
+			local group = { head = GroupHead(spec.name, list.child), rows = rows, open = false }
+			group.head:SetScript("OnClick", function()
+				GroupClick(group)
+			end)
+			groups[#groups + 1] = group
+			groupHeads[#groupHeads + 1] = group.head.text
 		end
 	end
-	list:SetContentHeight(ly)
+	LayoutSidebar()
 end
 
 ------------------------------------------------------------------------------
@@ -270,8 +340,56 @@ local function Cell(page, row, item, x, width)
 	return cell
 end
 
+-- What a setting goes back to with Defaults: its own default (the Professions page's), else TimmyUI's; nil: it
+-- isn't a setting (a button).
+local function Default(item)
+	if item.default ~= nil then
+		return item.default
+	end
+	return item.key and ns.DEFAULTS[item.key]
+end
+
+-- The section under the header at `index`: its settings, and the positions its Reset position buttons put
+-- back; nil without settings (a section of buttons).
+local function SectionOf(items, index)
+	local settings, resets = {}, {}
+	for at = index + 1, #items do
+		local item = items[at]
+		if item.type == "header" then
+			break
+		end
+		if Default(item) ~= nil then
+			settings[#settings + 1] = item
+		end
+		resets[#resets + 1] = item.reset
+	end
+	return #settings > 0 and { settings = settings, resets = resets } or nil
+end
+
+-- Asks, then puts every setting of `section` (titled `name`) back to its default, and its frame to its usual
+-- place.
+local function AskDefaults(name, section)
+	Widgets.Confirm(frame, {
+		title = L.DEFAULTS_TITLE:format(name),
+		text = #section.resets > 0 and L.DEFAULTS_TEXT_POSITION or L.DEFAULTS_TEXT,
+		confirm = L.BUTTON_DEFAULTS,
+		onConfirm = function()
+			for _, item in ipairs(section.settings) do
+				if item.default ~= nil then
+					item.set(item.default)
+				else
+					ns.Set(item.key, ns.DEFAULTS[item.key])
+				end
+			end
+			for _, reset in ipairs(section.resets) do
+				reset()
+			end
+		end,
+	})
+end
+
 -- The settings in `host`: section titles, and rows of two settings each in alternating bands
--- (each section starts with a light one).
+-- (each section starts with a light one); a section's Defaults link sits at its title's right end.
 local function Rows(page, host, items)
 	local area = Widgets.ScrollArea(host)
 	area:SetPoint("TOPLEFT", PAD, -24)
@@ -287,6 +405,17 @@ local function Rows(page, host, items)
 			end
 			local section = Widgets.Section(child, item.text, CONTENT_WIDTH)
 			section:SetPoint("TOPLEFT", 0, -y)
+			local settings = SectionOf(items, index)
+			if settings then
+				-- Level with the title, its text ending where the rule does.
+				local link = Widgets.Link(child, L.BUTTON_DEFAULTS, function()
+					AskDefaults(item.text, settings)
+				end)
+				link:SetPoint("RIGHT", section, "LEFT", CONTENT_WIDTH, 0)
+				link.text:ClearAllPoints()
+				link.text:SetPoint("RIGHT")
+				page.defaults[item.text] = link
+			end
 			y = y + 30
 			band = 0
 			index = index + 1
@@ -333,7 +462,7 @@ end
 -- Pages and tabs
 
 local function Build(spec)
-	local page = { spec = spec, tabs = {}, hosts = {}, controls = {}, buttons = {}, list = {} }
+	local page = { spec = spec, tabs = {}, hosts = {}, controls = {}, buttons = {}, defaults = {}, list = {} }
 	if spec.rows then
 		page.tabs[1] = {
 			key = "settings",
@@ -418,8 +547,9 @@ local function LayoutTabs(page)
 	end
 end
 
--- Shows page `spec` on tab `tabKey`; without one, on the tab it was on last.
-local function Select(spec, tabKey)
+-- Shows page `spec` on tab `tabKey`; without one, on the tab it was on last. `reveal`: its section opens in
+-- the sidebar.
+local function Select(spec, tabKey, reveal)
 	local page = built[spec.key] or Build(spec)
 	tabKey = tabKey or page.lastTab
 	local tab
@@ -439,10 +569,16 @@ local function Select(spec, tabKey)
 	for key, row in pairs(pageRows) do
 		PaintRow(row, key == current)
 	end
+	for _, group in ipairs(reveal and groups or {}) do
+		for _, row in ipairs(group.rows) do
+			group.open = group.open or row.key == current
+		end
+	end
+	LayoutSidebar()
 	-- The page's row in view: the list scrolls once it is longer than the sidebar.
 	local pageRow, list = pageRows[current], sidebar and sidebar.list
 	local view = list and list:GetHeight() or 0
-	if pageRow and view > 0 then
+	if pageRow and pageRow:IsShown() and view > 0 then
 		local _, _, _, _, y = pageRow:GetPoint(1)
 		local top = -(y or 0)
 		if top < list.offset then
@@ -602,6 +738,7 @@ function Window.Repaint()
 			PaintRow(row, row.key == current)
 		end
 	end
+	LayoutSidebar()
 	closeButton:Paint(false)
 	if current and built[current] and #built[current].tabs > 1 then
 		LayoutTabs(built[current])
@@ -624,7 +761,7 @@ function Window.Open(key, tab)
 	end
 	frame:SetScale(Theme.Scale())
 	frame:Show()
-	Select(spec, tab)
+	Select(spec, tab, key ~= nil)
 	return true
 end
 
@@ -652,7 +789,8 @@ function Window.Current()
 end
 
 --- For tests: the window, a built page, its control for setting `settingKey`, its button
---- with text `text`, the sidebar row of page `key` and the tab buttons.
+--- with text `text`, the Defaults button of its section `title`, the sidebar row of page `key`, the sidebar's
+--- sections ({ name, open, rows, head }) and the tab buttons.
 function Window.Frame()
 	return frame
 end
@@ -672,8 +810,21 @@ function Window.Button(key, text)
 	return page and page.buttons[text]
 end
 
+function Window.DefaultsButton(key, section)
+	local page = Window.Page(key)
+	return page and page.defaults[section]
+end
+
 function Window.SidebarRow(key)
 	return pageRows[key]
+end
+
+function Window.Groups()
+	local out = {}
+	for index, group in ipairs(groups) do
+		out[index] = { name = group.head.text:GetText(), open = group.open, rows = group.rows, head = group.head }
+	end
+	return out
 end
 
 function Window.FixedRows()

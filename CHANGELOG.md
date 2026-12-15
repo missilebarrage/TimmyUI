@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.14] - 2026-12-15
+
+- Settings window: the sidebar's sections fold. They start folded; a click on a section's name shows or
+  hides its pages, and opening a page from elsewhere unfolds its section.
+- Settings window: a slightly darker background.
+- Settings window: each section of a page has a **Defaults** button by its title. It asks, then puts that
+  section's settings back to their defaults and its frame to its usual spot.
+
 ## [0.1.13] - 2026-12-15
 
 - Buffs: at the auction house, with Auctionator, the list window has a **Shop** button. It searches for

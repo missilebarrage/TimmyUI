@@ -25,8 +25,11 @@ test("window: /timmy opens it on the first page, sized as EllesmereUI's, a pixel
 	end
 	-- The list of pages runs from under the fixed rows to 8 above the bottom.
 	local top, bottom = -list.points[1][5], list.points[2][5]
+	eq(list.contentHeight, #ns.SettingsPages.GROUPS * 28, "every section shut: a row for each")
+	-- Every section opened.
 	local expected = 0
-	for _, group in ipairs(ns.SettingsPages.GROUPS) do
+	for index, group in ipairs(ns.SettingsPages.GROUPS) do
+		ns.Window.Groups()[index].head:Click()
 		expected = expected + 28 + #group.pages * 28 + 6
 	end
 	eq(list.contentHeight, expected, "a row for each group and page")
@@ -291,4 +294,114 @@ test("window: Esc > Options > AddOns > TimmyUI opens it", function()
 	open:Click()
 	ok(not w.settingsPanelShown, "the game's options make way")
 	ok(ns.Window.IsShown())
+end)
+
+test("window: the sidebar's sections are shut to begin with; a click on one's name shows its pages", function()
+	local w, ns = load()
+	w:Timmy("")
+	local groups = ns.Window.Groups()
+	eq(#groups, #ns.SettingsPages.GROUPS)
+	for _, group in ipairs(groups) do
+		ok(not group.open, group.name .. " shut")
+		for _, row in ipairs(group.rows) do
+			ok(not row:IsShown(), row.text:GetText() .. " out of sight")
+		end
+	end
+	eq(ns.Window.Current(), "alerts")
+	ok(groups[1].head.bar:IsShown(), "the section of the page showing is marked")
+	same({ groups[1].head.bar.color[1], groups[1].head.bar.color[4] }, { ACCENT[1], 1 })
+	ok(not groups[2].head.bar:IsShown())
+	ok(groups[1].head.shut:IsShown() and not groups[1].head.open:IsShown(), "its arrow points right")
+	-- A click opens it: its pages under its name, the picked one marked instead.
+	groups[1].head:Click()
+	groups = ns.Window.Groups()
+	ok(groups[1].open)
+	for _, row in ipairs(groups[1].rows) do
+		ok(row:IsShown(), row.text:GetText())
+	end
+	eq(select(5, groups[1].rows[1]:GetPoint(1)), -28, "under its name")
+	ok(not groups[1].head.bar:IsShown(), "the page itself is marked now")
+	ok(groups[1].head.open:IsShown(), "its arrow points down")
+	ok(not groups[2].rows[1]:IsShown(), "the others stay shut")
+	-- Another click shuts it again.
+	groups[1].head:Click()
+	ok(not ns.Window.Groups()[1].open)
+	ok(not groups[1].rows[1]:IsShown())
+	-- Opening a page (a link, a command) opens its section; the window closed and opened again keeps them.
+	ns.Window.Open("loot")
+	local loot = ns.Window.SidebarRow("loot")
+	ok(loot:IsShown() and loot.bar:IsShown(), "the page's section open, the page marked")
+	w:Timmy("")
+	ok(not ns.Window.IsShown())
+	w:Timmy("")
+	ok(ns.Window.IsShown() and loot:IsShown(), "as they were")
+	ok(not ns.Window.Groups()[1].open, "the first one still shut")
+	-- Shut with its page showing, and opened again by a click on the row's page: in view.
+	groups = ns.Window.Groups()
+	groups[4].head:Click()
+	ok(groups[4].head.bar:IsShown(), "the section marked, its page out of sight")
+	ns.Window.Open("loot")
+	ok(loot:IsShown(), "asked for: its section opens")
+end)
+
+test("window: a section's Defaults asks, then puts its settings and its frame back, no other section's", function()
+	local w, ns = load()
+	ns.Set("lootRolls", true)
+	ns.Set("lootTextSize", 20)
+	ns.Set("lootGrow", "UP")
+	ns.Set("lootX", 100)
+	ns.Set("lootPrice", true)
+	ns.Set("lootCouncil", false)
+	ns.Set("lootCouncilRun", true)
+	ns.Window.Open("loot")
+	local rolls = ns.Window.DefaultsButton("loot", ns.L.LOOT_ROLLS)
+	ok(rolls and rolls:IsVisible(), "by the Loot Rolls title")
+	eq(rolls.text:GetText(), "Defaults")
+	eq(rolls.edges, nil, "quiet text, no box")
+	w:Hover(rolls)
+	same(
+		{ rolls.text.textColor[1], rolls.text.textColor[2], rolls.text.textColor[3] },
+		ACCENT,
+		"accent under the mouse"
+	)
+	rolls:Click()
+	local cover = ns.Window.Frame().confirmCover
+	ok(cover:IsShown(), "it asks first")
+	eq(cover.title:GetText(), "Loot Rolls: back to its defaults?")
+	eq(cover.text:GetText(), ns.L.DEFAULTS_TEXT_POSITION, "its frame too")
+	eq(ns.db.lootTextSize, 20, "nothing yet")
+	cover.cancel:Click()
+	eq(ns.db.lootTextSize, 20, "Cancel: nothing")
+	rolls:Click()
+	cover.ok:Click()
+	ok(not cover:IsShown())
+	for key, value in pairs({ lootRolls = false, lootTextSize = 14, lootGrow = "DOWN", lootX = 360 }) do
+		eq(ns.db[key], value, key)
+	end
+	eq(ns.Window.Control("loot", "lootTextSize"):GetValue(), 14, "the page shows it")
+	eq(ns.db.lootPrice, true, "the section after it as it was")
+	-- The Loot Council's popups are on by default.
+	ns.Window.DefaultsButton("loot", ns.L.LOOT_COUNCIL):Click()
+	eq(cover.text:GetText(), ns.L.DEFAULTS_TEXT, "no frame of its own")
+	cover.ok:Click()
+	eq(ns.db.lootCouncil, true)
+	eq(ns.db.lootCouncilRun, false)
+	eq(#w.printed, 0, "no chat lines")
+end)
+
+test("window: Defaults on the Professions page too; none over a section of buttons", function()
+	local _, ns = load()
+	local Database = ns.Craft.Database
+	Database.Set("pricesTab", not Database.DEFAULTS.pricesTab)
+	Database.Set("staleDays", Database.DEFAULTS.staleDays + 1)
+	Database.Set("showCosts", not Database.DEFAULTS.showCosts)
+	ns.Window.Open("professions")
+	ns.Window.DefaultsButton("professions", ns.Craft.L.OPTIONS_PRICES):Click()
+	ns.Window.Frame().confirmCover.ok:Click()
+	eq(Database.Get("pricesTab"), Database.DEFAULTS.pricesTab)
+	eq(Database.Get("staleDays"), Database.DEFAULTS.staleDays)
+	eq(Database.Get("showCosts"), not Database.DEFAULTS.showCosts, "another section's as it was")
+	ns.Window.Open("alerts")
+	ok(ns.Window.DefaultsButton("alerts", ns.L.HEADER_LOOK))
+	eq(ns.Window.DefaultsButton("alerts", ns.L.HEADER_POSITION), nil, "Position: only buttons")
 end)
