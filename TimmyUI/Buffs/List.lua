@@ -14,7 +14,8 @@
 -- A click uses what a row offers: the item (an elixir, a flask, food; never a potion), the oil or stone
 -- on its weapon, or the buff when you can cast it yourself (on you). Rows are the game's secure
 -- action buttons, so the window opens, changes and closes only out of combat; as a fight starts
--- it closes (the game closes it too, should addon code be too late).
+-- it closes (the game closes it too, should addon code be too late). While the auction house is open, with
+-- Auctionator, a Shop button under the list searches it for the list's items (Buffs/Shop.lua).
 local _, ns = ...
 local L = ns.L
 local Popover = ns.Popover
@@ -32,6 +33,7 @@ local SCREEN = 0.7 -- ...and at most this much of the screen's
 local WHEEL = 3 -- rows a mouse wheel notch scrolls
 local EDGE = 6 -- a row's texts from its right end: an item's count, a buff's time left or givers
 local COUNT = 40 -- the count's column; an item's time left sits before it
+local FOOTER = 32 -- under the list while it has its Shop button
 local AMBER = { 1, 0.7, 0.2 }
 local GREEN = { 0.4, 0.86, 0.4 }
 local RED = { 1, 0.35, 0.35 }
@@ -51,7 +53,7 @@ local SECTIONS = {
 local BAG_ATLAS, BAG_TEXTURE = "bag-main", "Interface\\Buttons\\Button-Backpack-Up"
 local BANK_TEXTURE = "Interface\\Minimap\\Tracking\\Banker"
 
-local popover, frame, list, toggle
+local popover, frame, list, toggle, shop
 local fonts
 local rows = {}
 local heading -- the count column's name, on the title line of the first section with counts
@@ -302,6 +304,11 @@ local function Build(evaluation)
 	local preset = evaluation.preset and evaluation.preset.name or L.BUFFS_NO_PRESET
 	popover.subtitle:SetText(preset .. "  ·  " .. evaluation.active .. "/" .. evaluation.total)
 	popover:Size(WIDTH, y, math.min(MAX_LIST, math.floor(UIParent:GetHeight() * SCREEN)))
+	local shopping = ns.BuffShop ~= nil and ns.BuffShop.Available()
+	shop:SetShown(shopping)
+	if shopping then
+		frame:SetHeight(frame:GetHeight() + FOOTER)
+	end
 end
 
 local function Create()
@@ -317,6 +324,13 @@ local function Create()
 	})
 	frame, list = popover.frame, popover.list
 	toggle = NewToggle()
+	shop = Popover.Button(frame, L.BUFFS_SHOP, 80, 22, fonts.small)
+	shop:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -Popover.PAD, 10)
+	shop.tooltip = L.BUFFS_SHOP_TIP
+	shop:SetScript("OnClick", function()
+		ns.BuffShop.Search()
+	end)
+	shop:Hide()
 	popover:Window()
 	frame:HookScript("OnHide", function()
 		ticking = ticking + 1
@@ -384,7 +398,8 @@ function BuffList.IsShown()
 end
 
 --- For tests: { shown, title, subtitle, sections = { { title, y } }, heading (the count
---- column's name, nil when hidden), headingX, headingY, toggle (the header's button), rows = { { name,
+--- column's name, nil when hidden), headingX, headingY, toggle (the header's button), shop (the Shop button,
+--- nil when hidden), rows = { { name,
 --- category, checked, nameColor, iconAlpha, hint, hintColor, count (nil when hidden), countColor,
 --- icon, frame, y, type, item, macrotext, spell, unit } }, offset, range, frame, close, scroll }.
 function BuffList.Shown()
@@ -393,6 +408,7 @@ function BuffList.Shown()
 		return out
 	end
 	out.frame, out.close, out.scroll, out.toggle = frame, popover.close, popover.scroll, toggle
+	out.shop = shop:IsShown() and shop or nil
 	out.title, out.subtitle = popover.title:GetText(), popover.subtitle:GetText()
 	out.offset, out.range = popover.offset, popover.range
 	for _, section in ipairs(popover.sections) do

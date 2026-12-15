@@ -4629,9 +4629,12 @@ end
 -- Auctionator, with prices by item ID: w.auctionPrices, or for an item whose data is still
 -- loading w.basePrices (the plain item's price, as Auctionator gives for random-suffix gear
 -- until it can read the item's name).
+-- Its shopping searches (MultiSearchAdvanced) go to w.auctionSearches as { caller, terms = { searchString,
+-- ... } }; as Auctionator does, it refuses (an error) with the auction house closed, without a search
+-- string, or with one of its separators (; ^ or quotes around it) in a term.
 function World:InstallAuctionator(prices, basePrices)
 	local w = self
-	self.auctionPrices, self.basePrices = prices or {}, basePrices or {}
+	self.auctionPrices, self.basePrices, self.auctionSearches = prices or {}, basePrices or {}, {}
 	self.env.Auctionator = {
 		API = {
 			v1 = {
@@ -4644,9 +4647,37 @@ function World:InstallAuctionator(prices, basePrices)
 					end
 					return w.auctionPrices[id]
 				end,
+				MultiSearchAdvanced = function(callerID, terms)
+					assert(type(callerID) == "string" and callerID ~= "", "caller ID expected")
+					if not (w.env.AuctionHouseFrame and w.env.AuctionHouseFrame:IsShown()) then
+						error("Auction house is not open", 2)
+					end
+					for index, term in ipairs(terms) do
+						local text = term.searchString
+						if type(text) ~= "string" or text:find("[;^]") or text:match('^".*"$') then
+							error("bad search term " .. index, 2)
+						end
+					end
+					table.insert(w.auctionSearches, { caller = callerID, terms = copy(terms) })
+				end,
 			},
 		},
 	}
+end
+
+------------------------------------------------------------------------------
+-- The auction house opens (its window, AUCTION_HOUSE_SHOW) or closes.
+function World:OpenAuctionHouse()
+	if not self.env.AuctionHouseFrame then
+		self:CreateFrame("Frame", "AuctionHouseFrame")
+	end
+	self.env.AuctionHouseFrame:Show()
+	self:Fire("AUCTION_HOUSE_SHOW")
+end
+
+function World:CloseAuctionHouse()
+	self.env.AuctionHouseFrame:Hide()
+	self:Fire("AUCTION_HOUSE_CLOSED")
 end
 
 ------------------------------------------------------------------------------

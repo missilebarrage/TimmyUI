@@ -890,3 +890,15 @@ and on the master looter tick Loot > **Run the loot council**.
 - [ ] Someone joins the raid after the loot: their window opens with the items.
 - [ ] Loot council popups off on a raider: no window; `/tui loot` still opens it.
 - [ ] No errors in BugSack.
+
+## 49. Buff list: Shop at the auction house
+
+New file: restart the game fully (not just /reload). Needs Auctionator.
+
+- [ ] Open the buff list window away from the auction house: no Shop button.
+- [ ] At the auction house, with the window open (or opened there): a Shop button at its bottom right.
+      Click it: Auctionator's Shopping tab opens and searches a list named "TimmyUI: <your list>" for the
+      list's elixirs, flasks, foods (every alternative), oils and potions; class buffs aren't in it.
+- [ ] Close the auction house: the button goes, the window shrinks back.
+- [ ] Another list in use (right-click the counter): Shop searches that one's items.
+- [ ] No errors in BugSack.

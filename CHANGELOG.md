@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.13] - 2026-12-15
+
+- Buffs: at the auction house, with Auctionator, the list window has a **Shop** button. It searches for
+  everything the list in use wants you to carry (items with every alternative, oils and stones, potions)
+  in Auctionator's Shopping tab, like the professions window's Search button. This version adds a file:
+  restart the game after updating.
+
 ## [0.1.12] - 2026-12-11
 
 - Loot council: the raider's window shows a drop at a time (one corpse's items), with **Back** and **Next**

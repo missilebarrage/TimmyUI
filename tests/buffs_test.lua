@@ -1221,3 +1221,107 @@ test("buffs: the counter moves with the others and resets to its spot", function
 	eq(ns.db.buffsX, -360)
 	eq(ns.db.buffsY, 120)
 end)
+
+-- A list with an elixir, two foods (alternatives), an oil, a class buff by its spell, and potions.
+local SHOPPING = {
+	name = "Arcane Raid",
+	entries = {
+		{ kind = "item", ids = { 13454 } }, -- Greater Arcane Elixir
+		{ kind = "item", ids = { 13935, 13931 } }, -- Baked Salmon or Nightfin Soup
+		{ kind = "weapon", slot = "main", ids = { 20749 } }, -- Brilliant Wizard Oil
+		{ kind = "spell", ids = { 1459 } }, -- Arcane Intellect
+	},
+	potions = { { ids = { 13444 } }, { ids = { 20520, 12662 } } }, -- Major Mana Potion; a rune
+}
+
+local function Terms(search)
+	local names = {}
+	for index, term in ipairs(search.terms) do
+		names[index] = term.searchString
+		ok(term.isExact, term.searchString .. ": its exact name")
+	end
+	return names
+end
+
+test("buffs: with the auction house open, Shop searches Auctionator for the whole list", function()
+	local w, ns = load({ knownSpells = { 1459 } })
+	w:InstallAuctionator({})
+	In(w)
+	Preset(ns, SHOPPING)
+	Settle(w)
+	ok(Open(ns).shop == nil, "no Shop with the auction house closed")
+	local height = ns.BuffList.Shown().frame:GetHeight()
+	w:OpenAuctionHouse()
+	local shown = ns.BuffList.Shown()
+	ok(shown.shop ~= nil, "Shop, the auction house open")
+	eq(shown.frame:GetHeight(), height + 32, "on a line of its own")
+	w.printed = {}
+	shown.shop:Click()
+	eq(#w.auctionSearches, 1)
+	eq(w.auctionSearches[1].caller, "TimmyUI: Arcane Raid", "the list's name in Auctionator")
+	same(Terms(w.auctionSearches[1]), {
+		"Greater Arcane Elixir",
+		"Baked Salmon",
+		"Nightfin Soup",
+		"Brilliant Wizard Oil",
+		"Major Mana Potion",
+		"Dark Rune",
+		"Demonic Rune",
+	}, "its items and oils with every alternative, its potions; no spells")
+	eq(#w.printed, 0)
+	-- The auction house closed: no Shop; opened with the window open already: at once.
+	w:CloseAuctionHouse()
+	eq(ns.BuffList.Shown().shop, nil)
+	eq(ns.BuffList.Shown().frame:GetHeight(), height)
+	w:OpenAuctionHouse()
+	ok(ns.BuffList.Shown().shop ~= nil)
+end)
+
+test(
+	"buffs: Shop needs Auctionator and a list; soulbound items are left out, names not loaded yet asked for",
+	function()
+		local w, ns = load({ knownSpells = { 1459 } })
+		In(w)
+		Preset(ns, {
+			name = "Oils",
+			entries = { { kind = "item", ids = { 13454 } }, { kind = "weapon", slot = "main", ids = { 20748 } } },
+			potions = { { ids = { 13444 } } },
+		})
+		Settle(w)
+		w:OpenAuctionHouse()
+		eq(Open(ns).shop, nil, "no Auctionator: no Shop")
+		w:InstallAuctionator({})
+		ns.BuffList.Update(ns.Buffs.Result())
+		ok(ns.BuffList.Shown().shop ~= nil, "Auctionator there")
+		-- A potion bound when picked up, and an oil whose name the game hasn't loaded.
+		w.itemInfo[13444] = { bind = 1 }
+		w.printed = {}
+		ns.BuffList.Shown().shop:Click()
+		same(Terms(w.auctionSearches[1]), { "Greater Arcane Elixir" })
+		eq(w.printed[1], "|cff4fb3ffTimmyUI|r: " .. ns.L.BUFFS_SHOP_LOADING:format(1))
+		ok((" " .. table.concat(w.itemRequests, " ") .. " "):find(" 20748 ", 1, true), "its name asked for")
+		w.itemCache[20748] = true
+		ns.BuffList.Shown().shop:Click()
+		same(Terms(w.auctionSearches[2]), { "Greater Arcane Elixir", "Brilliant Mana Oil" }, "once it's loaded")
+		-- Auctionator refusing the search: chat says so, nothing breaks.
+		w.env.Auctionator.API.v1.MultiSearchAdvanced = function()
+			error("no")
+		end
+		w.printed = {}
+		ns.BuffList.Shown().shop:Click()
+		eq(w.printed[1], "|cff4fb3ffTimmyUI|r: " .. ns.L.BUFFS_SHOP_FAILED)
+		-- A list with nothing to buy.
+		ns.BuffPresets.Use(
+			ns.BuffPresets.Add({ name = "Buffs only", entries = { { kind = "spell", ids = { 1459 } } } })
+		)
+		Settle(w)
+		w.printed = {}
+		ns.BuffList.Shown().shop:Click()
+		eq(w.printed[1], "|cff4fb3ffTimmyUI|r: " .. ns.L.BUFFS_SHOP_EMPTY)
+		-- No list in use: no Shop.
+		ns.BuffPresets.Use(nil)
+		Settle(w)
+		ns.BuffList.Update(ns.Buffs.Result())
+		eq(ns.BuffList.Shown().shop, nil)
+	end
+)

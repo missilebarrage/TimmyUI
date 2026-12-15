@@ -72,6 +72,7 @@ Buffs\Templates.lua
 Buffs\Presets.lua
 Buffs\Check.lua
 Buffs\Counter.lua
+Buffs\Shop.lua
 Buffs\List.lua
 Professions\Core\Namespace.lua
 Professions\Locales\enUS.lua

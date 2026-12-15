@@ -15,8 +15,8 @@ makes use of it:
   font, its font and alert sounds join TimmyUI's lists, and the minimap button joins its group of
   addon buttons.
 - **SharedMedia** packs (LibSharedMedia-3.0): their fonts and sounds join TimmyUI's lists.
-- **Auctionator**: prices on loot roll popups and in the loot history, and the Professions part's
-  profits and Prices tab.
+- **Auctionator**: prices on loot roll popups and in the loot history, the buff list's Shop button,
+  and the Professions part's profits and Prices tab.
 - **DungeonJournal**: the Modern Dungeon Tracker style.
 - **Forever Trinket Menu**: while it is enabled, TimmyUI's own trinket bar stays off.
 
@@ -396,6 +396,11 @@ out can be renewed the same way.
 Spellblasting potions, a mage's mana gems. In the window each is ticked while you have any, and red
 while you have none. They never count as buffs (the counter's 6/8 leaves them out), and clicking one
 doesn't drink it.
+
+At the auction house, with Auctionator installed, the window has a **Shop** button: it searches for
+everything the list in use wants you to carry (its items with every alternative, oils and stones, and
+potions) in Auctionator's Shopping tab, as the Search button Auctionator adds to the professions window
+does. Items that can't be sold (soulbound, quest items) are left out.
 
 Right-click the counter to switch the list it uses (each marked where the profile uses it), or to open
 the lists. A switch never changes what the profile uses where: the list stays in use until you enter
