@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.1.15] - 2026-12-15
+
+- **BiS Tracker** (`/timmy bis`): a window with your whole best in slot list, each item with where it comes
+  from (boss and instance, quest, vendor, reputation, profession, world drop) and a tick once you have it.
+  It starts from one of the lists of Wowhead's WoW: Forever guides for your class: 72 lists over all specs
+  (raid, pre-raid or both, many with a budget one or variants).
+- BiS Tracker: in a dungeon or a raid, what you can still get there lights up, and a line says how many. A
+  raid set's piece counts as its token, so it lights up where the token drops.
+- BiS Tracker: click a slot to change it. Type any item ID (or Shift-click an item) and it shows where that
+  comes from too, or pick from the guide's ranking for the slot. **Alt** adds alternatives, shown under the
+  slot's item. Each list keeps your changes; **Reset** brings the guide's back.
+- Trinkets: a **Spacing** slider for the bar, the space between the two trinkets: 0 to 40 pixels, or type a
+  number. They are real screen pixels: 1 is 1 whatever the bar's size and the UI scale, so the space no
+  longer grows with the bar's size. A bar you already have starts with about the space it had.
+- This version adds files: restart the game after updating.
+
 ## [0.1.14] - 2026-12-15
 
 - Settings window: the sidebar's sections fold. They start folded; a click on a section's name shows or

@@ -26,6 +26,17 @@
           "SkillLineAbility",
           "SpellEquippedItems"
         ]
+      },
+      "bis": {
+        "build": "1.60.1.71346",
+        "tables": [
+          "Item",
+          "ItemSparse",
+          "Map",
+          "UiMap",
+          "Faction",
+          "DungeonEncounter"
+        ]
       }
     }
   },
@@ -65,6 +76,25 @@
       "shipped": false,
       "files": [
         "data/Forever/foreverItemDB.lua"
+      ]
+    },
+    "attbis": {
+      "repo": "ATTWoWAddon/AllTheThings",
+      "commit": "41ebba81bb487023c5132646e3cb351e093a73c3",
+      "license": "MIT",
+      "shipped": true,
+      "files": [
+        "LICENSE",
+        "db/Camelot/Categories/Character.lua",
+        "db/Camelot/Categories/Craftables.lua",
+        "db/Camelot/Categories/ExpansionFeatures.lua",
+        "db/Camelot/Categories/Holidays.lua",
+        "db/Camelot/Categories/Instances.lua",
+        "db/Camelot/Categories/PVP.lua",
+        "db/Camelot/Categories/Professions.lua",
+        "db/Camelot/Categories/WorldDrops.lua",
+        "db/Camelot/Categories/WorldEvents.lua",
+        "db/Camelot/Categories/Zones.lua"
       ]
     }
   }

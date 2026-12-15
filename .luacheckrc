@@ -109,6 +109,9 @@ files["TimmyUI/**/*.lua"] = {
 		"IsInInstance",
 		"GetInstanceInfo",
 		"MenuUtil",
+		-- A click on an item with a modifier held: linked in chat, tried on.
+		"IsModifiedClick",
+		"HandleModifiedItemClick",
 		"StaticPopupDialogs",
 		"StaticPopup_Show",
 		"StaticPopup_Hide",
@@ -368,6 +371,10 @@ files["TimmyUI/Professions/Locales/*.lua"] = {
 
 files["TimmyUI/Core/Locale.lua"] = {
 	ignore = { "631" }, -- long strings read better unbroken
+}
+
+files["TimmyUI/Bis/Data.lua"] = {
+	ignore = { "631" }, -- generated: a line per source, with all of its items
 }
 
 files["tests/craft/**/*.lua"] = {

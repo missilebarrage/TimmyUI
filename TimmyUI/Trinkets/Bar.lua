@@ -19,13 +19,13 @@ local Items = ns.TrinketItems
 local Swap = ns.TrinketSwap
 local Rotation = ns.TrinketRotation
 local Feed = ns.Feed
+local Popover = ns.Popover
 local Theme = ns.Theme
 
 local Bar = {}
 ns.TrinketBar = Bar
 
 local SIZE = 36
-local GAP = 4 -- between the two buttons
 local INSET = 4 -- the background's margin
 local FLASH = 0.8 -- seconds the ready flash lasts
 local KEY_DELAY = 0.3 -- action bar changes come in bursts
@@ -44,6 +44,7 @@ local deferred = false -- layout or visibility waiting for the end of combat
 local fight = false -- between PLAYER_REGEN_DISABLED and PLAYER_REGEN_ENABLED
 local alphaSet
 local keysPending = false
+local laidPixel -- a screen pixel in the bar's units, when it was laid out
 
 local Secret = Items.Secret
 
@@ -107,6 +108,10 @@ end
 function Bar.Refresh()
 	if not bar then
 		return
+	end
+	-- The UI scale changed (EllesmereUI sets it after login, without an event), or the screen.
+	if laidPixel ~= Popover.Pixel(bar) then
+		Bar.Layout()
 	end
 	for _, button in pairs(buttons) do
 		UpdateButton(button)
@@ -277,23 +282,45 @@ local function Secure(fn)
 	return true
 end
 
+-- The bar's width and height, whether it is horizontal, and the space between the buttons, in the bar's
+-- units. The setting is in screen pixels, whatever the UI's scale and the bar's.
 local function Size()
 	local horizontal = ns.db.trinketLayout ~= "VERTICAL"
-	local length, thickness = 2 * SIZE + GAP + 2 * INSET, SIZE + 2 * INSET
+	local gap = ns.db.trinketGap * Popover.Pixel(bar)
+	local length, thickness = 2 * SIZE + gap + 2 * INSET, SIZE + 2 * INSET
 	if horizontal then
-		return length, thickness, true
+		return length, thickness, true, gap
 	end
-	return thickness, length, false
+	return thickness, length, false, gap
+end
+
+-- Puts the bar at its place, the first button's corner on a whole screen pixel: from between two, a space of
+-- 1 pixel could show as none or as 2.
+local function Place()
+	Feed.PlaceFrame(anchor, "trinketX", "trinketY")
+	local x, y = anchor:GetCenter()
+	local right, up = 0, 0
+	if x and y then
+		local pixel = Popover.Pixel(bar)
+		local share = anchor:GetEffectiveScale() / bar:GetEffectiveScale() -- of the anchor's units in the bar's
+		local function Rest(edge)
+			return (math.floor(edge / pixel + 0.5) - edge / pixel) * pixel
+		end
+		right = Rest(x * share - bar:GetWidth() / 2 + INSET)
+		up = Rest(y * share + bar:GetHeight() / 2 - INSET)
+	end
+	bar:ClearAllPoints()
+	bar:SetPoint("CENTER", anchor, "CENTER", right, up)
 end
 
 local function DoLayout()
-	local width, height, horizontal = Size()
 	local scale = ns.db.trinketScale / 100
+	bar:SetScale(scale) -- first: the size of a screen pixel in the bar's units depends on it
+	local width, height, horizontal, gap = Size()
 	bar:SetSize(width, height)
-	bar:SetScale(scale)
 	for index, slot in ipairs(Items.SLOTS) do
 		local button = buttons[slot]
-		local offset = INSET + (index - 1) * (SIZE + GAP)
+		local offset = INSET + (index - 1) * (SIZE + gap)
 		button:ClearAllPoints()
 		if horizontal then
 			button:SetPoint("LEFT", bar, "LEFT", offset, 0)
@@ -302,7 +329,8 @@ local function DoLayout()
 		end
 	end
 	anchor:SetSize(width * scale, height * scale)
-	Feed.PlaceFrame(anchor, "trinketX", "trinketY")
+	Place()
+	laidPixel = Popover.Pixel(bar)
 	bar.background:SetShown(ns.db.trinketBackground)
 	for _, edge in ipairs(bar.edges) do
 		edge:SetShown(ns.db.trinketBackground)
@@ -563,10 +591,10 @@ function Bar.Build()
 	end
 	anchor = CreateFrame("Frame", "TimmyUITrinketAnchor", UIParent)
 	anchor:SetMovable(true)
+	anchor:SetDontSavePosition(true) -- its place is the profile's, not the game's own copy of it
 	anchor:SetClampedToScreen(true)
 	bar = CreateFrame("Frame", "TimmyUITrinketBar", UIParent, "SecureHandlerStateTemplate")
 	bar:SetFrameStrata("MEDIUM")
-	bar:SetPoint("CENTER", anchor, "CENTER", 0, 0)
 	bar.background = Theme.Fill(bar, PANEL)
 	bar.edges = Theme.Border(bar, BLACK)
 	bar:Hide()
@@ -604,9 +632,9 @@ function Bar.SettingChanged(key)
 	end
 	if key == "trinketX" or key == "trinketY" then
 		if not InCombatLockdown() then
-			Feed.PlaceFrame(anchor, "trinketX", "trinketY")
+			Place()
 		end
-	elseif key == "trinketScale" or key == "trinketLayout" or key == "trinketBackground" then
+	elseif key == "trinketScale" or key == "trinketLayout" or key == "trinketGap" or key == "trinketBackground" then
 		Bar.Layout()
 		ns.Mover.Update()
 	elseif key == "trinketShow" or key == "trinkets" then

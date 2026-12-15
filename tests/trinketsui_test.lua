@@ -10,6 +10,7 @@ local function Trinkets(options, sv)
 	options = options or {}
 	options.equipped = options.equipped or { [13] = EARTH, [14] = HOJ }
 	options.bagItems = options.bagItems or { HERO, FLASK }
+	options.screen = options.screen or { 1366, 768 } -- a UI unit is a pixel
 	sv = sv or {}
 	if sv.trinkets == nil then
 		sv.trinkets = true
@@ -28,6 +29,30 @@ end
 
 local function Bar(ns)
 	return ns.TrinketBar.Frames()
+end
+
+-- Where each button starts and ends on the screen, in its pixels: from the left, or from the top for one
+-- above the other: { { from, to }, { from, to } }.
+local function OnScreen(w, ns)
+	local bar, buttons, anchor = Bar(ns)
+	local function Pixels(frame)
+		return frame:GetEffectiveScale() * w.screen[2] / 768
+	end
+	local x, y = anchor:GetCenter()
+	local point, out = bar.points[1], {}
+	eq(point[1], "CENTER")
+	eq(point[2], anchor)
+	for index, slot in ipairs({ 13, 14 }) do
+		local place = buttons[slot].points[1]
+		local from
+		if place[1] == "LEFT" then
+			from = x * Pixels(anchor) + (point[4] - bar.w / 2 + place[4]) * Pixels(bar)
+		else
+			from = -(y * Pixels(anchor) + (point[5] + bar.h / 2 + place[5]) * Pixels(bar))
+		end
+		out[index] = { from, from + buttons[slot].w * Pixels(bar) }
+	end
+	return out
 end
 
 -- The list's shown cells' item IDs, in order.
@@ -97,16 +122,106 @@ test("trinket bar: horizontal or vertical, its size, background and place", func
 	eq(buttons[14].points[1][1], "TOP")
 	ns.Set("trinketScale", 150)
 	eq(bar.scale, 1.5)
-	same({ anchor.w, anchor.h }, { 66, 126 }, "the mover's box covers it")
+	same({ anchor.w, anchor.h }, { 66, 124 }, "the mover's box covers it; the space doesn't grow with the bar")
 	ok(not bar.background:IsShown(), "no background unless asked")
 	ns.Set("trinketBackground", true)
 	ok(bar.background:IsShown())
 	eq(anchor.points[1][5], -300, "below the middle of the screen")
+	ok(anchor.dontSave, "its place is the profile's: the game keeps no copy")
 	ns.Set("trinketY", -200)
 	eq(anchor.points[1][5], -200)
 	ns.TrinketBar.ResetPosition()
 	eq(ns.db.trinketY, -300)
 	eq(#w.errors, 0)
+end)
+
+test("trinket bar: the spacing is in screen pixels, whatever the scales and wherever the bar is", function()
+	for _, case in ipairs({
+		{ screen = { 3440, 1440 }, ui = 768 / 1440 }, -- pixel perfect, as EllesmereUI sets it
+		{ screen = { 1920, 1080 }, ui = 1 },
+		{ screen = { 2560, 1440 }, ui = 0.64 },
+		{ screen = { 3840, 2160 }, ui = 0.71 },
+	}) do
+		local w, ns = Trinkets({ screen = case.screen })
+		w.env.UIParent:SetScale(case.ui)
+		for _, layout in ipairs({ "HORIZONTAL", "VERTICAL" }) do
+			ns.Set("trinketLayout", layout)
+			for _, size in ipairs({ 100, 115, 150 }) do
+				ns.Set("trinketScale", size)
+				for number, gap in ipairs({ 0, 1, 2, 5, 40 }) do
+					ns.Set("trinketGap", gap)
+					ns.Set("trinketX", 7 * number)
+					ns.Set("trinketY", -300 - 13 * number)
+					local what = ("%d px, %s, bar %d%%, UI %.2f"):format(gap, layout, size, case.ui)
+					local first, second = unpack(OnScreen(w, ns))
+					near(second[1] - first[2], gap, what)
+					near(first[1], math.floor(first[1] + 0.5), what .. ": on a whole pixel", 1e-6)
+				end
+			end
+		end
+		eq(#w.errors, 0)
+	end
+end)
+
+test("trinket bar: the UI scale changes without an event: laid out again a moment later, not in combat", function()
+	local w, ns = Trinkets({ screen = { 3440, 1440 } })
+	ns.Set("trinketGap", 1)
+	local function Gap()
+		local first, second = unpack(OnScreen(w, ns))
+		return second[1] - first[2]
+	end
+	near(Gap(), 1)
+	w.env.UIParent:SetScale(0.5)
+	near(Gap(), 0.5, "not yet")
+	w:Advance(0.3)
+	near(Gap(), 1)
+	w:EnterCombat()
+	w.env.UIParent:SetScale(1)
+	w:Advance(1)
+	near(Gap(), 2, "the bar is secure")
+	eq(#w.errors, 0)
+	w:LeaveCombat()
+	near(Gap(), 1)
+	w.screen = { 1920, 1080 }
+	w:Advance(0.3)
+	near(Gap(), 1, "another screen")
+end)
+
+test("trinket bar: a new spacing during a fight waits for its end; the mover's box follows it", function()
+	local w, ns = Trinkets()
+	local bar, buttons, anchor = Bar(ns)
+	eq(ns.db.trinketGap, 4, "as before there was a setting")
+	w:EnterCombat()
+	ns.Set("trinketGap", 0)
+	eq(buttons[14].points[1][4], 44, "not now")
+	eq(#w.errors, 0)
+	w:LeaveCombat()
+	eq(buttons[14].points[1][4], 40, "side by side, touching")
+	same({ bar.w, bar.h }, { 80, 44 })
+	same({ anchor.w, anchor.h }, { 80, 44 })
+	ns.Mover.Unlock()
+	ns.Set("trinketGap", 10)
+	same({ anchor.w, anchor.h }, { 90, 44 })
+	ns.Mover.Lock()
+end)
+
+test("trinket bar: a profile from before the spacing setting keeps the space it showed", function()
+	for size, gap in pairs({ [100] = 4, [120] = 5, [150] = 6, [50] = 2 }) do
+		local w, ns = Trinkets(nil, {
+			schema = 4,
+			setupDone = true,
+			profiles = { Default = { trinkets = true, trinketScale = size } },
+		})
+		eq(ns.db.trinketGap, gap, size .. "%")
+		local first, second = unpack(OnScreen(w, ns))
+		near(second[1] - first[2], gap, size .. "%")
+	end
+	local _, ns = Trinkets(nil, {
+		schema = 4,
+		setupDone = true,
+		profiles = { Default = { trinkets = true, trinketScale = 150, trinketGap = 1 } },
+	})
+	eq(ns.db.trinketGap, 1, "one that has it: its own")
 end)
 
 test("trinket bar: always, only in combat or only out of combat, by the game's visibility rule", function()
@@ -145,7 +260,7 @@ test("trinket bar: changes during a fight wait for its end (the bar is secure)",
 	eq(#w.errors, 0, "no protected frame touched")
 	w:LeaveCombat()
 	eq(bar.scale, 0.8)
-	same({ bar.w, bar.h }, { 44, 84 })
+	same({ bar.w, bar.h }, { 44, 85 })
 	ok(not bar:IsShown(), "off after the fight")
 	-- Switched on during a fight with nothing built yet: built when it ends.
 	local w2, ns2 = load({ equipped = { [13] = EARTH } })
@@ -639,6 +754,16 @@ test("trinket settings: the page, its toggle greyed while Forever Trinket Menu i
 	enable:SetValue(true)
 	ok(Bar(ns):IsShown())
 	eq(Option(w, "trinkets", "trinketScale").max, 200)
+	local gap = Option(w, "trinkets", "trinketGap")
+	same({ gap.min, gap.max, gap.step }, { 0, 40, 1 })
+	eq(gap.box:GetText(), "4 px")
+	gap.box:SetFocus()
+	gap.box:SetText("1")
+	gap.box:ClearFocus()
+	eq(ns.db.trinketGap, 1, "typed")
+	eq(gap.box:GetText(), "1 px")
+	gap:SetValue(99)
+	eq(ns.db.trinketGap, 40)
 	local sound = Option(w, "trinkets", "trinketSound")
 	eq(sound:Choices()[1][2], "None")
 	local w2, ns2 = Trinkets({

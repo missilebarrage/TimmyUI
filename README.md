@@ -123,8 +123,9 @@ Trinket Menu is enabled (the two would fight over your trinkets): disable that a
   with TimmyUI's numbers, the key that uses it (its own, or that of an action bar button with
   the trinket or a `/use 13` / `/use 14` macro: the game's bars, EllesmereUI's, Bartender4's,
   Dominos' and ElvUI's) and a flash when it is ready. Horizontal or vertical, size, opacity out
-  of combat and in combat (full while you point at it), a background, always or only in or out
-  of combat. Shift+drag moves it (unless locked); so do `/tui move` and Edit Mode.
+  of combat and in combat (full while you point at it), the space between the two (0 to 40 pixels
+  of your screen, exactly, whatever the bar's size and the UI scale), a background, always or only
+  in or out of combat. Shift+drag moves it (unless locked); so do `/tui move` and Edit Mode.
 - **The list**: point at a slot (or only with Shift held, or right-click it) for a list of your
   trinkets, the slot's first, then by name (or each keeping its place). Click one to put it on;
   with classic clicks, left-click puts it in the top slot and right-click in the bottom one.
@@ -537,6 +538,33 @@ through a boss fight (the game holds addon messages then). After a /reload the s
 what you missed in the last 5 minutes comes again. Someone who joins late gets the open items.
 `/tui council test` shows a sample session with made-up raiders, only on your screen.
 
+### BiS Tracker
+
+`/timmy bis` (or Loot > **Open list**) opens your best in slot list: a row per slot with the item, where it
+comes from and a tick once you have it (green: you wear it; grey: in your bags or bank), and how many of
+them you have in the title bar. Each character has their own.
+
+The first time, pick a list to start from: your class's, by spec, from Wowhead's WoW: Forever best in slot
+guides (read 2026-12-15). A spec has the lists its guide has: raid, pre-raid or both, many with a budget one
+or variants (a tank's offensive and defensive gear, a hunter's melee weaving). The button over the list
+switches to another one; each keeps the changes you made to it. Items with a version for each side are
+your side's.
+
+**In a dungeon or a raid**, the items and alternatives you can still get there light up in the accent
+colour, and a line over the list counts them: boss drops, trash, chests and the quests that belong to the
+instance. A raid set's piece lights up where its token drops; point at it for which token.
+
+**Click a slot** to change it, in a window beside the list:
+- The box takes any item ID, or a linked item: while it has the cursor, Shift-click an item anywhere. Enter
+  puts it in the slot.
+- Below are the list's own item and the guide's ranking for the slot, each with its source. **BiS** makes
+  one the slot's item (again: leaves the slot empty), **Alt** an alternative, shown under the slot's item.
+- **Reset** brings back the guide's item for the slot; the list's own Reset (two clicks) every slot's.
+
+Shift-click links an item in chat, Ctrl-click tries it on. Where items come from is built in for every item
+you can wear of uncommon quality and up, from AllTheThings' WoW: Forever data, so an item of your own shows
+its source as well. "Source not known": no guide or database has it yet (some of the new raids' drops).
+
 ## Mail
 
 **Open All skips mail from players** (off): the inbox's Open All button takes gold and items only
@@ -652,6 +680,7 @@ with Shift + drag.
 message, `/tui add item <item IDs> [message]` an item-ready one. `/way` sets a waypoint (Waypoints).
 `/tui guild` opens or closes the guild changelog. `/timmy lc` (or `/tui council`): the Loot Council window;
 `/timmy lc test`: a sample session; `/tui loot`: your own loot council items.
+`/timmy bis`: your best in slot list (the BiS Tracker).
 `/tui trinkets` opens the Trinkets page; `/tui trinkets pause|resume [top|bottom]` pauses or resumes
 the trinket rotation (until a reload), `/tui trinkets load <queue> top|bottom` loads a saved queue,
 `/tui trinkets test` shows a ready alert.
@@ -669,6 +698,10 @@ the trinket rotation (until a reload), `/tui trinkets load <queue> top|bottom` l
 - `python3 -I tools/build.py`: downloads the pinned inputs (`tools/inputs.json`) into `.cache/` and
   writes `TimmyUI/Professions/Data/Vendors.lua` and `docs/professions/DATA_REPORT.md` (format:
   `docs/professions/DATA_FORMAT.md`).
+- `python3 -I tools/bis.py --write`: rewrites `TimmyUI/Bis/Data.lua` (the BiS Tracker's lists and item
+  sources) from `tools/bis/guides.txt` (the items Wowhead's guides pick) and the pinned inputs; without
+  `--write` it checks that the file is up to date. `tools/bis/read_guides.js` says how to read the guides
+  again after they change.
 - `./scripts/test.sh` also runs the Professions tests (their own fake Professions window in
   `tests/craft/harness`) and the data tools' Python tests.
 - Releases: push a tag `vX.Y.Z`; `.github/workflows/release.yml` packages it with the BigWigs

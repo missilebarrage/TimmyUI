@@ -674,6 +674,64 @@ L.LC_MINUTES = "%dm"
 L.LC_NOT_COUNCIL = "Only the loot council sees everyone's answers. Here are yours."
 L.LC_TEST_STARTED = "Test session, only on your screen. /tui loot shows a raider's window."
 L.LC_TEST_BUSY = "A loot council session is on: no test until it ends."
+-- The BiS Tracker
+L.BIS_TITLE = "BiS Tracker"
+L.OPTION_BIS_OPEN = "Your best in slot list"
+L.BUTTON_BIS_OPEN = "Open list"
+L.OPTION_BIS_OPEN_TOOLTIP = "Every slot's best item and where it comes from (/timmy bis)."
+L.BIS_PICK = "Pick a list to start from"
+L.BIS_LIST_NAME = "%s: %s"
+L.BIS_CHOOSER_TIP = "Another list. Each keeps the changes you made to it."
+L.BIS_PROGRESS = "%d of %d"
+L.BIS_HERE = "%d items from %s"
+L.BIS_HERE_ONE = "%d item from %s"
+L.BIS_EMPTY = "-"
+L.BIS_RESET = "Reset"
+L.BIS_SURE = "Sure?"
+L.BIS_RESET_TIP = "The list as the guide has it, without your changes."
+L.BIS_RESET_SLOT_TIP = "This slot as the guide has it."
+L.BIS_ITEM_ID = "Item ID or linked item"
+L.BIS_BIS = "BiS"
+L.BIS_BIS_TIP = "The slot's best item. Click it again to leave the slot empty."
+L.BIS_ALT = "Alt"
+L.BIS_ALT_TIP = "An alternative, shown under the slot's item."
+L.BIS_NO_ITEM = "No item has that ID."
+L.BIS_WRONG_SLOT = "That item goes elsewhere: %s."
+L.BIS_NOT_WORN = "That item can't be worn."
+L.BIS_TAGGED = "|cffffffff%s|r  ·  %s"
+L.BIS_TOKEN = "Token: %s"
+L.BIS_WORN = "You wear it."
+L.BIS_IN_BAGS = "In your bags or bank."
+L.BIS_UNKNOWN = "Source not known"
+L.BIS_SEVERAL_BOSSES = "Several bosses"
+L.BIS_TRASH = "Trash"
+L.BIS_CHEST = "Chest"
+L.BIS_QUEST = "Quest: %s"
+L.BIS_A_QUEST = "Quest"
+L.BIS_QUESTLINE = "Legendary questline"
+L.BIS_TIER_HALF = "Tier 0.5 quests"
+L.BIS_PVP = "PvP vendor"
+L.BIS_WORLD_DROP = "World drop"
+L.BIS_RELIC = "Relic"
+L.BIS_SLOTS = {
+	[1] = "Head",
+	[2] = "Neck",
+	[3] = "Shoulders",
+	[15] = "Back",
+	[5] = "Chest",
+	[9] = "Wrist",
+	[10] = "Hands",
+	[6] = "Waist",
+	[7] = "Legs",
+	[8] = "Feet",
+	[11] = "Ring 1",
+	[12] = "Ring 2",
+	[13] = "Trinket 1",
+	[14] = "Trinket 2",
+	[16] = "Main Hand",
+	[17] = "Off Hand",
+	[18] = "Ranged",
+}
 L.LC_TEST_NOTES = {
 	"BiS for me",
 	"Big upgrade, second set piece",
@@ -804,6 +862,7 @@ L.HELP = {
 	"/tui guild - who joined and left your guild (its changelog)",
 	"/timmy lc - the Loot Council window (also /tui council), /tui loot - your own items: Need, OS or Pass",
 	"/timmy lc test - a sample loot council session, only you see it",
+	"/timmy bis - your best in slot list, and where its items come from",
 	"/tui buffs - list your current buffs with their spell IDs",
 	"/tui add gained|expired|ready <spell IDs> [message] - add a buff or spell-ready message",
 	"/tui add item <item IDs> [message] - add an item-ready message",
@@ -921,6 +980,8 @@ L.OPTION_TRINKET_ALPHA = "Opacity"
 L.OPTION_TRINKET_ALPHA_TOOLTIP = "The bar's opacity out of combat. It is fully shown while you point at it."
 L.OPTION_TRINKET_COMBAT_ALPHA = "Opacity in combat"
 L.OPTION_TRINKET_COMBAT_ALPHA_TOOLTIP = "The bar's opacity in combat. It is fully shown while you point at it."
+L.OPTION_TRINKET_GAP = "Spacing"
+L.OPTION_TRINKET_GAP_TOOLTIP = "The space between the two trinkets, in screen pixels. 0: they touch."
 L.OPTION_TRINKET_BACKGROUND = "Background"
 L.OPTION_TRINKET_BACKGROUND_TOOLTIP = "A dark panel behind the two buttons."
 L.OPTION_TRINKET_NUMBERS = "Cooldown numbers"

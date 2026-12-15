@@ -48,6 +48,7 @@ ns.RANGES = {
 	flightLabelSize = { 8, 20, 1 },
 	djTrackerBg = { 0, 100, 5 },
 	trinketScale = { 50, 200, 5 },
+	trinketGap = { 0, 40, 1 },
 	trinketAlpha = { 0, 100, 5 },
 	trinketCombatAlpha = { 0, 100, 5 },
 	trinketColumns = { 1, 10, 1 },
@@ -167,6 +168,7 @@ ns.DEFAULTS = {
 	trinketY = -300,
 	trinketScale = 100, -- percent
 	trinketLayout = "HORIZONTAL",
+	trinketGap = 4, -- screen pixels between the two buttons
 	trinketShow = "ALWAYS", -- or only in combat (COMBAT), or only out of it (NOCOMBAT)
 	trinketAlpha = 100, -- opacity out of combat, percent
 	trinketCombatAlpha = 100, -- and in combat
@@ -409,6 +411,11 @@ end
 --- A profile's settings, messages and buff lists, checked (in place): a missing or bad setting
 --- takes its default; without messages, the two combat ones (off); without lists, none.
 function ns.CleanProfile(profile)
+	-- The space between the trinkets grew with the bar until it had a setting of its own: a profile from
+	-- before keeps the one it showed.
+	if profile.trinketGap == nil and type(profile.trinketScale) == "number" then
+		profile.trinketGap = math.floor(ns.DEFAULTS.trinketGap * profile.trinketScale / 100 + 0.5)
+	end
 	for key, default in pairs(ns.DEFAULTS) do
 		local value = Normalize(key, profile[key])
 		if value == nil then
@@ -587,6 +594,10 @@ function ns.InitDB()
 	-- The loot council you set, and the session you follow (LootCouncil/Session.lua cleans them).
 	if ns.LootSession then
 		ns.LootSession.Load(db)
+	end
+	-- Each character's best in slot list (Bis/List.lua cleans them).
+	if ns.BisList then
+		ns.BisList.Load(db)
 	end
 	-- The loot filter and Invite to Guild, since removed: the filter's list, and the game's auto loot
 	-- key if the filter never could give it back (put back at login, ns.RestoreAutoLoot).

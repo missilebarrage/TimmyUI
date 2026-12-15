@@ -210,20 +210,26 @@ function Popover.Button(parent, text, width, height, font)
 	return button
 end
 
+--- A green tick, a texture of `parent` (for the caller to place).
+function Popover.Tick(parent)
+	local tick = parent:CreateTexture(nil, "OVERLAY")
+	if Popover.HasAtlas(TICK_ATLAS) then
+		tick:SetAtlas(TICK_ATLAS)
+		tick:SetSize(13, 11)
+	else
+		tick:SetTexture(TICK_TEXTURE)
+		tick:SetSize(18, 18)
+	end
+	return tick
+end
+
 --- A small check box in `parent`: dark with a hairline edge, its green tick in box.tick.
 function Popover.CheckBox(parent, size)
 	local box = CreateFrame("Frame", nil, parent)
 	box:SetSize(size, size)
 	Popover.Fill(box, { 0, 0, 0, 0.45 })
 	Popover.Border(box, { 1, 1, 1, 0.3 })
-	box.tick = box:CreateTexture(nil, "OVERLAY")
-	if Popover.HasAtlas(TICK_ATLAS) then
-		box.tick:SetAtlas(TICK_ATLAS)
-		box.tick:SetSize(13, 11)
-	else
-		box.tick:SetTexture(TICK_TEXTURE)
-		box.tick:SetSize(18, 18)
-	end
+	box.tick = Popover.Tick(box)
 	box.tick:SetPoint("CENTER", box, "CENTER", 0, 0)
 	return box
 end

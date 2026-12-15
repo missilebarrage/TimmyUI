@@ -614,6 +614,9 @@ New files and a Bindings.xml: restart the game fully (not just /reload).
       Trinket Menu in the AddOns list and restart.
 - [ ] `/timmy` > Alerts & Combat > Trinkets: switch on "Show the trinket bar". Two square buttons
       with your trinkets show below the middle of the screen, black edges, accent edge on hover.
+- [ ] Spacing: the slider moves the two trinkets apart at once, 0 (touching) to 40 px; type 1: a line one
+      screen pixel wide between their black edges (zoom into a screenshot), also after Size changes and
+      with the bar somewhere else. Size alone no longer changes the space.
 - [ ] Left-click a button: the trinket is used (and its cooldown sweeps with numbers). Right-click:
       not used.
 - [ ] Point at a slot: the list opens (upwards for a bar below the middle), the slot's trinket
@@ -907,4 +910,29 @@ New file: restart the game fully (not just /reload). Needs Auctionator.
       list's elixirs, flasks, foods (every alternative), oils and potions; class buffs aren't in it.
 - [ ] Close the auction house: the button goes, the window shrinks back.
 - [ ] Another list in use (right-click the counter): Shop searches that one's items.
+- [ ] No errors in BugSack.
+
+## 50. BiS Tracker
+
+New files: restart the game fully (not just /reload).
+
+- [ ] `/timmy bis` the first time: your class's lists by spec. Pick one: the window shows every slot with its
+      item (names may take a moment the first time), where it comes from, and a tick on what you have
+      (green: worn; grey: in your bags or bank). The title bar counts them. `/timmy bis` again: shut.
+- [ ] The button over the list: another list; back: the first one again.
+- [ ] Click Head: a window beside the list with the list's item and the guide's ranking, each with a source.
+      Type an item ID: the item shows on top; BiS (or Enter) puts it in the slot. Nonsense, or another
+      slot's item: a red line says what is wrong.
+- [ ] With the cursor in the box ("Item ID or linked item"), Shift-click an item in your bags: its ID is in
+      the box.
+- [ ] Alt on two of them: they show under Head. BiS on one: it is the slot's item and no longer under it.
+      Reset: the guide's item, no alternatives.
+- [ ] Zone into a dungeon or a raid with some of your list's drops: those rows light up, with "N items from
+      <instance>" over the list. In Hyjal Summit a raid set's shoulders, chest, hands and boots light up.
+      Loot one: ticked, no longer lit. Outside: nothing lit.
+- [ ] Point at a raid set's piece: the tooltip names its boss and the token. Shift-click links an item,
+      Ctrl-click tries it on.
+- [ ] A /reload: the list, your changes and alternatives are still there. Another character picks their own.
+- [ ] Move the window to the screen's right edge and click a slot: its window opens on the left.
+- [ ] Loot page: BiS Tracker > Open list opens the window and closes the settings.
 - [ ] No errors in BugSack.

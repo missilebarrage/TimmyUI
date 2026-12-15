@@ -162,6 +162,12 @@ function Commands.Run(input)
 		else
 			ns.LootBoard.Open()
 		end
+	elseif command == "bis" then
+		if ns.BisWindow then
+			ns.BisWindow.Toggle()
+		else
+			ns.Print(L.RESTART_NEEDED)
+		end
 	elseif command == "list" then
 		ListRules()
 	elseif command == "status" then

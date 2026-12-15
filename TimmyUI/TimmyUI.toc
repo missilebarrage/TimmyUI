@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: TimmyUI
-## Notes: Useful UI elements, quality of life and helper features, each off until you pick it (/timmy): alerts (your messages and sounds for buffs, cooldowns, combat and out-of-range casts), kill feed, flight path labels and departures, /way waypoints, error muting, a daily reset countdown, guild roster search, filters and a changelog of who joined and left, quest auto accept, complete and share, an XP bar, a trinket bar (swaps, combat queue, rotation), reset announcements, a modern Dungeon Tracker, a buff counter with presets, loot rolls, a loot council for master loot, bind confirmations, mail, profession profits.
+## Notes: Useful UI elements, quality of life and helper features, each off until you pick it (/timmy): alerts (your messages and sounds for buffs, cooldowns, combat and out-of-range casts), kill feed, flight path labels and departures, /way waypoints, error muting, a daily reset countdown, guild roster search, filters and a changelog of who joined and left, quest auto accept, complete and share, an XP bar, a trinket bar (swaps, combat queue, rotation), reset announcements, a modern Dungeon Tracker, a buff counter with presets, loot rolls, a loot council for master loot, a best in slot list for every spec, bind confirmations, mail, profession profits.
 ## Author: Tim
 ## Version: @project-version@
 ## IconTexture: Interface\Icons\INV_Misc_Note_01
@@ -64,6 +64,10 @@ LootCouncil\Loot.lua
 LootCouncil\Answer.lua
 LootCouncil\Board.lua
 LootCouncil\Reminder.lua
+Bis\Data.lua
+Bis\Sources.lua
+Bis\List.lua
+Bis\Window.lua
 Mail\Mail.lua
 Tooltips\TooltipIDs.lua
 Buffs\Data.lua

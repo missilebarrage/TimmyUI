@@ -224,6 +224,16 @@ local function Buffs()
 	}
 end
 
+-- Opens the BiS Tracker (Bis/Window.lua) instead of the settings.
+local function OpenBis()
+	if ns.BisWindow then
+		ns.Window.Close()
+		ns.BisWindow.Show()
+	else
+		ns.Print(L.RESTART_NEEDED)
+	end
+end
+
 -- `fn(board, ...)` with the loot council's window (LootCouncil/Board.lua), or, when its file didn't load (an
 -- update installed while the game ran), the line saying to restart the game.
 local function WithBoard(fn)
@@ -288,6 +298,8 @@ local function Loot()
 				board.Test()
 			end)
 		),
+		Header(L.BIS_TITLE),
+		Button(L.OPTION_BIS_OPEN, L.BUTTON_BIS_OPEN, L.OPTION_BIS_OPEN_TOOLTIP, OpenBis),
 	}
 end
 
@@ -426,6 +438,7 @@ local function Trinkets()
 		Slider("trinketScale", L.OPTION_TRINKET_SCALE, L.OPTION_TRINKET_SCALE_TOOLTIP, Percent),
 		Slider("trinketAlpha", L.OPTION_TRINKET_ALPHA, L.OPTION_TRINKET_ALPHA_TOOLTIP, Percent),
 		Slider("trinketCombatAlpha", L.OPTION_TRINKET_COMBAT_ALPHA, L.OPTION_TRINKET_COMBAT_ALPHA_TOOLTIP, Percent),
+		Slider("trinketGap", L.OPTION_TRINKET_GAP, L.OPTION_TRINKET_GAP_TOOLTIP, Pixels),
 		Toggle("trinketBackground", L.OPTION_TRINKET_BACKGROUND, L.OPTION_TRINKET_BACKGROUND_TOOLTIP),
 		Toggle("trinketNumbers", L.OPTION_TRINKET_NUMBERS, L.OPTION_TRINKET_NUMBERS_TOOLTIP),
 		Toggle("trinketKeys", L.OPTION_TRINKET_KEYS, L.OPTION_TRINKET_KEYS_TOOLTIP),

@@ -271,6 +271,11 @@ function Region:GetLeft()
 	return x and x - (self:GetWidth() or 0) / 2
 end
 
+function Region:GetRight()
+	local x = self:GetCenter()
+	return x and x + (self:GetWidth() or 0) / 2
+end
+
 function Region:GetTop()
 	local _, y = self:GetCenter()
 	return y and y + (self:GetHeight() or 0) / 2
@@ -1778,7 +1783,23 @@ local ITEMS = {
 	[12103] = { name = "Star of Mystaria", equip = "INVTYPE_NECK", quality = 3, level = 61, class = 4, subclass = 0 },
 	[13001] = { name = "Maiden's Circle", equip = "INVTYPE_FINGER", quality = 3, level = 63, class = 4, subclass = 0 },
 	[12545] = { name = "Eye of Orgrimmar", equip = "INVTYPE_FINGER", quality = 3, level = 61, class = 4, subclass = 0 },
+	-- The BiS Tracker: a mage's lists, the token that buys a raid set's piece, and items of either side.
+	[280455] = { name = "Manaflare Crown", equip = "INVTYPE_HEAD", quality = 4, level = 65, uncached = true },
+	[279031] = { name = "Corrupted Helm of the Warden", quality = 4, level = 65 },
+	[226935] = { name = "Sorcerer's Crown", equip = "INVTYPE_HEAD", quality = 4, level = 66 },
+	[22267] = { name = "Spellweaver's Turban", equip = "INVTYPE_HEAD", quality = 3, level = 63 },
+	[10250] = { name = "Master's Hat", equip = "INVTYPE_HEAD", quality = 2, level = 65 },
+	[278270] = { name = "Decayer's Drape", equip = "INVTYPE_CLOAK", quality = 4, level = 65 },
+	[278229] = { name = "Soulrip Staff", equip = "INVTYPE_2HWEAPON", quality = 4, level = 70, class = 2 },
+	[17067] = { name = "Ancient Cornerstone Grimoire", equip = "INVTYPE_HOLDABLE", quality = 4, level = 69 },
+	[272406] = { name = "Channeler's Ring", equip = "INVTYPE_FINGER", quality = 3, level = 65 },
+	[278395] = { name = "Band of the Bound Wyrm", equip = "INVTYPE_FINGER", quality = 4, level = 68 },
+	[12543] = { name = "Songstone of Ironforge", equip = "INVTYPE_FINGER", quality = 3, level = 63 },
+	[13968] = { name = "Eye of the Beast", equip = "INVTYPE_TRINKET", quality = 3, level = 63 },
 }
+
+-- Quests' titles, which the game has once they are asked for.
+local QUEST_TITLES = { [5102] = "General Drakkisath's Demise", [4974] = "For The Horde!" }
 World.ITEMS = ITEMS
 
 -- Item link colours by quality.
@@ -1811,6 +1832,7 @@ local KNOWN_EVENTS = {
 	SPELL_UPDATE_COOLDOWN = true,
 	BAG_UPDATE_COOLDOWN = true,
 	ITEM_DATA_LOAD_RESULT = true,
+	QUEST_DATA_LOAD_RESULT = true,
 	LOOT_BIND_CONFIRM = true,
 	LOOT_CLOSED = true,
 	LOOT_OPENED = true,
@@ -1987,9 +2009,21 @@ function World.new(options)
 	env.IsShiftKeyDown = function()
 		return w.shift == true
 	end
+	-- A click on an item with Shift held (w:Shift) links it in chat: w.linked.
+	env.IsModifiedClick = function()
+		return w.shift == true
+	end
+	env.HandleModifiedItemClick = function(link)
+		assert(type(link) == "string", "an item link expected")
+		if w.shift then
+			w.linked = link
+			return true
+		end
+		return false
+	end
 	env.STANDARD_TEXT_FONT = "Fonts\\FRIZQT__.TTF"
-	-- The screen (3440x1440) and Blizzard's PixelUtil (PixelUtil.lua) on it.
-	self.screen = { 3440, 1440 }
+	-- The screen (options.screen, 3440x1440 unless given) and Blizzard's PixelUtil (PixelUtil.lua) on it.
+	self.screen = self.options.screen or { 3440, 1440 }
 	env.GetPhysicalScreenSize = function()
 		return w.screen[1], w.screen[2]
 	end
@@ -3746,7 +3780,19 @@ function World:BuildQuestFrames()
 			return w.questLog[id] ~= nil and w.questLog[id].pushable ~= false
 		end,
 		SetSelectedQuest = Record("C_QuestLog.SetSelectedQuest"),
+		-- A quest's title comes from the "server" a moment after it is asked for.
+		GetTitleForQuestID = function(id)
+			return w.questTitles[id]
+		end,
+		RequestLoadQuestByID = function(id)
+			w.questRequests[#w.questRequests + 1] = id
+			env.C_Timer.After(0.3, function()
+				w.questTitles[id] = QUEST_TITLES[id]
+				w:Fire("QUEST_DATA_LOAD_RESULT", id, QUEST_TITLES[id] ~= nil)
+			end)
+		end,
 	}
+	self.questTitles, self.questRequests = {}, {}
 	self.group = "none" -- "none", "party" or "raid"
 	env.IsInGroup = function()
 		return w.group ~= "none"
@@ -4019,6 +4065,10 @@ function World:BuildItems()
 	env.C_Item.GetItemNameByID = function(id)
 		assert(type(id) == "number", "item ID expected")
 		return ITEMS[id] and w.itemCache[id] and ITEMS[id].name or nil
+	end
+	env.C_Item.GetItemQualityByID = function(id)
+		assert(type(id) == "number", "item ID expected")
+		return ITEMS[id] and w.itemCache[id] and (ITEMS[id].quality or 3) or nil
 	end
 	env.C_Item.IsItemDataCachedByID = function(id)
 		return not (ITEMS[id] and not w.itemCache[id])

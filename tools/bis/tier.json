@@ -1,0 +1,200 @@
+{
+ "279024": {
+  "token": "Corrupted Chestguard of the Warden",
+  "pieces": [
+   280450,
+   280896,
+   280974,
+   280988,
+   280994,
+   281000
+  ]
+ },
+ "279025": {
+  "token": "Corrupted Chestguard of the Sentinel",
+  "pieces": [
+   280879,
+   280912,
+   280919,
+   280928,
+   280934,
+   280941
+  ]
+ },
+ "279026": {
+  "token": "Corrupted Chestguard of the Harbinger",
+  "pieces": [
+   280883,
+   280902,
+   280908,
+   280950,
+   280955,
+   280961
+  ]
+ },
+ "279028": {
+  "token": "Corrupted Pauldrons of the Warden",
+  "pieces": [
+   280454,
+   280897,
+   280976,
+   280987,
+   280993,
+   280999
+  ]
+ },
+ "279029": {
+  "token": "Corrupted Pauldrons of the Sentinel",
+  "pieces": [
+   280876,
+   280917,
+   280923,
+   280929,
+   280935,
+   280942
+  ]
+ },
+ "279030": {
+  "token": "Corrupted Pauldrons of the Harbinger",
+  "pieces": [
+   280882,
+   280903,
+   280909,
+   280944,
+   280956,
+   280962
+  ]
+ },
+ "279031": {
+  "token": "Corrupted Helm of the Warden",
+  "pieces": [
+   280455,
+   280898,
+   280977,
+   280986,
+   280992,
+   280998
+  ]
+ },
+ "279032": {
+  "token": "Corrupted Helm of the Sentinel",
+  "pieces": [
+   280877,
+   280918,
+   280924,
+   280930,
+   280936,
+   280937
+  ]
+ },
+ "279033": {
+  "token": "Corrupted Helm of the Harbinger",
+  "pieces": [
+   280887,
+   280904,
+   280910,
+   280951,
+   280957,
+   280963
+  ]
+ },
+ "279034": {
+  "token": "Corrupted Gloves of the Warden",
+  "pieces": [
+   280451,
+   280893,
+   280965,
+   280991,
+   280997,
+   281003
+  ]
+ },
+ "279035": {
+  "token": "Corrupted Gloves of the Sentinel",
+  "pieces": [
+   280875,
+   280913,
+   280920,
+   280925,
+   280931,
+   280938
+  ]
+ },
+ "279036": {
+  "token": "Corrupted Gloves of the Harbinger",
+  "pieces": [
+   280888,
+   280899,
+   280905,
+   280949,
+   280952,
+   280958
+  ]
+ },
+ "279037": {
+  "token": "Corrupted Leggings of the Warden",
+  "pieces": [
+   280453,
+   280895,
+   280971,
+   280989,
+   280995,
+   281001
+  ]
+ },
+ "279038": {
+  "token": "Corrupted Leggings of the Sentinel",
+  "pieces": [
+   280872,
+   280915,
+   280922,
+   280927,
+   280933,
+   280940
+  ]
+ },
+ "279039": {
+  "token": "Corrupted Leggings of the Harbinger",
+  "pieces": [
+   280886,
+   280901,
+   280907,
+   280947,
+   280954,
+   280960
+  ]
+ },
+ "279040": {
+  "token": "Corrupted Boots of the Warden",
+  "pieces": [
+   280452,
+   280894,
+   280967,
+   280990,
+   280996,
+   281002
+  ]
+ },
+ "279041": {
+  "token": "Corrupted Boots of the Sentinel",
+  "pieces": [
+   280878,
+   280914,
+   280921,
+   280926,
+   280932,
+   280939
+  ]
+ },
+ "279042": {
+  "token": "Corrupted Boots of the Harbinger",
+  "pieces": [
+   280889,
+   280900,
+   280906,
+   280945,
+   280953,
+   280959
+  ]
+ }
+}

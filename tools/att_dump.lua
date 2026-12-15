@@ -22,7 +22,26 @@ placeholderMeta.__call = function()
 	return Placeholder()
 end
 
+local function IsNode(value)
+	return type(value) == "table" and rawget(value, "kind") ~= nil
+end
+
 local categories = {}
+
+-- A node reads and writes its fields directly: some files run a small function over a node they
+-- have just made (t.g, t.qgs = nil).
+local nodeMeta = {
+	__index = function(node, key)
+		local fields = rawget(node, "fields")
+		return fields and fields[key]
+	end,
+	__newindex = function(node, key, value)
+		local fields = rawget(node, "fields")
+		if fields then
+			fields[key] = value
+		end
+	end,
+}
 
 -- _.CreateXxx(id..., fields) -> a node; every other key of _ is a placeholder.
 local ns = setmetatable({}, {
@@ -32,15 +51,20 @@ local ns = setmetatable({}, {
 				handler(categories)
 			end
 		end
+		if key == "ResolveQuestData" then
+			return function(data) -- picks the player's side of a quest at run time; its fields will do
+				return data
+			end
+		end
 		if type(key) == "string" and key:match("^Create") then
 			local constructor = function(...)
 				local count = select("#", ...)
 				local args = { ... }
-				local node = { kind = key, ids = {}, fields = nil }
+				local node = setmetatable({ kind = key, ids = {} }, nodeMeta)
 				for index = 1, count do
 					local value = args[index]
 					if type(value) == "table" and not IsPlaceholder(value) and index == count then
-						node.fields = value
+						rawset(node, "fields", value)
 					elseif type(value) == "number" or type(value) == "string" then
 						node.ids[#node.ids + 1] = value
 					end
@@ -127,7 +151,7 @@ function Encode(value)
 		return EncodeString(value)
 	elseif kind == "boolean" then
 		return tostring(value)
-	elseif kind == "table" and not IsPlaceholder(value) and value.kind == nil then
+	elseif kind == "table" and not IsPlaceholder(value) and not IsNode(value) then
 		local array, count = IsArray(value)
 		local parts = {}
 		if array then
@@ -170,7 +194,7 @@ local function Emit(node, parent)
 	local children = {}
 	if node.fields then
 		for _, value in ipairs(node.fields) do
-			if type(value) == "table" and value.kind then
+			if IsNode(value) then
 				children[#children + 1] = value
 			end
 		end
@@ -199,7 +223,7 @@ local function Emit(node, parent)
 		"}\n"
 	)
 	for _, child in ipairs(children) do
-		if type(child) == "table" and child.kind then
+		if IsNode(child) then
 			Emit(child, index)
 		end
 	end
@@ -215,7 +239,7 @@ end
 table.sort(names)
 for _, name in ipairs(names) do
 	local root = categories[name]
-	if type(root) == "table" and root.kind then
+	if IsNode(root) then
 		-- A category's root gets a synthetic parent naming the category.
 		nextIndex = nextIndex + 1
 		local categoryIndex = nextIndex
