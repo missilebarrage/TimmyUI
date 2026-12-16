@@ -397,6 +397,12 @@ it: a missing elixir, flask or food is used, an oil or stone goes on its weapon 
 before replacing another enchant), and a buff you can cast yourself is cast on you. A buff running
 out can be renewed the same way.
 
+The **padlock** in the window's title bar keeps you from using up an item by accident. While it's locked, a
+click on an item does nothing but turn the padlock red for a moment; buffs you cast yourself still work.
+The window is locked outside dungeons and raids and unlocked in them; click the padlock to switch.
+Unlocking it outside (the padlock is amber then) lasts until you close the window, locking it in a
+dungeon or a raid until you leave.
+
 **Potions** are what you want in your bags rather than on you: mana potions, Dark and Demonic Runes,
 Spellblasting potions, a mage's mana gems. In the window each is ticked while you have any, and red
 while you have none. They never count as buffs (the counter's 6/8 leaves them out), and clicking one

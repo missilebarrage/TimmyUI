@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.1.16] - 2026-12-16
+
+- Buffs: the list window has a **padlock**. While it's locked, a click on an item doesn't use it, so no elixir,
+  food or oil is wasted by accident; buffs you cast yourself still work. It's locked outside dungeons and raids
+  and unlocked in them, and a click on the padlock switches it.
+
 ## [0.1.15] - 2026-12-15
 
 - **BiS Tracker** (`/timmy bis`): a window with your whole best in slot list, each item with where it comes

@@ -12,10 +12,12 @@
 -- its X, Escape or a click on the counter closes it.
 --
 -- A click uses what a row offers: the item (an elixir, a flask, food; never a potion), the oil or stone
--- on its weapon, or the buff when you can cast it yourself (on you). Rows are the game's secure
--- action buttons, so the window opens, changes and closes only out of combat; as a fight starts
--- it closes (the game closes it too, should addon code be too late). While the auction house is open, with
--- Auctionator, a Shop button under the list searches it for the list's items (Buffs/Shop.lua).
+-- on its weapon, or the buff when you can cast it yourself (on you). The header's padlock keeps a click
+-- from using up an item by accident: while it's shut only your own casts work. It's shut outside dungeons
+-- and raids (again each time the window opens) and open in them, until you click it or zone. Rows are the
+-- game's secure action buttons, so the window opens, changes and closes only out of combat; as a fight
+-- starts it closes (the game closes it too, should addon code be too late). While the auction house is open,
+-- with Auctionator, a Shop button under the list searches it for the list's items (Buffs/Shop.lua).
 local _, ns = ...
 local L = ns.L
 local Popover = ns.Popover
@@ -38,6 +40,7 @@ local AMBER = { 1, 0.7, 0.2 }
 local GREEN = { 0.4, 0.86, 0.4 }
 local RED = { 1, 0.35, 0.35 }
 local GREY = { 0.72, 0.72, 0.72 } -- missing, but you could fix it now
+local WHITE = { 1, 1, 1 }
 local DIM_ICON = 0.5
 local HAND = "ff8c8c8c" -- the hand a weapon enhancement goes on, after its name
 local QUESTION = "Interface\\Icons\\INV_Misc_QuestionMark"
@@ -52,13 +55,21 @@ local SECTIONS = {
 -- The header's button: what a click shows (the bank while the bags are counted).
 local BAG_ATLAS, BAG_TEXTURE = "bag-main", "Interface\\Buttons\\Button-Backpack-Up"
 local BANK_TEXTURE = "Interface\\Minimap\\Tracking\\Banker"
+-- The padlock's pieces on its 20 x 20 button: { x, y (from its bottom left), width, height }. The shackle
+-- is shut with both legs in the body, or raised with the right one out.
+local BODY = { 5, 3, 10, 7 }
+local KEYHOLE = { 9, 5, 2, 3 }
+local SHUT = { { 6, 10, 2, 5 }, { 12, 10, 2, 5 }, { 8, 14, 4, 1 }, { 7, 15, 6, 1 } }
+local OPEN = { { 6, 10, 2, 7 }, { 12, 13, 2, 4 }, { 8, 16, 4, 1 }, { 7, 17, 6, 1 } }
+local REFUSED = 0.8 -- seconds the padlock stays red after a click it held back
 
-local popover, frame, list, toggle, shop
+local popover, frame, list, toggle, lock, shop
 local fonts
 local rows = {}
 local heading -- the count column's name, on the title line of the first section with counts
 local placed = false -- put on the screen once (then it stays where it is)
 local ticking = 0 -- the 1 s refresh's generation (while open)
+local locked = true -- a click doesn't use up an item
 
 -- Time left: "m:ss" under an hour, "1 h 52 min" over.
 local function Clock(seconds)
@@ -73,6 +84,12 @@ end
 local function TooltipAnchor()
 	local x = frame:GetCenter()
 	return x and x > UIParent:GetWidth() / 2 and "ANCHOR_LEFT" or "ANCHOR_RIGHT"
+end
+
+-- Whether the lock holds back a click on the row of `data`: one that would use up an item. Your own casts
+-- use up nothing.
+local function Held(data)
+	return locked and data.action ~= nil and data.action.type ~= "spell"
 end
 
 -- What a row is, under the mouse: the spell or item, and what a click does.
@@ -92,7 +109,9 @@ local function ShowTooltip(row)
 		GameTooltip:SetText(data.name)
 	end
 	local action = data.action
-	if action then
+	if Held(data) then
+		GameTooltip:AddLine(L.BUFFS_CLICK_LOCKED, AMBER[1], AMBER[2], AMBER[3])
+	elseif action then
 		local hint = L.BUFFS_CLICK_USE
 		if action.type == "spell" then
 			hint = data.kind == "weapon" and L.BUFFS_CLICK_APPLY or L.BUFFS_CLICK_CAST
@@ -102,6 +121,27 @@ local function ShowTooltip(row)
 		GameTooltip:AddLine(hint, GREEN[1], GREEN[2], GREEN[3])
 	end
 	GameTooltip:Show()
+end
+
+-- The padlock as the lock is now: red for a moment after a click it held back, amber while it's open
+-- outside dungeons and raids, else white and dim until pointed at, as the X.
+local function ShowLock()
+	local color = WHITE
+	if locked and GetTime() < lock.redUntil - 0.01 then
+		color = RED
+	elseif not locked and not ns.GroupInstance() then
+		color = AMBER
+	end
+	local shackle = locked and SHUT or OPEN
+	for index, piece in ipairs(lock.pieces) do
+		local spot = shackle[index] or BODY
+		piece:ClearAllPoints()
+		piece:SetPoint("BOTTOMLEFT", lock, "BOTTOMLEFT", spot[1], spot[2])
+		piece:SetSize(spot[3], spot[4])
+		piece:SetColorTexture(color[1], color[2], color[3], 1)
+	end
+	local dim = color == WHITE and not lock:IsMouseOver()
+	lock:SetAlpha(dim and Popover.GLYPH_ALPHA or Popover.GLYPH_HOVER_ALPHA)
 end
 
 local function NewRow(index)
@@ -126,6 +166,13 @@ local function NewRow(index)
 	row.name = Popover.Text(row, fonts.body)
 	row:SetScript("OnEnter", ShowTooltip)
 	row:SetScript("OnLeave", GameTooltip_Hide)
+	row:SetScript("PostClick", function(self)
+		if self.data and Held(self.data) then
+			lock.redUntil = GetTime() + REFUSED
+			ShowLock()
+			C_Timer.After(REFUSED, ShowLock)
+		end
+	end)
 	rows[index] = row
 	return row
 end
@@ -209,7 +256,7 @@ local function Fill(row, data, y, now, counted)
 		row.hint:SetText(data.hint or "")
 		row.hint:SetTextColor(1, 1, 1, Popover.DIM)
 	end
-	SetAction(row, data.action)
+	SetAction(row, not Held(data) and data.action or nil)
 	row:Show()
 end
 
@@ -227,21 +274,17 @@ local function SetHeading(y)
 	end
 end
 
--- The header's button beside the X: switches the counts between your bags and your banks. Its icon
--- is what a click shows (the banker's purse while the bags are counted, a bag while the banks
--- are); dim until pointed at, as the X.
-local function NewToggle()
+-- A button in the header, left of `beside`: dim until pointed at, as the X. `tip()` is its tooltip,
+-- `click()` what a click does.
+local function HeaderButton(beside, tip, click)
 	local button = CreateFrame("Button", nil, popover.header)
 	button:SetSize(20, 20)
-	button:SetPoint("RIGHT", popover.close, "LEFT", -4, 0)
-	button.icon = button:CreateTexture(nil, "ARTWORK")
-	button.icon:SetSize(16, 16)
-	button.icon:SetPoint("CENTER")
+	button:SetPoint("RIGHT", beside, "LEFT", -4, 0)
 	button:SetAlpha(Popover.GLYPH_ALPHA)
 	button:SetScript("OnEnter", function(self)
 		self:SetAlpha(Popover.GLYPH_HOVER_ALPHA)
 		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip:SetText(ns.db.buffsBanks and L.BUFFS_SHOW_BAGS or L.BUFFS_SHOW_BANKS)
+		GameTooltip:SetText(tip())
 		GameTooltip:Show()
 	end)
 	button:SetScript("OnLeave", function(self)
@@ -249,11 +292,46 @@ local function NewToggle()
 		GameTooltip:Hide()
 	end)
 	button:SetScript("OnClick", function(self)
-		ns.Set("buffsBanks", not ns.db.buffsBanks)
+		click()
 		if GameTooltip:GetOwner() == self then
-			self:GetScript("OnEnter")(self) -- what a click shows now
+			self:GetScript("OnEnter")(self) -- what a click does now
 		end
 	end)
+	return button
+end
+
+-- The button beside the X: switches the counts between your bags and your banks. Its icon is what a
+-- click shows (the banker's purse while the bags are counted, a bag while the banks are).
+local function NewToggle()
+	local button = HeaderButton(popover.close, function()
+		return ns.db.buffsBanks and L.BUFFS_SHOW_BAGS or L.BUFFS_SHOW_BANKS
+	end, function()
+		ns.Set("buffsBanks", not ns.db.buffsBanks)
+	end)
+	button.icon = button:CreateTexture(nil, "ARTWORK")
+	button.icon:SetSize(16, 16)
+	button.icon:SetPoint("CENTER")
+	return button
+end
+
+-- The padlock beside it (ShowLock draws it as it is now).
+local function NewLock()
+	local button = HeaderButton(toggle, function()
+		return locked and L.BUFFS_LOCKED or L.BUFFS_UNLOCKED
+	end, function()
+		locked = not locked
+		BuffList.Update(ns.Buffs.Result())
+	end)
+	button:HookScript("OnLeave", ShowLock) -- dim again only while it's white
+	button.redUntil = 0
+	button.pieces = {} -- the shackle's, then the body
+	for index = 1, #SHUT + 1 do
+		button.pieces[index] = button:CreateTexture(nil, "ARTWORK")
+	end
+	local keyhole = button:CreateTexture(nil, "OVERLAY")
+	keyhole:SetPoint("BOTTOMLEFT", KEYHOLE[1], KEYHOLE[2])
+	keyhole:SetSize(KEYHOLE[3], KEYHOLE[4])
+	keyhole:SetColorTexture(0, 0, 0, 0.8)
 	return button
 end
 
@@ -293,6 +371,7 @@ local function Build(evaluation)
 		end
 	end
 	SetToggle()
+	ShowLock()
 	SetHeading(headingY)
 	popover:HideSections(titles + 1)
 	for index = used + 1, #rows do
@@ -324,6 +403,8 @@ local function Create()
 	})
 	frame, list = popover.frame, popover.list
 	toggle = NewToggle()
+	lock = NewLock()
+	popover.subtitle:SetPoint("RIGHT", lock, "LEFT", -6, 0) -- a long list name ends before it
 	shop = Popover.Button(frame, L.BUFFS_SHOP, 80, 22, fonts.small)
 	shop:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -Popover.PAD, 10)
 	shop.tooltip = L.BUFFS_SHOP_TIP
@@ -367,6 +448,9 @@ function BuffList.Toggle()
 	if not evaluation then
 		return
 	end
+	if not ns.GroupInstance() then
+		locked = true -- unlocking out here lasts until the window closes
+	end
 	popover.offset = 0
 	Build(evaluation)
 	if not placed then
@@ -381,7 +465,7 @@ end
 
 --- Shows `evaluation` while the window is open (out of combat only: its buttons are secure).
 function BuffList.Update(evaluation)
-	if frame and frame:IsShown() and not InCombatLockdown() then
+	if evaluation and frame and frame:IsShown() and not InCombatLockdown() then
 		Build(evaluation)
 	end
 end
@@ -398,8 +482,8 @@ function BuffList.IsShown()
 end
 
 --- For tests: { shown, title, subtitle, sections = { { title, y } }, heading (the count
---- column's name, nil when hidden), headingX, headingY, toggle (the header's button), shop (the Shop button,
---- nil when hidden), rows = { { name,
+--- column's name, nil when hidden), headingX, headingY, toggle (the header's button), lock (its padlock),
+--- locked, shop (the Shop button, nil when hidden), rows = { { name,
 --- category, checked, nameColor, iconAlpha, hint, hintColor, count (nil when hidden), countColor,
 --- icon, frame, y, type, item, macrotext, spell, unit } }, offset, range, frame, close, scroll }.
 function BuffList.Shown()
@@ -408,6 +492,7 @@ function BuffList.Shown()
 		return out
 	end
 	out.frame, out.close, out.scroll, out.toggle = frame, popover.close, popover.scroll, toggle
+	out.lock, out.locked = lock, locked
 	out.shop = shop:IsShown() and shop or nil
 	out.title, out.subtitle = popover.title:GetText(), popover.subtitle:GetText()
 	out.offset, out.range = popover.offset, popover.range
@@ -448,12 +533,16 @@ function BuffList.Shown()
 end
 
 function BuffList.Init()
+	-- Where you arrive sets the lock.
+	ns.RegisterEvent("PLAYER_ENTERING_WORLD", function()
+		locked = not ns.GroupInstance()
+	end)
 	ns.On("SETTING_CHANGED", function(key)
 		if key == "font" and fonts then
 			Popover.ApplyFonts(fonts)
 		elseif key == "buffs" and not ns.db.buffs then
 			BuffList.Hide()
-		elseif key == "buffsBanks" and ns.Buffs.Result() then
+		elseif key == "buffsBanks" then
 			BuffList.Update(ns.Buffs.Result())
 		end
 	end)

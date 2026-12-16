@@ -1176,6 +1176,130 @@ test("buffs: a click uses a missing item, puts an oil on its weapon or casts you
 	eq(rows[1].type, "spell", "running out: a click renews it")
 end)
 
+-- A list whose every row has a click, in use everywhere: your own Arcane Intellect, an elixir and an oil.
+local function Clickable()
+	local w, ns = load({
+		knownSpells = { 1459 },
+		equipped = { [16] = 18878 },
+		bags = { [13454] = 3, [20749] = 1 },
+	}, { buffsEverywhere = true })
+	ns.BuffPresets.Use(Preset(ns, {
+		name = "D",
+		entries = { { kind = "item", ids = { 13454 } }, { kind = "weapon", slot = "main", ids = { 20749 } } },
+	}))
+	Settle(w)
+	return w, ns
+end
+
+-- What the game does as you click every row of the open list.
+local function ClickAll(w, ns)
+	w.secureActions = {}
+	for _, row in ipairs(ns.BuffList.Shown().rows) do
+		row.frame:Press()
+	end
+	return w.secureActions
+end
+local CAST, ALL = { "spell" }, { "spell", "item", "/use item:20749\n/use 16" }
+
+-- The padlock as it looks, such as "shut white dim": its shackle, colour and strength.
+local function Padlock(ns)
+	local lock = ns.BuffList.Shown().lock
+	local leg, color = select(5, lock.pieces[2]:GetPoint(1)), {}
+	for index, piece in ipairs(lock.pieces) do
+		color[index] = ({ [1] = "white", [0.7] = "amber", [0.35] = "red" })[piece.color[2]]
+		eq(color[index], color[1], "one colour")
+	end
+	local strength = ({ [0.7] = "dim", [1] = "bright" })[lock:GetAlpha()]
+	return ("%s %s %s"):format(({ [10] = "shut", [13] = "open" })[leg], color[1], strength)
+end
+
+test("buffs: outside dungeons and raids the list opens locked: a click uses up no item until you unlock it", function()
+	local w, ns = Clickable()
+	local list = Open(ns)
+	local lock = list.lock
+	same({ lock:GetPoint(1) }, { "RIGHT", list.toggle, "LEFT", -4, 0 }, "beside the bags and banks button")
+	ok(list.locked)
+	eq(Padlock(ns), "shut white dim")
+	same(ClickAll(w, ns), CAST, "your own buff costs nothing: still cast")
+	eq(Padlock(ns), "shut red bright", "it held a click back")
+	w:Advance(0.9)
+	eq(Padlock(ns), "shut white dim", "red for a moment only")
+	w:Hover(list.rows[2].frame)
+	same(w.tooltip[#w.tooltip - 1], { "AddLine", "Locked: click the padlock at the top to use items.", 1, 0.7, 0.2 })
+	w:Hover(list.rows[1].frame)
+	eq(w.tooltip[#w.tooltip - 1][2], "Click to cast it on you.", "nothing locked about a cast")
+	w:Hover(lock)
+	eq(w.tooltip[#w.tooltip - 1][2], "Locked: clicking an item won't use it. Click to unlock.")
+	ns.Buffs.Refresh()
+	eq(Padlock(ns), "shut white bright", "under the mouse, also as the window refreshes")
+	w.tooltipOwner = lock
+	lock:Press()
+	eq(w.tooltip[#w.tooltip - 1][2], "Unlocked: clicking an item uses it. Click to lock.", "its tooltip follows")
+	w:Hover(nil)
+	eq(Padlock(ns), "open amber bright", "items can be used out here")
+	same(ClickAll(w, ns), ALL, "unlocked: the elixir and the oil too")
+	eq(Padlock(ns), "open amber bright")
+	w:Advance(3)
+	w:SetBags(13454, 2)
+	Settle(w)
+	same(ClickAll(w, ns), ALL, "stays unlocked while the window is open")
+	Open(ns)
+	Open(ns)
+	ok(ns.BuffList.Shown().locked, "opened again: locked again")
+	same(ClickAll(w, ns), CAST)
+	w:SetBags(13454, 1)
+	Settle(w)
+	same(ClickAll(w, ns), CAST, "a change of your bags doesn't unlock it")
+end)
+
+test("buffs: in a dungeon or a raid the list is unlocked; locking it there lasts until you zone", function()
+	local w, ns = Clickable()
+	In(w)
+	Open(ns)
+	eq(Padlock(ns), "open white dim", "as usual in here: not amber")
+	same(ClickAll(w, ns), ALL)
+	local lock = ns.BuffList.Shown().lock
+	lock:Press()
+	same(ClickAll(w, ns), CAST, "locked by hand")
+	Open(ns)
+	Open(ns)
+	same(ClickAll(w, ns), CAST, "closing the window doesn't unlock it")
+	w:EnterCombat()
+	w:LeaveCombat()
+	w:Advance(1.5)
+	Open(ns)
+	same(ClickAll(w, ns), CAST, "nor does a fight")
+	In(w, HYJAL)
+	ok(not ns.BuffList.Shown().locked, "a raid: unlocked")
+	same(ClickAll(w, ns), ALL, "the open window follows")
+	w:Zone(nil)
+	Settle(w)
+	same(ClickAll(w, ns), CAST, "back outside: locked")
+	In(w, { name = "Warsong Gulch", type = "pvp", map = 489 })
+	same(ClickAll(w, ns), CAST, "a battleground is neither a dungeon nor a raid")
+end)
+
+test("buffs: a click on a row with nothing to use doesn't light the padlock", function()
+	local w, ns = load({ knownSpells = { 1459 } }, { buffsEverywhere = true })
+	w:SetGroup("party", { PRIEST })
+	ns.BuffPresets.Use(ns.BuffPresets.Add({
+		name = "D",
+		entries = { { kind = "item", ids = { 13512 } } }, -- a flask you don't have
+		potions = { { ids = { 13444 } } },
+	}))
+	w:SetBags(13444, 5)
+	Settle(w)
+	same(Names(Open(ns).rows), {
+		"Arcane Intellect",
+		"Power Word: Fortitude",
+		"Divine Spirit",
+		"Flask of Supreme Power",
+		"Major Mana Potion",
+	})
+	same(ClickAll(w, ns), CAST)
+	eq(Padlock(ns), "shut white dim")
+end)
+
 test("buffs: the list closes as a fight starts, can't open in one, and stays closed after", function()
 	local w, ns = load({ knownSpells = { 1459 } })
 	In(w)

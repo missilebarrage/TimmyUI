@@ -936,3 +936,13 @@ New files: restart the game fully (not just /reload).
 - [ ] Move the window to the screen's right edge and click a slot: its window opens on the left.
 - [ ] Loot page: BiS Tracker > Open list opens the window and closes the settings.
 - [ ] No errors in BugSack.
+
+## 51. Buff list: the padlock
+
+- [ ] In town, with Show it everywhere on, open the buff list window: a shut white padlock left of the bags and
+      banks button. Click an elixir you carry: it isn't used, and the padlock turns red for a moment. The row's
+      tooltip says it's locked. A buff of your own (Arcane Intellect) is still cast.
+- [ ] Click the padlock: open and amber. Now a click uses the elixir. Close the window and open it again: locked.
+- [ ] In a dungeon or a raid: the padlock is open and white, and a click uses items as before.
+- [ ] Lock it in there: it stays locked after closing the window and after a fight. Leave and go back in: unlocked.
+- [ ] No errors in BugSack.
