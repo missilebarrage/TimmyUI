@@ -1,12 +1,15 @@
 -- Loot council messages between the TimmyUIs of a raid (or a party): over the game's hidden addon channel,
 -- one self-contained message each (at most 255 characters: never parts that all have to arrive). The game
 -- allows an addon about 10 messages at once, then one a second, and none during a boss fight (it answers
--- "lockdown"): messages wait in a queue for their turn, through a lockdown too (up to 15 minutes).
+-- "lockdown"): messages wait in a queue for their turn, through a lockdown too (up to 15 minutes). Long
+-- lists that catch someone up give way to everything else (Comm.Idle).
 --
 -- A message: protocol version, kind, the sender's GUID, then the kind's fields, tab-separated. The GUID says
 -- who sent it (Forever's names are "First Surname", realmless): it must be a member of your group, the one
 -- the game names as the sender. Your own messages come back from the game: they are left out, as the code
 -- that sends one has already done what it says.
+--
+-- Comm.Say is for chat that everyone reads (a raid warning): it waits out a boss fight too.
 local _, ns = ...
 
 local Comm = {}
@@ -32,7 +35,9 @@ local DROP = {
 	[RESULT.NotInGroup or 5] = true,
 }
 
-local queue = {}
+local queue = {} -- what to send: { text, queued, tries }
+local idle = {} -- functions that send something, for when nothing else waits
+local making = false -- one of them runs
 local tokens, filled = BURST, nil
 local waiting = false -- a Pump is due
 local handlers = {}
@@ -86,12 +91,34 @@ local function Later(seconds)
 	end
 end
 
--- Sends what the allowance lets through; the rest waits.
+-- Tries to send the first message waiting. Returns whether to go on with the next one.
+local function SendFirst()
+	local entry = queue[1]
+	tokens = tokens - 1
+	local ok, result = pcall(C_ChatInfo.SendAddonMessage, PREFIX, entry.text, Channel())
+	result = ok and (result == nil and SENT or result) or -1
+	if result == SENT or result == CHANNEL_THROTTLE or DROP[result] then
+		table.remove(queue, 1) -- sent (ChannelThrottle may deliver yet: never twice)
+		return true
+	elseif result == THROTTLED then
+		tokens = 0
+		return true
+	end
+	entry.tries = entry.tries + (result == LOCKDOWN and 0 or 1)
+	if entry.tries >= TRIES or (result == LOCKDOWN and GetTime() - entry.queued > HOLD) then
+		table.remove(queue, 1)
+		return true
+	end
+	Later(RETRY)
+	return false
+end
+
+-- Sends what the allowance lets through; the rest waits. With nothing waiting, the next idle function makes
+-- something to send.
 function Pump()
-	while #queue > 0 do
-		local channel = Channel()
-		if not channel then
-			queue = {} -- out of the group: nobody to tell
+	while #queue > 0 or #idle > 0 do
+		if not Channel() then
+			queue, idle = {}, {} -- out of the group: nobody to tell
 			return
 		end
 		Refill()
@@ -99,29 +126,12 @@ function Pump()
 			Later((1 - tokens) / REFILL)
 			return
 		end
-		local entry = queue[1]
-		tokens = tokens - 1
-		local ok, result = pcall(C_ChatInfo.SendAddonMessage, PREFIX, entry.text, channel)
-		result = ok and (result == nil and SENT or result) or -1
-		if result == SENT or result == CHANNEL_THROTTLE or DROP[result] then
-			table.remove(queue, 1) -- sent (ChannelThrottle may deliver yet: never twice)
-		elseif result == THROTTLED then
-			tokens = 0
-		elseif result == LOCKDOWN then
-			if GetTime() - entry.queued > HOLD then
-				table.remove(queue, 1)
-			else
-				Later(RETRY)
-				return
-			end
-		else
-			entry.tries = entry.tries + 1
-			if entry.tries >= TRIES then
-				table.remove(queue, 1)
-			else
-				Later(RETRY)
-				return
-			end
+		if #queue == 0 then
+			making = true
+			securecallfunction(table.remove(idle, 1))
+			making = false
+		elseif not SendFirst() then
+			return
 		end
 	end
 end
@@ -141,8 +151,19 @@ function Comm.Send(kind, ...)
 		return false
 	end
 	queue[#queue + 1] = { text = text, queued = GetTime(), tries = 0 }
-	Pump()
+	if not making then
+		Pump()
+	end
 	return true
+end
+
+--- Runs `fn`, which sends something (or nothing any more), once nothing else waits: for long lists that
+--- nobody is waiting for, so that they don't hold up what happens now. In the order given.
+function Comm.Idle(fn)
+	idle[#idle + 1] = fn
+	if not making then
+		Pump()
+	end
 end
 
 --- How long a message of `kind` with fields `...` would be (the limit: Comm.MAX).
@@ -155,10 +176,52 @@ function Comm.Length(kind, ...)
 end
 Comm.MAX = MAX
 
---- Messages waiting their turn.
+--- Messages waiting their turn (without the idle ones).
 function Comm.Pending()
 	return #queue
 end
+
+------------------------------------------------------------------------------
+-- Chat
+
+local lines = {} -- what waits to be said
+local speaking = false -- another try is due
+
+-- Whether to stay quiet now: in a boss fight, or while the game keeps addons from chatting.
+local function Quiet()
+	return (IsEncounterInProgress ~= nil and Plain(IsEncounterInProgress(), "boolean") == true)
+		or (C_ChatInfo.InChatMessagingLockdown ~= nil and C_ChatInfo.InChatMessagingLockdown() == true)
+end
+
+-- Says what waits; what can't be said yet, a moment later.
+local function Speak()
+	while #lines > 0 do
+		if Quiet() then
+			if not speaking then
+				speaking = true
+				C_Timer.After(RETRY, function()
+					speaking = false
+					Speak()
+				end)
+			end
+			return
+		end
+		local text, channel = table.remove(lines, 1)()
+		if text then
+			pcall(C_ChatInfo.SendChatMessage, text, channel)
+		end
+	end
+end
+
+--- Says in chat what `line()` gives: text and channel ("RAID_WARNING"...), or nothing. Asked when it can be
+--- said: a boss fight holds it back until it's over.
+function Comm.Say(line)
+	lines[#lines + 1] = line
+	Speak()
+end
+
+------------------------------------------------------------------------------
+-- Who is who
 
 --- Calls `fn(member, ...)` for each message of `kind` from another member of the group (member = Comm.Member).
 function Comm.On(kind, fn)

@@ -530,19 +530,33 @@ difference, and their note (in full on hover). The roll (1-100) is made by the m
 raider's first Need or OS on an item, kept if they change their answer, for ties; only the council sees it.
 TimmyUI 0.1.10 and older has no OS: it shows an OS answer as no answer.
 
-- The master looter right-clicks a raider to **Award** (or **Clear award**) the item: everyone's window
-  shows the winner, and the winner gets a chat line. Right-click an item to **Remove** it (or put it back).
-- **Council** (the raid leader or the master looter): tick the raid members who see the answers. It is
-  kept for your next sessions.
+- The master looter or a council member clicks a raider to **Award** (or **Clear award**) the item.
+  Everyone's window shows the winner, the winner gets a chat line, and a raid warning says who it is: "Wren
+  Holt won [Arcanist Boots]" ("Correction: ..." when the item goes to someone else after all). The raid
+  warning is sent by whoever awarded the item, or by the master looter when only they may send one; when
+  neither is the raid's leader or an assistant, it's a line in raid chat. In a boss fight it waits until the
+  fight is over. **Announce winners** (on) switches it off for the items you award.
+- A council member's pick goes through the master looter's TimmyUI, so the master looter needs a version that
+  knows it: if it doesn't answer, the council member is told, and nothing is awarded.
+- **Log** (also `/timmy lc log`): who won what in every session you were in, the latest first, each under its
+  day and instances: the item, its boss, the winner, and what they had answered if you were on the council. The
+  box on top searches raiders, items, bosses and instances ("wren hyjal": what Wren won in Hyjal Summit).
+  Point at a row for the winner's roll and who awarded it; Shift-click links the item. The log is kept for good,
+  for all your characters, also once a session ends; a changed or cleared award changes its line.
+- Right-click an item (the master looter) to **Remove** it, or put it back.
+- **Council** (the raid leader or the master looter): tick the raid members who see the answers and award the
+  items. It is kept for your next sessions.
 - **Add from bags**: tradeable items at or above the threshold in your bags that the session lacks.
 - **End session** (two clicks) ends it for the whole raid.
 - **Sync** (a council member): asks the master looter for every answer on items not awarded yet.
 - Trading: open a trade with a winner and their items go into the trade window (up to 6); click Trade.
 
 Answers travel over the game's hidden addon channel; another addon could read them. Messages wait
-through a boss fight (the game holds addon messages then). After a /reload the session is still there;
-what you missed in the last 5 minutes comes again. Someone who joins late gets the open items.
-`/tui council test` shows a sample session with made-up raiders, only on your screen.
+through a boss fight (the game holds addon messages then). After a /reload the session is still there, and
+the items, winners and recent answers you missed come again, also after a disconnect. Someone who joins late
+gets every item so far, one after the other (the game allows about a message a second).
+`/tui council test` shows a sample session with made-up raiders, only on your screen: its raid warnings are
+chat lines only you see, and its awards are in the log's window until you end it, never saved.
 
 ### BiS Tracker
 
@@ -685,7 +699,7 @@ with Shift + drag.
 `/tui remove <number>`, `/tui status`; `/tui add ready <spell IDs> [message]` adds a spell-ready
 message, `/tui add item <item IDs> [message]` an item-ready one. `/way` sets a waypoint (Waypoints).
 `/tui guild` opens or closes the guild changelog. `/timmy lc` (or `/tui council`): the Loot Council window;
-`/timmy lc test`: a sample session; `/tui loot`: your own loot council items.
+`/timmy lc log`: who won what; `/timmy lc test`: a sample session; `/tui loot`: your own loot council items.
 `/timmy bis`: your best in slot list (the BiS Tracker).
 `/tui trinkets` opens the Trinkets page; `/tui trinkets pause|resume [top|bottom]` pauses or resumes
 the trinket rotation (until a reload), `/tui trinkets load <queue> top|bottom` loads a saved queue,

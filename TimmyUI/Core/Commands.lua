@@ -159,6 +159,12 @@ function Commands.Run(input)
 			ns.Print(L.RESTART_NEEDED)
 		elseif rest:lower() == "test" then
 			ns.LootBoard.Test()
+		elseif rest:lower() == "log" then
+			if ns.LootLogWindow then
+				ns.LootLogWindow.Toggle()
+			else
+				ns.Print(L.RESTART_NEEDED)
+			end
 		else
 			ns.LootBoard.Open()
 		end

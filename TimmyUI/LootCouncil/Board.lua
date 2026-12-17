@@ -2,11 +2,12 @@
 -- many Need (and OS), the winner and, for whoever holds an item, what is left of its trade time. Right, the
 -- picked item and its raiders: Need first by roll, then OS (off-spec) by roll, then Pass, then those who
 -- haven't answered; each with what they
--- wear where it goes (its item level, and the drop's against it) and their note, in full on hover. The
--- master looter awards with a right-click on a raider, and takes an item out (or puts it back) with a
--- right-click on it. Over the items, a filter by where they dropped (an instance, or out in the world a
--- zone). In the header: Council (the master looter or the raid leader picks it), Add from bags and End
--- session (the master looter), Sync (a council member).
+-- wear where it goes (its item level, and the drop's against it) and their note, in full on hover. A click
+-- on a raider awards them the item (or clears that): a council member's as well as the master looter's
+-- (Session.lua tells the raid). The master looter takes an item out (or puts it back) with a right-click on
+-- it. Over the items, a filter by where they dropped (an instance, or out in the world a zone). In the
+-- header: Log (who won what in every session, LogWindow.lua), Council (the master looter or the raid leader
+-- picks it), Add from bags and End session (the master looter), Sync (a council member).
 local _, ns = ...
 local L = ns.L
 local Popover = ns.Popover
@@ -34,6 +35,7 @@ local LOOKS = { -- an answer's word and colour
 	os = { L.LC_OS, 1, 0.78, 0.3, 1 },
 	pass = { L.LC_PASS, 1, 1, 1, Popover.DIM },
 }
+Board.LOOKS = LOOKS
 local COLORS = Popover.COLORS
 
 local popover, raiders, fonts, head, empty, filterButton
@@ -135,11 +137,20 @@ local function ItemMenu(row)
 	end)
 end
 
--- A raider's right-click (the master looter): the item to them, or no longer.
+-- The picked item while `row`'s raider can be given it, or have it taken back: not once it's traded.
+local function Awardable(row)
+	local session = Session.Current()
+	local item = session and picked and session.items[picked]
+	if item and row.guid and Session.IsCouncil() and not (item.removed or item.traded) then
+		return item
+	end
+	return nil
+end
+
+-- A click on a raider (the council, the master looter): the item to them, or no longer.
 local function RaiderMenu(row)
-	local session, index, guid = Session.Current(), picked, row.guid
-	local item = session and index and session.items[index]
-	if not (item and guid and Session.IsMine()) or item.removed or item.traded then
+	local item, index, guid = Awardable(row), picked, row.guid
+	if not item then
 		return
 	end
 	local label = row.label
@@ -317,7 +328,7 @@ end
 local function NewRaiderRow()
 	local row = CreateFrame("Button", nil, raiders.list)
 	row:SetSize(RIGHT, RAIDER_ROW - 2)
-	row:RegisterForClicks("RightButtonUp")
+	row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	row.band = Popover.Fill(row, COLORS.rowEven)
 	row.awarded = Popover.Fill(row, { 1, 1, 1, 0.1 }, "BORDER")
 	local function Column(key, width, justify)
@@ -336,18 +347,26 @@ local function NewRaiderRow()
 		local gear = Answer.GearIcon(row, fonts.small, GEAR)
 		gear:SetPoint("LEFT", row, "LEFT", COLUMNS.gear + (number - 1) * 82, 0)
 		if gear.SetPropagateMouseClicks then
-			gear:SetPropagateMouseClicks(true) -- a right-click on it is the row's
+			gear:SetPropagateMouseClicks(true) -- a click on it is the row's
 		end
 		row.gear[number] = gear
 	end
-	-- The note in full.
+	-- The note in full, and what a click does.
 	row:SetScript("OnEnter", function(self)
-		if self.fullNote then
-			GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-			GameTooltip:SetText(self.label)
-			GameTooltip:AddLine(self.fullNote, 1, 1, 1, true)
-			GameTooltip:Show()
+		local item = Awardable(self)
+		if not (item or self.fullNote) then
+			return
 		end
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		GameTooltip:SetText(self.label)
+		if self.fullNote then
+			GameTooltip:AddLine(self.fullNote, 1, 1, 1, true)
+		end
+		if item then
+			local hint = item.award == self.guid and L.LC_CLICK_CLEAR or L.LC_CLICK_AWARD
+			GameTooltip:AddLine(hint, LOOKS.need[2], LOOKS.need[3], LOOKS.need[4])
+		end
+		GameTooltip:Show()
 	end)
 	row:SetScript("OnLeave", GameTooltip_Hide)
 	row:SetScript("OnClick", RaiderMenu)
@@ -397,7 +416,9 @@ local function FillHead(item)
 	head.item.icon:SetTexture(Answer.ItemIcon(item.link))
 	head.name:SetText(Answer.ItemText(item.link, item.quality))
 	head.detail:SetText(Answer.Detail(item, true))
-	if item.award then
+	if item.asked then
+		head.award:SetText(L.LC_ASKING:format(Session.Current().mlName or "?"))
+	elseif item.award then
 		head.award:SetText(L.LC_AWARDED:format(Winner(item)))
 	else
 		head.award:SetText(item.removed and L.LC_REMOVED or "")
@@ -415,7 +436,7 @@ local function Buttons(session)
 	buttons.finish:SetShown(session ~= nil and Session.IsMine())
 	buttons.sync:SetShown(session ~= nil and not test and Session.IsCouncil() and not Session.IsMine())
 	local anchor = popover.close
-	for _, key in ipairs({ "sync", "finish", "add", "council" }) do
+	for _, key in ipairs({ "sync", "finish", "add", "council", "log" }) do
 		local button = buttons[key]
 		if button:IsShown() then
 			button:ClearAllPoints()
@@ -598,6 +619,14 @@ local function Create()
 		end
 	end)
 
+	buttons.log = NewButton(L.LC_LOG, 44, L.LC_LOG_TIP, function()
+		if ns.LootLogWindow then
+			ns.LootLogWindow.Toggle()
+		else
+			ns.Print(L.RESTART_NEEDED) -- an update installed while the game ran
+		end
+	end)
+
 	popover:Window()
 	frame:SetPoint("CENTER", UIParent, "CENTER", 0, 60)
 end
@@ -673,7 +702,7 @@ end
 --- For tests: { shown, title, subtitle, empty, picked, filter = { text, button } (nil: hidden), items = { {
 --- index, name, detail, time, picked, faded, frame } }, head = { name, detail, award } (nil: hidden), raiders =
 --- { { guid, name, answer, roll, gear = { { text, link } }, note, awarded, frame } }, buttons = { council, add,
---- finish, sync = the button while shown } }.
+--- finish, sync, log = the button while shown } }.
 function Board.Shown()
 	local out = { shown = Board.IsShown(), items = {}, raiders = {}, buttons = {} }
 	if not popover then

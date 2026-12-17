@@ -218,12 +218,12 @@ local function Raider(shown, name)
 	return nil
 end
 
--- Corin's right-click on raider `guid` for item `index`: Award (or `clear`: Clear award).
-local function Award(w, index, guid, clear)
+-- `w`'s click (`mouse`, right unless given) on raider `guid` for item `index`: Award (or `clear`: Clear award).
+local function Award(w, index, guid, clear, mouse)
 	for _, raider in ipairs(Board(w, index).raiders) do
 		if raider.guid == guid then
 			w.menu = nil
-			raider.frame:Click("RightButton")
+			raider.frame:Press(mouse or "RightButton")
 			assert(w.menu, "no award menu")
 			local wanted = clear and w.ns.L.LC_CLEAR_AWARD or w.ns.L.LC_AWARD
 			for _, button in ipairs(w.menu.buttons) do
@@ -240,6 +240,41 @@ end
 
 local function Colored(w, name, class)
 	return w.ns.ClassColored(name, class)
+end
+
+-- `days` days go by on every client of `raid`, with nothing happening.
+local function Days(raid, days)
+	for _, w in ipairs(raid.worlds) do
+		w.epoch = w.epoch + days * 86400
+	end
+	raid:Advance(1)
+end
+
+-- What `w` has said in chat since the last look: { "RAID_WARNING: ..." ... }.
+local function Said(w)
+	local said = w.sent
+	w.sent = {}
+	return said
+end
+
+-- Who has item `index`, on each of `raid`'s clients: their GUID when all agree.
+local function Winner(raid, index)
+	local winner = Session(raid.worlds[1]).items[index].award
+	for _, w in ipairs(raid.worlds) do
+		eq(Session(w).items[index].award, winner, w.playerName .. " sees the same winner of item " .. index)
+	end
+	return winner
+end
+
+-- The log's items on `w`, the latest session first: "item ID winner answer" each.
+local function Logged(w, query)
+	local out = {}
+	for _, session in ipairs(w.ns.LootLog.Sessions(query)) do
+		for _, entry in ipairs(session.items) do
+			out[#out + 1] = w.ns.LootSession.ItemID(entry.link) .. " " .. entry.name .. " " .. (entry.answer or "?")
+		end
+	end
+	return out
 end
 
 ------------------------------------------------------------------------------
@@ -424,10 +459,11 @@ councilTest("awards: the master looter's right-click; the raid sees the winner, 
 	ok(not Raider(shown, "Brenna").awarded)
 	eq(shown.head.award, L.LC_AWARDED:format(Colored(council, "Wren", "MAGE")))
 	ok(shown.items[1].detail:find("Wren", 1, true), "the item's line names the winner")
-	-- Only the master looter's right-click awards.
-	council.menu = nil
-	Raider(shown, "Wren").frame:Click("RightButton")
-	eq(council.menu, nil)
+	-- A raider off the council awards nothing, their council window open or not.
+	raider.menu = nil
+	Raider(Board(raider, 1), "Wren").frame:Click("RightButton")
+	eq(raider.menu, nil)
+	raider.ns.LootBoard.Hide()
 	-- To the master looter himself: no chat line for him.
 	ml.printed = {}
 	Award(ml, 2, ML)
@@ -443,6 +479,969 @@ councilTest("awards: the master looter's right-click; the raid sees the winner, 
 	raid:Advance(1)
 	eq(Session(raider).items[2].award, nil)
 	ok(Row(raider, 2).open)
+end)
+
+councilTest("a council member awards with a click on a raider: everyone sees the winner, who is told", function()
+	local raid, ml, council, raider = Raid()
+	Tick(ml, COUNCIL)
+	Loot(raid, ml, { BOOTS, CHOKER })
+	Answer(raider, 1, "need", "2nd piece")
+	raid:Advance(3)
+	raider.printed, council.printed, ml.printed = {}, {}, {}
+	local L = council.ns.L
+	-- The raider's tooltip says what a click does, under their note.
+	local function Tip(name)
+		council.tooltip = {}
+		local frame = Raider(Board(council, 1), name).frame
+		frame.scripts.OnEnter(frame)
+		local out = {}
+		for _, call in ipairs(council.tooltip) do
+			out[#out + 1] = (call[1] == "AddLine" or call[1] == "SetText") and call[2] or nil
+		end
+		return out
+	end
+	local wren, brenna = Colored(council, "Wren", "MAGE"), Colored(council, "Brenna", "PRIEST")
+	same(Tip("Wren"), { wren, "2nd piece", L.LC_CLICK_AWARD })
+	same(Tip("Brenna"), { brenna, L.LC_CLICK_AWARD }, "without a note too")
+	Award(council, 1, RAIDER, nil, "LeftButton")
+	eq(Session(council).items[1].award, nil, "the master looter's TimmyUI gives it")
+	raid:Advance(1)
+	eq(Winner(raid, 1), RAIDER)
+	eq(
+		council.ns.LootBoard.Shown().head.award,
+		L.LC_AWARDED:format(Colored(council, "Wren", "MAGE")),
+		"in the open window"
+	)
+	same(raider.printed, { PREFIX .. L.LC_WON:format(Session(raider).items[1].link) }, "the winner is told once")
+	eq(Row(raider, 1).winner, L.LC_AWARDED:format(L.LC_YOU))
+	same(Tip("Wren"), { wren, "2nd piece", L.LC_CLICK_CLEAR })
+	-- Another raider instead, then nobody.
+	Award(council, 1, COUNCIL)
+	raid:Advance(1)
+	eq(Winner(raid, 1), COUNCIL)
+	Award(council, 1, COUNCIL, true)
+	raid:Advance(1)
+	eq(Winner(raid, 1), nil)
+	ok(Row(raider, 1).open, "open to answers again")
+	-- The master looter awards as before, and two picks at once end up the same for all: the later one's.
+	Award(ml, 1, RAIDER)
+	Award(council, 1, ML)
+	raid:Advance(1)
+	eq(Winner(raid, 1), ML)
+	-- A pick that is so already is answered too, however late.
+	ml.addonLockdown = true
+	ok(council.ns.LootSession.Award(1, ML), "hers to make")
+	raid:Advance(1)
+	eq(council.ns.LootBoard.Shown().head.award, L.LC_ASKING:format("Corin"))
+	ml.addonLockdown = nil
+	raid:Advance(3)
+	eq(council.ns.LootBoard.Shown().head.award, L.LC_AWARDED:format(Colored(council, "Corin", "WARRIOR")))
+	-- Off the council again: the window no longer awards.
+	Tick(ml, COUNCIL)
+	raid:Advance(3)
+	council.menu = nil
+	Raider(Board(council, 2), "Wren").frame:Click("LeftButton")
+	eq(council.menu, nil)
+	eq(#Tip("Corin"), 0, "nor says it does")
+	raid:Advance(10)
+	same(council.printed, { PREFIX .. L.LC_WON:format(Session(council).items[1].link) }, "only of the one she got")
+end)
+
+councilTest("the raid warning: once for each award, from who decided it, or from the master looter for them", function()
+	local raid, ml, council, raider = Raid()
+	Tick(ml, COUNCIL)
+	Loot(raid, ml, { BOOTS, CHOKER, BAND })
+	Answer(raider, 1, "need")
+	raid:Advance(3)
+	local function Link(index)
+		return Session(ml).items[index].link
+	end
+	-- Corin leads the raid: his own award, and one by Brenna, who may not send raid warnings.
+	Award(ml, 1, RAIDER)
+	raid:Advance(1)
+	same(Said(ml), { "RAID_WARNING: Wren won " .. Link(1) })
+	Award(council, 2, RAIDER)
+	raid:Advance(1)
+	same(Said(ml), { "RAID_WARNING: Wren won " .. Link(2) }, "for Brenna")
+	same(Said(council), {})
+	-- Brenna an assistant: hers.
+	raid:SetAssistants({ COUNCIL })
+	Award(council, 3, COUNCIL)
+	raid:Advance(1)
+	same(Said(council), { "RAID_WARNING: Brenna won " .. Link(3) })
+	same(Said(ml), {})
+	-- Someone else instead: the raid hears it was changed. Cleared: nothing to say; given again: said again.
+	Award(council, 3, RAIDER)
+	raid:Advance(1)
+	same(Said(council), { "RAID_WARNING: Correction: Wren won " .. Link(3) })
+	Award(council, 3, RAIDER, true)
+	raid:Advance(1)
+	same(Said(council), {})
+	Award(council, 3, RAIDER)
+	raid:Advance(1)
+	same(Said(council), { "RAID_WARNING: Wren won " .. Link(3) })
+	-- Neither may send raid warnings: raid chat.
+	raid:SetAssistants({})
+	raid:SetLeader(RAIDER)
+	Award(council, 1, COUNCIL)
+	raid:Advance(1)
+	same(Said(council), { "RAID: Correction: Brenna won " .. Link(1) })
+	Award(ml, 1, ML)
+	raid:Advance(1)
+	same(Said(ml), { "RAID: Correction: Corin won " .. Link(1) })
+	same(Said(raider), {}, "never a raider's TimmyUI")
+	-- Switched off by who decides: nothing said.
+	council.ns.Set("lootCouncilAnnounce", false)
+	Award(council, 1, RAIDER)
+	raid:Advance(1)
+	eq(Winner(raid, 1), RAIDER)
+	same(Said(council), {})
+	same(Said(ml), {})
+end)
+
+councilTest("the raid warning in a boss fight: after it, and only for awards that still stand", function()
+	local raid, ml, _, raider = Raid()
+	Loot(raid, ml, { BOOTS, CHOKER })
+	for _, locked in ipairs({ "chatLockdown", "encounter" }) do
+		ml[locked] = true
+		Award(ml, 1, RAIDER)
+		Award(ml, 2, COUNCIL)
+		Award(ml, 2, COUNCIL, true)
+		raid:Advance(60, 1)
+		same(Said(ml), {}, locked .. ": quiet")
+		eq(Winner(raid, 1), RAIDER, "awarded all the same")
+		ml[locked] = nil
+		raid:Advance(3)
+		same(Said(ml), { "RAID_WARNING: Wren won " .. Session(ml).items[1].link })
+		Award(ml, 1, RAIDER, true)
+		raid:Advance(1)
+	end
+	-- The group left meanwhile: nobody to tell.
+	ml.encounter = true
+	Award(ml, 1, RAIDER)
+	ml:SetGroup("none", {})
+	ml.encounter = nil
+	ml:Advance(3)
+	same(Said(ml), {})
+	eq(#raider.errors, 0)
+end)
+
+councilTest("a party's awards go to party chat; an item without its link is named", function()
+	local raid, ml, council, raider = Raid(3, nil, "party")
+	Loot(raid, ml, { BOOTS })
+	Award(ml, 1, RAIDER)
+	raid:Advance(1)
+	same(Said(ml), { "PARTY: Wren won " .. Session(ml).items[1].link })
+	-- The session has only an item string (its link was too long to send): the link again, when the game knows
+	-- the item, else its number.
+	local link = Session(ml).items[1].link
+	Session(ml).items[1].link = "item:16800"
+	Award(ml, 1, COUNCIL)
+	raid:Advance(1)
+	same(Said(ml), { "PARTY: Correction: Brenna won " .. link })
+	ml.itemCache[16800] = nil
+	Award(ml, 1, RAIDER)
+	same(Said(ml), { "PARTY: Correction: Wren won [Item 16800]" })
+	raid:Advance(1)
+	same(Said(council), {})
+	same(Said(raider), {})
+end)
+
+councilTest("a council member's pick: only theirs, only open items, only this raid's people", function()
+	local raid, ml, council, raider = Raid()
+	Tick(ml, COUNCIL)
+	Loot(raid, ml, { BOOTS, CHOKER, BAND })
+	raid:Advance(3)
+	local id = Session(ml).id
+	-- From a raider off the council, through their TimmyUI or a forged message: nothing.
+	raider.ns.LootComm.Send("D", id, 1, RAIDER)
+	Forge(raid, raider, 1, "D", COUNCIL, id, 1, RAIDER)
+	ok(not raider.ns.LootSession.Award(1, RAIDER), "their own TimmyUI says no")
+	raid:Advance(1)
+	eq(Winner(raid, 1), nil)
+	-- From the council: another session's, no such item, a stranger.
+	council.ns.LootComm.Send("D", "999", 1, RAIDER)
+	council.ns.LootComm.Send("D", id, 9, RAIDER)
+	council.ns.LootComm.Send("D", id, 1, "Player-4372-0DEAD000")
+	raid:Advance(1)
+	eq(Winner(raid, 1), nil)
+	-- An item taken out, or already handed over.
+	ml.ns.LootSession.Remove(2)
+	Award(ml, 3, RAIDER)
+	raid:Advance(1)
+	Board(ml, 3)
+	Board(council, 3)
+	ml.ns.LootSession.Traded(3)
+	raid:Advance(1)
+	for _, w in ipairs({ ml, council }) do
+		ok(w.ns.LootBoard.Shown().head.award:find("(traded)", 1, true), w.playerName .. "'s open window says so")
+	end
+	council.ns.LootComm.Send("D", id, 2, RAIDER)
+	council.ns.LootComm.Send("D", id, 3, COUNCIL)
+	raid:Advance(1)
+	eq(Winner(raid, 2), nil)
+	eq(Winner(raid, 3), RAIDER)
+	-- The council sees that it's handed over, and can't change it.
+	ok(Session(council).items[3].traded)
+	ok(Board(council, 3).items[2].detail:find("(traded)", 1, true))
+	council.menu = nil
+	Raider(Board(council, 3), "Brenna").frame:Click("LeftButton")
+	eq(council.menu, nil)
+	ok(not council.ns.LootSession.Award(3, COUNCIL))
+	-- Who gave it isn't anyone's to claim: an award still comes from the master looter alone.
+	council.ns.LootComm.Send("A", id, 1, COUNCIL, COUNCIL)
+	council.ns.LootComm.Send("T", id, 1)
+	council.ns.LootComm.Send("B", id, "1=" .. COUNCIL .. "+")
+	raid:Advance(1)
+	eq(Session(raider).items[1].award, nil)
+	ok(not Session(raider).items[1].traded)
+end)
+
+councilTest("no word from the master looter's TimmyUI (an older one): the council member is told", function()
+	local raid, ml, council = Raid()
+	Tick(ml, COUNCIL)
+	Loot(raid, ml, { BOOTS })
+	raid:Advance(3)
+	ml.ns.LootComm.On("D", nil) -- 0.1.16 and older
+	council.printed = {}
+	Award(council, 1, COUNCIL)
+	raid:Advance(1)
+	local L = council.ns.L
+	eq(council.ns.LootBoard.Shown().head.award, L.LC_ASKING:format("Corin"))
+	same(council.printed, {})
+	raid:Advance(8)
+	same(council.printed, { PREFIX .. L.LC_NO_REPLY:format("Corin") })
+	eq(council.ns.LootBoard.Shown().head.award, "")
+	eq(Winner(raid, 1), nil)
+	raid:Advance(30)
+	eq(#council.printed, 1, "once")
+	-- A pick held back by a boss fight: told only once it's out and nothing came.
+	council.addonLockdown = true
+	Award(council, 1, COUNCIL)
+	raid:Advance(60, 0.5)
+	eq(#council.printed, 1)
+	council.addonLockdown = nil
+	raid:Advance(20)
+	eq(#council.printed, 2)
+	-- The session ends meanwhile: no complaint.
+	Award(council, 1, COUNCIL)
+	ml.ns.LootSession.End()
+	raid:Advance(20)
+	eq(#council.printed, 2)
+end)
+
+councilTest("a council member's pick in a boss fight waits for its end, without complaint", function()
+	local raid, ml, council, raider = Raid()
+	Tick(ml, COUNCIL)
+	Loot(raid, ml, { BOOTS })
+	raid:Advance(3)
+	council.printed = {}
+	for _, w in ipairs(raid.worlds) do
+		w.addonLockdown = true
+	end
+	Award(council, 1, RAIDER)
+	raid:Advance(120, 1)
+	same(council.printed, {}, "it's only waiting")
+	eq(Winner(raid, 1), nil)
+	for _, w in ipairs(raid.worlds) do
+		w.addonLockdown = nil
+	end
+	raid:Advance(5)
+	eq(Winner(raid, 1), RAIDER)
+	same(council.printed, {})
+	eq(raider.printed[#raider.printed], PREFIX .. raider.ns.L.LC_WON:format(Session(raider).items[1].link))
+end)
+
+------------------------------------------------------------------------------
+-- The log
+
+councilTest("the log: who won what, kept when the session ends and over a /reload", function()
+	local raid, ml, council, raider = Raid()
+	Tick(ml, COUNCIL)
+	for _, w in ipairs(raid.worlds) do
+		w:Zone({ name = "Hyjal Summit", type = "raid", map = 2981 })
+	end
+	ml:Fire("ENCOUNTER_END", 663, "Lucifron", 9, 40, 1)
+	raid:Advance(2)
+	Loot(raid, ml, { BOOTS, CHOKER, BAND })
+	Answer(raider, 1, "os", "later is fine")
+	raid:Advance(3)
+	same(Logged(council), {}, "nothing won yet")
+	Award(council, 1, RAIDER)
+	Award(ml, 3, COUNCIL)
+	raid:Advance(1)
+	same(Logged(council), { BOOTS .. " Wren os", BAND .. " Brenna ?" }, "in the order they dropped")
+	same(Logged(ml), { BOOTS .. " Wren os", BAND .. " Brenna ?" })
+	same(Logged(raider), { BOOTS .. " Wren ?", BAND .. " Brenna ?" }, "a raider doesn't see answers")
+	local sessions = council.ns.LootLog.Sessions()
+	local entry, answer = sessions[1].items[1], Session(council).items[1].answers[RAIDER]
+	same(sessions[1].places, { "Hyjal Summit" })
+	eq(sessions[1].started, Session(ml).started)
+	same(
+		{ entry.winner, entry.class, entry.from, entry.place, entry.quality, entry.roll, entry.by },
+		{ RAIDER, "MAGE", "Lucifron", "Hyjal Summit", 4, answer.roll, "Brenna" }
+	)
+	eq(entry.link, Session(council).items[1].link)
+	eq(sessions[1].items[2].by, "Corin")
+	near(entry.at, council.env.time(), 5)
+	-- A changed award changes its line; a cleared one, or an item taken out, has none.
+	Award(council, 1, COUNCIL)
+	Award(ml, 3, COUNCIL, true)
+	raid:Advance(1)
+	same(Logged(council), { BOOTS .. " Brenna ?" })
+	ml.ns.LootSession.Remove(1)
+	raid:Advance(1)
+	for _, w in ipairs(raid.worlds) do
+		same(Logged(w), {}, "taken out")
+		eq(#w.env.TimmyUIDB.lootLog, 0, "no empty session left in " .. w.playerName .. "'s")
+	end
+	ml.ns.LootSession.Remove(1, false)
+	Award(ml, 2, RAIDER)
+	raid:Advance(1)
+	same(Logged(raider), { BOOTS .. " Brenna ?", CHOKER .. " Wren ?" }, "put back")
+	-- The session over: the log stays, also after a /reload. The next session has its own part, on top.
+	ml.ns.LootSession.End()
+	raid:Advance(1)
+	for _, w in ipairs(raid.worlds) do
+		eq(Session(w), nil)
+		eq(#Logged(w), 2, w.playerName)
+	end
+	council = Reload(raid, 2)
+	same(Logged(council), { BOOTS .. " Brenna ?", CHOKER .. " Wren ?" })
+	Days(raid, 3)
+	Loot(raid, ml, { BELT }, "Creature-0-4372-409-12-11982-000009")
+	Award(ml, 1, RAIDER)
+	raid:Advance(1)
+	same(Logged(council), { BELT .. " Wren ?", BOOTS .. " Brenna ?", CHOKER .. " Wren ?" }, "the latest first")
+	eq(#council.ns.LootLog.Sessions(), 2)
+	eq(#council.env.TimmyUIDB.lootLog, 2, "saved")
+end)
+
+councilTest("awards missed during a /reload come with the next hello, for the log too", function()
+	local raid, ml, council, raider = Raid()
+	Tick(ml, COUNCIL)
+	Loot(raid, ml, { BOOTS, CHOKER, BAND })
+	Award(ml, 1, RAIDER)
+	Award(ml, 3, COUNCIL)
+	raid:Advance(1)
+	Said(ml)
+	-- Wren's client is gone while the council goes on: one more for her, one cleared, one handed over.
+	local late, saved = Reload(raid, 3, true)
+	Award(ml, 2, RAIDER)
+	Award(ml, 3, COUNCIL, true)
+	ml.ns.LootSession.Traded(1)
+	raid:Advance(2)
+	eq(#Said(ml), 1)
+	council.printed = {}
+	late:Load(ROOT, saved)
+	raid:Advance(8)
+	local session = Session(late)
+	same({ session.items[1].award, session.items[2].award, session.items[3].award }, { RAIDER, RAIDER })
+	ok(session.items[1].traded)
+	same(Logged(late), { BOOTS .. " Wren ?", CHOKER .. " Wren ?" })
+	local L = late.ns.L
+	local won = {}
+	for _, line in ipairs(late.printed) do
+		won[#won + 1] = line:find(L.LC_WON:format(""):sub(1, 20), 1, true) and line or nil
+	end
+	same(won, { PREFIX .. L.LC_WON:format(session.items[2].link) }, "told of the one that's new to her")
+	for _, w in ipairs(raid.worlds) do
+		same(Said(w), {}, "nothing said in chat again")
+	end
+	same(council.printed, {})
+	-- The winners of a long run, in as many messages as it takes.
+	local many = {}
+	for index = 1, 24 do
+		many[index] = BELT
+	end
+	Loot(raid, ml, many, "Creature-0-4372-409-12-11982-000021")
+	raid:Advance(40, 1)
+	late, saved = Reload(raid, 3, true)
+	for index = 4, 27 do
+		ml.ns.LootSession.Award(index, index % 2 == 0 and COUNCIL or RAIDER)
+	end
+	raid:Advance(60, 1)
+	local before = Count(ml, "B")
+	late:Load(ROOT, saved)
+	raid:Advance(20, 1)
+	ok(Count(ml, "B") - before >= 2, "more than one message")
+	for index = 4, 27 do
+		eq(Session(late).items[index].award, index % 2 == 0 and COUNCIL or RAIDER, "item " .. index)
+	end
+	eq(#Logged(late), 26)
+	eq(#raider.errors, 0)
+end)
+
+councilTest("joining late: the awards so far go into the log, with who decided, and nothing is said again", function()
+	local raid, ml, council = Raid(2)
+	Tick(ml, COUNCIL)
+	Loot(raid, ml, { BOOTS, CHOKER })
+	Award(council, 1, COUNCIL)
+	raid:Advance(1)
+	ml.ns.LootSession.Traded(1)
+	ml = Reload(raid, 1)
+	local late = Client(3)
+	raid:Join(late)
+	raid:Advance(8)
+	same(Logged(late), { BOOTS .. " Brenna ?" })
+	eq(late.ns.LootLog.Sessions()[1].items[1].by, "Brenna", "also after the master looter's /reload")
+	ok(Session(late).items[1].traded)
+	for _, w in ipairs(raid.worlds) do
+		same(Said(w), {})
+	end
+	-- And that the item had a winner before.
+	Award(ml, 2, COUNCIL)
+	raid:Advance(1)
+	ml = Reload(raid, 1)
+	Award(ml, 2, RAIDER)
+	raid:Advance(1)
+	same(Said(ml), { "RAID_WARNING: Correction: Wren won " .. Session(ml).items[2].link })
+	-- Brenna, an assistant now, comes back without her saved data: she doesn't announce her award again.
+	raid:SetAssistants({ COUNCIL })
+	local again = Client(2)
+	raid:Join(again, 2)
+	raid:Advance(20)
+	eq(Session(again).items[1].award, COUNCIL)
+	same(Said(again), {})
+	-- She leaves; one who joins later sees no name for who awarded it, rather than a wrong one.
+	table.remove(raid.worlds, 2)
+	raid:Relink()
+	local options = Options(3)
+	options.name, options.guid = "Grakkar", "Player-4372-0C000009"
+	local other = Solo(options)
+	Defaults(other)
+	raid:Join(other)
+	raid:Advance(20)
+	same(Logged(other), { BOOTS .. " Brenna ?", CHOKER .. " Wren ?" })
+	eq(other.ns.LootLog.Sessions()[1].items[1].by, nil)
+end)
+
+councilTest("items dropped while a raider was gone come when they're back, winners and all", function()
+	local raid, ml = Raid()
+	Tick(ml, COUNCIL)
+	Loot(raid, ml, { BOOTS, CHOKER })
+	Award(ml, 1, COUNCIL)
+	raid:Advance(1)
+	local late, saved = Reload(raid, 3, true)
+	Loot(raid, ml, { BAND, BELT }, "Creature-0-4372-409-12-11982-000041")
+	Award(ml, 3, COUNCIL)
+	ml.ns.LootSession.Remove(1)
+	raid:Advance(1)
+	late:Load(ROOT, saved)
+	same(Logged(late), { BOOTS .. " Brenna ?" }, "as she left")
+	late.ns.LootAnswer.ShowItem(1)
+	eq(late.ns.LootAnswer.Shown().rows[1].index, 1)
+	raid:Advance(6)
+	ok(late.ns.LootAnswer.Shown().rows[1].index ~= 1, "gone from the open window")
+	eq(#Session(late).items, 4)
+	eq(Session(late).items[3].award, COUNCIL)
+	ok(Session(late).items[1].removed, "taken out meanwhile")
+	ok(late.ns.LootAnswer.IsShown(), "their popup")
+	same(Logged(late), { BAND .. " Brenna ?" })
+	-- Nothing missed: the items aren't sent again.
+	local sent = Count(ml, "I")
+	Reload(raid, 2)
+	eq(Count(ml, "I"), sent)
+	-- The next corpse shows on the one that was gone.
+	Loot(raid, ml, { BOOTS }, "Creature-0-4372-409-12-11982-000042")
+	ok(Row(late, 5) ~= nil)
+	-- A hello that makes no sense: the whole session at most, and no error.
+	for _, have in ipairs({ "-3", "2.5", "99", "nan", "x" }) do
+		late.ns.LootComm.Send("H", Session(ml).id, have)
+		raid:Advance(20, 0.5)
+	end
+end)
+
+councilTest("an item taken out before someone joins leaves no hole in their list", function()
+	local raid, ml = Raid(2)
+	Loot(raid, ml, { BOOTS, CHOKER, BAND })
+	ml.ns.LootSession.Remove(2)
+	raid:Advance(1)
+	local late = Client(3)
+	raid:Join(late)
+	raid:Advance(6)
+	local shown = late.ns.LootAnswer.Shown()
+	same({ shown.rows[1].index, shown.rows[2].index }, { 1, 3 })
+	eq(Count(ml, "X"), 2, "said again on its own, for TimmyUI 0.1.16 and older")
+	ml.ns.LootSession.Remove(2, false)
+	raid:Advance(1)
+	eq(#late.ns.LootAnswer.Shown().rows, 3, "put back")
+	-- Only items taken out: no empty window pops up.
+	raid, ml = Raid(2)
+	Loot(raid, ml, { BOOTS })
+	ml.ns.LootSession.Remove(1)
+	late = Client(3)
+	raid:Join(late)
+	raid:Advance(6)
+	ok(Session(late) ~= nil)
+	ok(not late.ns.LootAnswer.IsShown())
+end)
+
+councilTest("two who join a few seconds apart both get the session", function()
+	local raid, ml = Raid(1)
+	Loot(raid, ml, { BOOTS, CHOKER })
+	raid:Advance(20)
+	local brenna, wren = Client(2), Client(3)
+	raid:Join(brenna)
+	raid:Advance(7)
+	eq(#Session(brenna).items, 2)
+	raid:Join(wren)
+	raid:Advance(16)
+	ok(Session(wren) ~= nil, "the second one too")
+	eq(#Session(wren).items, 2)
+	-- However many say hello: one answer for those of a moment, the next 15 seconds later at the earliest.
+	raid:Advance(20, 0.5)
+	Award(ml, 1, RAIDER)
+	local from = #ml.addonSent
+	for _ = 1, 6 do
+		wren.ns.LootComm.Send("H", "")
+		raid:Advance(2, 0.5)
+	end
+	raid:Advance(1)
+	local kinds = {}
+	for number = from + 1, #ml.addonSent do
+		kinds[#kinds + 1] = ml.addonSent[number].text:match("^%d+\t(%a)\t")
+	end
+	eq(table.concat(kinds), "SCIAI", "the session, the council, each item with its winner")
+	raid:Advance(20, 0.5)
+	eq(Count(ml, "S"), 5, "its start, two joiners, the six hellos in two answers")
+end)
+
+councilTest("an item's message that never came: the raider's TimmyUI notices at the next item and asks", function()
+	local raid, ml, _, raider = Raid()
+	Loot(raid, ml, { BOOTS })
+	raider.addonPrefixes.TimmyUILC = nil -- a moment without messages
+	Loot(raid, ml, { CHOKER }, "Creature-0-4372-409-12-11982-000051")
+	raider.addonPrefixes.TimmyUILC = true
+	eq(#Session(raider).items, 1)
+	Loot(raid, ml, { BAND }, "Creature-0-4372-409-12-11982-000052")
+	raid:Advance(10)
+	eq(#Session(raider).items, 3)
+	eq(raider.ns.LootSession.ItemID(Session(raider).items[2].link), CHOKER)
+	-- Nothing missing: no such question.
+	local hellos = Count(raider, "H")
+	Loot(raid, ml, { BELT }, "Creature-0-4372-409-12-11982-000053")
+	raid:Advance(20)
+	eq(Count(raider, "H"), hellos)
+	-- Another one later: asked for too.
+	raider.addonPrefixes.TimmyUILC = nil
+	Loot(raid, ml, { BOOTS }, "Creature-0-4372-409-12-11982-000054")
+	raider.addonPrefixes.TimmyUILC = true
+	Loot(raid, ml, { BOOTS }, "Creature-0-4372-409-12-11982-000055")
+	raid:Advance(20)
+	eq(#Session(raider).items, 6)
+	eq(Count(raider, "H"), hellos + 1)
+end)
+
+councilTest("a winner who has left the raid keeps their name for those who hear of it later", function()
+	local raid, ml, council, raider = Raid()
+	Tick(ml, COUNCIL)
+	Loot(raid, ml, { BOOTS, CHOKER })
+	Answer(raider, 1, "need")
+	raid:Advance(3)
+	local late, saved = Reload(raid, 2, true)
+	Award(ml, 1, RAIDER)
+	raid:Advance(1)
+	table.remove(raid.worlds, 3) -- Wren leaves
+	raid:Relink()
+	late:Load(ROOT, saved)
+	raid:Advance(8)
+	same(Logged(late), { BOOTS .. " Wren need" })
+	eq(Session(late).items[1].awardClass, "MAGE")
+	-- One without TimmyUI wins and leaves while Wren's is gone: she had the item, and gets the name.
+	local second, secondML = Raid(3, { { name = "Thandor", class = "DRUID" } })
+	Loot(second, secondML, { BOOTS })
+	local wren, hers = Reload(second, 3, true)
+	Award(secondML, 1, second.others[1].guid)
+	second:Advance(1)
+	second.others = {}
+	second:Relink()
+	wren:Load(ROOT, hers)
+	second:Advance(8)
+	same(Logged(wren), { BOOTS .. " Thandor ?" })
+	-- One who joins only now never saw her.
+	local options = Options(3)
+	options.name, options.surname, options.guid, options.class = "Grakkar", "Stone", "Player-4372-0C000009", "SHAMAN"
+	local other = Solo(options)
+	Defaults(other)
+	raid:Join(other)
+	raid:Advance(20)
+	same(Logged(other), { BOOTS .. " Wren ?" })
+	eq(Session(other).items[1].awardClass, "MAGE")
+	eq(#council.errors, 0)
+end)
+
+councilTest("a council member with the popups off still hears what they missed", function()
+	local raid, ml, council = Raid()
+	Tick(ml, COUNCIL)
+	council.ns.Set("lootCouncil", false)
+	Loot(raid, ml, { BOOTS, CHOKER })
+	raid:Advance(1)
+	local late, saved = Reload(raid, 2, true)
+	Award(ml, 1, RAIDER)
+	raid:Advance(1)
+	late:Load(ROOT, saved)
+	raid:Advance(8)
+	same(Logged(late), { BOOTS .. " Wren ?" })
+	ok(not late.ns.LootAnswer.IsShown())
+end)
+
+councilTest("an award isn't held up by a long Sync, or by someone joining", function()
+	local others = {}
+	for number = 1, 20 do
+		others[number] = { name = "Raider" .. string.char(64 + number), class = "ROGUE" }
+	end
+	local raid, ml, council, raider = Raid(3, others)
+	Tick(ml, COUNCIL)
+	local ids = {}
+	for index = 1, 12 do
+		ids[index] = index % 2 == 0 and BOOTS or BELT
+	end
+	Loot(raid, ml, ids)
+	raid:Advance(20, 0.5)
+	local id = Session(ml).id
+	for _, other in ipairs(raid.others) do
+		for index = 1, 4 do
+			Forge(raid, { playerName = other.name }, 1, "R", other.guid, id, index, "N", "", "", "please")
+		end
+	end
+	raid:Advance(30, 0.5)
+	-- 80 answers to send again, about one a second: Brenna's pick is through in a moment all the same.
+	ok(council.ns.LootSession.Sync())
+	raid:Advance(10, 0.5)
+	council.printed = {}
+	Award(council, 1, RAIDER)
+	raid:Advance(3)
+	eq(Winner(raid, 1), RAIDER)
+	same(council.printed, {}, "answered in time")
+	local function Relayed(index)
+		local count = 0
+		for _, message in ipairs(ml.addonSent) do
+			count = count + (message.text:match("^%d+\tW\t[^\t]+\t[^\t]+\t(%d+)\t") == tostring(index) and 1 or 0)
+		end
+		return count
+	end
+	local first = Relayed(1)
+	ok(Count(ml, "W") < 40, "the Sync still under way")
+	raid:Advance(90, 0.5)
+	same({ Relayed(2), Relayed(3), Relayed(4) }, { 20, 20, 20 }, "the rest of it")
+	eq(Relayed(1), first, "no more on the item awarded meanwhile")
+	-- Someone joins: the session comes in over some seconds. Awards and a new corpse meanwhile are right on time
+	-- for everyone, and right for the one who joined.
+	local options = Options(3)
+	options.name, options.surname, options.guid, options.class = "Grakkar", "Stone", "Player-4372-0C000009", "SHAMAN"
+	local late = Solo(options)
+	Defaults(late)
+	raid:Join(late)
+	raid:Advance(6, 0.5)
+	ok(#Session(late).items < 12, "still coming in")
+	Award(council, 2, COUNCIL)
+	Award(ml, 11, RAIDER)
+	Loot(raid, ml, { BAND }, "Creature-0-4372-409-12-11982-000061")
+	raid:Advance(2)
+	eq(Session(raider).items[2].award, COUNCIL)
+	eq(Session(raider).items[11].award, RAIDER)
+	ok(Session(raider).items[13] ~= nil)
+	raid:Advance(60, 0.5)
+	eq(#Session(late).items, 13)
+	for index = 1, 13 do
+		eq(Session(late).items[index].award, Session(ml).items[index].award, "item " .. index)
+	end
+	eq(#Logged(late), 3)
+end)
+
+councilTest("someone who joins as a corpse is looted: no empty window, then everything", function()
+	local raid, ml = Raid(2)
+	local ids = {}
+	for index = 1, 15 do
+		ids[index] = BOOTS
+	end
+	Loot(raid, ml, ids)
+	raid:Advance(30, 0.5)
+	local late = Client(3)
+	raid:Join(late)
+	Loot(raid, ml, { CHOKER }, "Creature-0-4372-409-12-11982-000071")
+	ok(Session(late) ~= nil, "it heard of the new one")
+	ok(not late.ns.LootAnswer.IsShown(), "nothing to show yet: the ones before it are missing")
+	raid:Advance(40, 0.5)
+	eq(#Session(late).items, 16)
+	ok(late.ns.LootAnswer.IsShown())
+	eq(Count(late, "H"), 1, "its first hello is enough: no more asking while they come in")
+end)
+
+councilTest("part of a long catch-up lost on the way: asked for again once it stops coming", function()
+	local raid, ml = Raid(2)
+	local ids = {}
+	for index = 1, 25 do
+		ids[index] = BOOTS
+	end
+	Loot(raid, ml, ids)
+	raid:Advance(40, 0.5)
+	local late = Client(3)
+	raid:Join(late)
+	Loot(raid, ml, { CHOKER }, "Creature-0-4372-409-12-11982-000091")
+	raid:Advance(8)
+	local had = late.ns.LootSession.Have()
+	ok(had > 0 and had < 20, "some of it is in (" .. had .. ")")
+	late.addonPrefixes.TimmyUILC = nil -- a moment without messages
+	raid:Advance(5)
+	late.addonPrefixes.TimmyUILC = true
+	raid:Advance(3)
+	ok(late.ns.LootSession.Have() < #Session(ml).items - 10, "a hole in it")
+	raid:Advance(60, 0.5)
+	eq(late.ns.LootSession.Have(), 26, "filled")
+end)
+
+councilTest("a session that ends with rolls still to send: none of them reach the next one", function()
+	local raid, ml, council, raider = Raid()
+	Tick(ml, COUNCIL)
+	Loot(raid, ml, { BOOTS })
+	raid:Advance(3)
+	Answer(raider, 1, "need")
+	raid:Advance(0.2)
+	ml.ns.LootSession.End()
+	Loot(raid, ml, { CHOKER }, "Creature-0-4372-409-12-11982-000081")
+	raid:Advance(5)
+	eq(Count(ml, "L"), 0)
+	eq(next(Session(council).items[1].answers), nil)
+	-- Ended with none after it: nothing either, and no error.
+	Answer(raider, 1, "need")
+	raid:Advance(0.2)
+	ml.ns.LootSession.End()
+	raid:Advance(5)
+	eq(Count(ml, "L"), 0)
+end)
+
+councilTest("the log picks up what a saved session had awarded before there was one", function()
+	local raid, ml = Raid()
+	Loot(raid, ml, { BOOTS, CHOKER })
+	Award(ml, 1, RAIDER)
+	raid:Advance(1)
+	local late, saved = Reload(raid, 1, true)
+	saved.lootLog = nil -- as 0.1.16 saved it
+	local alone = Solo(Options(3), Copy(saved)) -- a copy on one who has left the raid
+	same(Logged(alone), { BOOTS .. " Wren ?" })
+	eq(alone.ns.LootLog.Sessions()[1].items[1].by, "Corin")
+	late:Load(ROOT, saved)
+	raid:Advance(1)
+	same(Logged(late), { BOOTS .. " Wren ?" })
+	-- A session's items without a winner never take a line out of the log at login.
+	late, saved = Reload(raid, 1, true)
+	saved.lootSession.session.items[1].award = nil
+	late:Load(ROOT, saved)
+	raid:Advance(1)
+	same(Logged(late), { BOOTS .. " Wren ?" })
+end)
+
+councilTest("the log's window: sessions under their day and instances; search; tooltip; Shift-click", function()
+	local raid, ml, council, raider = Raid()
+	Tick(ml, COUNCIL)
+	local L = council.ns.L
+	council.env.SlashCmdList.TIMMYUISETTINGS("lc log")
+	local shown = council.ns.LootLogWindow.Shown()
+	ok(shown.shown)
+	same({ shown.title, shown.subtitle, shown.empty }, { "Loot Council Log", "", L.LC_LOG_EMPTY })
+	for _, w in ipairs(raid.worlds) do
+		w:Zone({ name = "Molten Core", type = "raid", map = 409 })
+	end
+	ml:Fire("ENCOUNTER_END", 663, "Lucifron", 9, 40, 1)
+	raid:Advance(1)
+	Loot(raid, ml, { BOOTS, CHOKER })
+	Answer(raider, 1, "need")
+	raid:Advance(3)
+	Award(council, 1, RAIDER)
+	raid:Advance(1)
+	shown = council.ns.LootLogWindow.Shown()
+	eq(shown.subtitle, "1 item", "the open window keeps up")
+	Award(council, 2, COUNCIL)
+	for _, w in ipairs(raid.worlds) do
+		w:Zone({ name = "Onyxia's Lair", type = "raid", map = 249 })
+	end
+	raid:Advance(16 * 60, 5)
+	Loot(raid, ml, { BAND }, "Creature-0-4372-409-12-11982-000031")
+	Award(council, 3, RAIDER)
+	raid:Advance(1)
+	local first = council.env.time()
+	ml.ns.LootSession.End()
+	Days(raid, 1)
+	Loot(raid, ml, { BELT }, "Creature-0-4372-409-12-11982-000032")
+	Award(ml, 1, COUNCIL)
+	raid:Advance(1)
+	shown = council.ns.LootLogWindow.Shown()
+	local function Day(when)
+		return (os.date("%A, %B ", when) .. tonumber(os.date("%d", when))):upper()
+	end
+	same(shown.titles, {
+		Day(council.env.time()) .. "  ·  ONYXIA'S LAIR",
+		Day(first) .. "  ·  MOLTEN CORE, ONYXIA'S LAIR",
+	})
+	eq(shown.subtitle, "4 items")
+	eq(shown.empty, "")
+	local function Rows()
+		local out = {}
+		for index, row in ipairs(council.ns.LootLogWindow.Shown().rows) do
+			out[index] = row.item:match("%[(.-)%]") .. " | " .. row.from .. " | " .. row.winner .. " | " .. row.answer
+		end
+		return out
+	end
+	local wren, brenna = Colored(council, "Wren", "MAGE"), Colored(council, "Brenna", "PRIEST")
+	same(Rows(), {
+		"Arcanist Belt | Onyxia's Lair | " .. brenna .. " | ",
+		"Arcanist Boots | Lucifron | " .. wren .. " | Need",
+		"Choker of Enlightenment | Lucifron | " .. brenna .. " | ",
+		"Cauterizing Band | Onyxia's Lair | " .. wren .. " | ",
+	})
+	eq(shown.titles[1] ~= nil and shown.rows[1].y, -22, "each session under its title")
+	same({ shown.rows[2].y, shown.rows[3].y }, { -(22 + 24 + 10 + 22), -(22 + 24 + 10 + 22 + 24) })
+	-- The search: every word, in any of the item, the winner, the boss and the instance.
+	local box = shown.box
+	local function Search(text)
+		box:SetText(text)
+		return council.ns.LootLogWindow.Shown()
+	end
+	eq(Search("WREN").subtitle, "2 of 4")
+	eq(#council.ns.LootLogWindow.Shown().titles, 1, "a session with nothing found goes")
+	eq(Search("wren onyxia").subtitle, "1 of 4")
+	eq(Search("lucifron boots").subtitle, "1 of 4")
+	eq(Search("arcanist").subtitle, "2 of 4")
+	eq(Search("(%a").empty, L.LC_LOG_NOTHING, "as typed, no patterns")
+	eq(council.ns.LootLogWindow.Shown().subtitle, "0 of 4")
+	eq(Search("  ").subtitle, "4 items")
+	-- A row's tooltip: the item, the winner's answer and roll, who awarded it.
+	local row = council.ns.LootLogWindow.Shown().rows[2].frame
+	council.tooltip = {}
+	council:Hover(row)
+	local entry = council.ns.LootLog.Sessions()[2].items[1]
+	same(council.tooltip[2], { "SetHyperlink", entry.link })
+	same({ council.tooltip[4][2], council.tooltip[4][3] }, { wren, "Need, rolled " .. entry.roll })
+	local at = os.date("%A, %B ", entry.at) .. tonumber(os.date("%d", entry.at)) .. ", " .. council.ns.Clock(entry.at)
+	same({ council.tooltip[5][2], council.tooltip[5][3] }, { L.LC_LOG_BY:format("Brenna"), at })
+	eq(council.tooltip[6][1], "Show")
+	same({ row.answer:GetTextColor() }, { 0.4, 0.86, 0.4, 1 }, "Need in green")
+	eq(row.icon:GetTexture(), council.ns.ItemIcon(BOOTS))
+	row:Click("LeftButton")
+	eq(council.linked, nil, "a plain click does nothing")
+	council.shift = true
+	row:Click("LeftButton")
+	eq(council.linked, entry.link, "Shift-click links it")
+	council.shift = nil
+	-- Opened again: everything. The council window's Log opens and shuts it.
+	box:SetText("wren")
+	council.env.SlashCmdList.TIMMYUI("lc log")
+	ok(not council.ns.LootLogWindow.IsShown())
+	Board(council).buttons.log:Click()
+	shown = council.ns.LootLogWindow.Shown()
+	ok(shown.shown)
+	same({ shown.subtitle, shown.box:GetText() }, { "4 items", "" })
+	Board(council).buttons.log:Click()
+	ok(not council.ns.LootLogWindow.IsShown())
+	-- Between sessions the council window still has it, for a raider too.
+	ml.ns.LootSession.End()
+	raid:Advance(1)
+	raider.env.SlashCmdList.TIMMYUI("lc")
+	ok(raider.ns.LootBoard.Shown().buttons.log)
+end)
+
+councilTest("a long log: only the rows in view exist; another year's sessions say so", function()
+	local log = {}
+	for number = 1, 40 do
+		local items = {}
+		for index = 1, 25 do
+			items[index] =
+				{ link = "item:16800", quality = 4, name = "Raider " .. index, winner = "G" .. index, at = 0 }
+		end
+		log[number] = { id = tostring(number), ml = ML, started = 1700000000 + number * 86400, items = items }
+	end
+	local w, ns = Solo({}, { lootLog = log })
+	ns.LootLogWindow.Show()
+	local shown = ns.LootLogWindow.Shown()
+	eq(shown.subtitle, "1000 items")
+	eq(#shown.rows, 16, "what fits")
+	ok(shown.titles[1]:find(", 2023$"), shown.titles[1])
+	eq(shown.rows[1].winner, "Raider 1")
+	local frame = shown.frame
+	ok(frame ~= nil and shown.range > 0)
+	w.env.TimmyUILootLog = nil
+	ns.LootLogWindow.Show()
+	-- Scrolled to the end: the oldest session's last raider.
+	local scroll = shown.rows[1].frame.parent.parent
+	for _ = 1, 400 do
+		scroll.scripts.OnMouseWheel(scroll, -1)
+	end
+	shown = ns.LootLogWindow.Shown()
+	eq(shown.offset, shown.range)
+	eq(shown.rows[#shown.rows].winner, "Raider 25")
+	ok(#shown.rows <= 17, "the same few rows")
+	-- A search starts at the top; an item saved without its link is found by its name.
+	shown.box:SetText("arcanist boots raider 13")
+	shown = ns.LootLogWindow.Shown()
+	eq(shown.offset, 0)
+	eq(shown.subtitle, "40 of 1000")
+	eq(shown.rows[1].item, "|cffa335ee[Arcanist Boots]|r")
+	shown.box:SetText("")
+	-- The box over the list, inside the window's edges.
+	same({ shown.box:GetPoint(1) }, { "TOPLEFT", frame, "TOPLEFT", 14, -38 })
+	same({ shown.box:GetWidth(), frame:GetWidth(), frame:GetHeight() }, { 640, 677, 38 + 36 + 384 + 14 })
+end)
+
+councilTest("a saved log that isn't right: what can be read shows, and nothing of it is dropped", function()
+	local good = { link = "item:16800", name = "Ana Brindle", winner = "G", class = "PRIEST" }
+	local log = {
+		{
+			id = "1",
+			ml = ML,
+			started = 1700000000,
+			items = { good, "nonsense", { name = "no item" }, { link = "item:1" } },
+		},
+		"nonsense",
+		{ id = "2", ml = ML },
+		{
+			items = {
+				[40] = { link = "item:17109", name = "Brenna Vale" },
+				[7] = good,
+				[23] = { link = "item:16802", name = "Corin Pell" },
+			},
+		},
+	}
+	local w, ns = Solo({}, { lootLog = log })
+	ns.LootLogWindow.Show()
+	local shown = ns.LootLogWindow.Shown()
+	eq(shown.subtitle, "4 items")
+	same(Logged(w), {
+		"16800 Ana Brindle ?",
+		"16800 Ana Brindle ?",
+		"16802 Corin Pell ?",
+		"17109 Brenna Vale ?",
+	}, "each session's in the order they dropped")
+	same({ shown.rows[1].from, shown.rows[1].answer }, { "", "" })
+	w:Hover(shown.rows[1].frame) -- no roll, nobody who awarded it, no time: no error
+	eq(#w.env.TimmyUIDB.lootLog, 4)
+	eq(#w.env.TimmyUIDB.lootLog[1].items, 4)
+	-- No log at all in there: an empty one.
+	w, ns = Solo({}, { lootLog = "nonsense" })
+	ns.LootLogWindow.Show()
+	eq(ns.LootLogWindow.Shown().empty, ns.L.LC_LOG_EMPTY)
+	same(w.env.TimmyUIDB.lootLog, {})
+end)
+
+councilTest("a test session's awards: in the log's window while it's on, never saved, and said only to you", function()
+	local w, ns = Solo()
+	local L = ns.L
+	w.env.SlashCmdList.TIMMYUI("council test")
+	w.printed = {}
+	Award(w, 1, "Test-3")
+	w:Advance(1)
+	local link = ns.LootSession.Current().items[1].link
+	same(w.printed, { PREFIX .. L.LC_TEST_SAYS:format("Thandor Ashby won " .. link) })
+	same(w.sent, {})
+	ns.LootLogWindow.Show()
+	local shown = ns.LootLogWindow.Shown()
+	same(shown.titles, { "TEST  ·  MOLTEN CORE" }, "on top")
+	eq(shown.rows[1].winner, Colored(w, "Thandor Ashby", "DRUID"))
+	same(w.env.TimmyUIDB.lootLog, {}, "not kept")
+	ns.LootSession.End()
+	w:Advance(1)
+	eq(ns.LootLogWindow.Shown().empty, L.LC_LOG_EMPTY, "gone with the session")
 end)
 
 councilTest("trust: items, rolls, awards and the end only from the master looter", function()
@@ -897,6 +1896,47 @@ councilTest("/tui council test: not while a real session is on", function()
 	ok(not Session(council).test)
 end)
 
+councilTest("the log's files missing until a restart: awards work, the log catches up with the session", function()
+	local worlds = {
+		World.new(Options(
+			1,
+			{ missingFiles = {
+				["LootCouncil\\Log.lua"] = true,
+				["LootCouncil\\LogWindow.lua"] = true,
+			} }
+		)),
+		World.new(Options(2)),
+		World.new(Options(3)),
+	}
+	local raid = World.LinkClients(worlds, "raid")
+	raid:SetLeader(ML)
+	raid:SetMasterLoot(ML, 4)
+	for _, w in ipairs(worlds) do
+		w:Load(ROOT)
+		Defaults(w)
+	end
+	worlds[1].ns.Set("lootCouncilRun", true)
+	checked[#checked + 1] = raid
+	raid:Advance(5)
+	local ml = worlds[1]
+	Loot(raid, ml, { BOOTS })
+	Award(ml, 1, RAIDER)
+	raid:Advance(1)
+	eq(Winner(raid, 1), RAIDER)
+	eq(#Said(ml), 1)
+	local line = PREFIX .. ml.ns.L.RESTART_NEEDED
+	ml.printed = {}
+	Board(ml).buttons.log:Click()
+	ml.env.SlashCmdList.TIMMYUISETTINGS("lc log")
+	same(ml.printed, { line, line })
+	-- The game started again: every file is there.
+	worlds[1].options.missingFiles = nil
+	ml = Reload(raid, 1)
+	same(Logged(ml), { BOOTS .. " Wren ?" })
+	ml.env.SlashCmdList.TIMMYUISETTINGS("lc log")
+	ok(ml.ns.LootLogWindow.IsShown())
+end)
+
 councilTest("the settings page: the council, the windows and a test session", function()
 	local raid, ml = Raid(2)
 	ml.menu = nil
@@ -1042,6 +2082,22 @@ councilTest("the game refusing a message: tried again until it goes, or dropped 
 	raider.addonResult = nil
 	raid:Advance(3)
 	eq(Session(ml).items[2].answers[RAIDER], nil)
+	-- The ones behind it go on.
+	raider.addonResult = World.ADDON_RESULT.GeneralError
+	raider.ns.LootSession.Answer(2, "need", "lost")
+	raider.ns.LootSession.Answer(2, "need", "behind it")
+	local send = raider.env.C_ChatInfo.SendAddonMessage
+	raider.env.C_ChatInfo.SendAddonMessage = function(prefix, text, channel)
+		if text:find("behind it", 1, true) then
+			raider.addonResult = nil
+		end
+		return send(prefix, text, channel)
+	end
+	raid:Advance(17)
+	raider.env.C_ChatInfo.SendAddonMessage = send
+	raider.addonResult = nil
+	eq(Comm.Pending(), 0)
+	eq(Session(ml).items[2].answers[RAIDER].note, "behind it", "sent as soon as the one before it is given up")
 	-- Not in a group, as the game says: dropped at once.
 	raider.addonResult = World.ADDON_RESULT.NotInGroup
 	raider.ns.LootSession.Answer(3, "pass")

@@ -3899,7 +3899,9 @@ function World:BuildGroupContent()
 	env.ResetInstances = function()
 		w.resets = w.resets + 1
 	end
-	-- Party chat: what was sent, unless the game refuses (chatRestricted: dropped quietly).
+	-- Group chat: what was sent, unless the game refuses (chatRestricted: dropped quietly). An addon error: in a
+	-- chat lockdown (w.chatLockdown), over 255 letters, or where you can't say it (a raid warning without being
+	-- the raid's leader or an assistant).
 	self.sent = {}
 	env.C_ChatInfo = {
 		SendChatMessage = function(message, chatType)
@@ -3908,9 +3910,24 @@ function World:BuildGroupContent()
 			if w.chatRestricted then
 				return
 			end
-			table.insert(w.sent, chatType .. ": " .. message)
+			local raid = chatType == "RAID" or chatType == "RAID_WARNING"
+			local officer = env.UnitIsGroupLeader("player") or env.UnitIsGroupAssistant("player")
+			if w.chatLockdown or #message > 255 then
+				table.insert(w.errors, "SendChatMessage refused: " .. message)
+			elseif (raid and w.group ~= "raid") or (chatType == "RAID_WARNING" and not officer) then
+				table.insert(w.errors, "can't say in " .. chatType .. ": " .. message)
+			else
+				table.insert(w.sent, chatType .. ": " .. message)
+			end
+		end,
+		InChatMessagingLockdown = function()
+			return w.chatLockdown == true
 		end,
 	}
+	-- A boss fight (w.encounter).
+	env.IsEncounterInProgress = function()
+		return w.encounter == true
+	end
 	-- Loot history: drops by "encounterID:lootListKey"; the encounters they came from, in the
 	-- order they began (w.encounterNames[encounterID] names one).
 	self.drops = {}
@@ -6127,9 +6144,6 @@ function World:BuildGuild()
 			return w.guild.clubId
 		end,
 	}
-	env.C_ChatInfo.InChatMessagingLockdown = function()
-		return w.chatLockdown == true
-	end
 	env.C_CreatureInfo = {
 		GetClassInfo = function(id)
 			local file = GUILD_CLASSES[id]
@@ -6595,7 +6609,7 @@ local function TradeTimeText(seconds)
 end
 
 -- Master loot: w.lootMethod = { method (Enum.LootMethod), ml = the master looter's GUID } (w:SetMasterLoot),
--- its threshold w.lootThreshold (2 unless set); w.leader, the group leader's GUID.
+-- its threshold w.lootThreshold (2 unless set); w.leader, the group leader's GUID, and w.assistants.
 -- The loot window (w:OpenLoot): w.lootSlots, w.lootQuality and w.lootSources (the corpse's GUID,
 -- unless w.noLootSources) by slot.
 -- Addon messages: w.addonSent = { { prefix, text, channel, at } } that this client sent. The game's
@@ -6650,6 +6664,12 @@ function World:BuildLootCouncil()
 	env.UnitIsGroupLeader = function(unit)
 		local guid = env.UnitGUID(unit)
 		return w.group ~= "none" and guid ~= nil and guid == w.leader
+	end
+	-- The raid's assistants: w.assistants = { [GUID] = true } (bus:SetAssistants).
+	self.assistants = {}
+	env.UnitIsGroupAssistant = function(unit)
+		local guid = env.UnitGUID(unit)
+		return w.group == "raid" and guid ~= nil and w.assistants[guid] == true
 	end
 	-- The loot window.
 	self.lootQuality, self.lootSources = {}, {}
@@ -6844,6 +6864,7 @@ function Bus:Relink()
 		end
 		w.bus = self
 		w.leader = self.leader
+		w.assistants = self.assistants or {}
 		if self.masterLoot then
 			w.lootMethod = self.masterLoot.guid and { method = 2, ml = self.masterLoot.guid } or { method = 3 }
 			w.lootThreshold = self.masterLoot.threshold
@@ -6883,6 +6904,18 @@ function Bus:SetLeader(guid)
 	for _, w in ipairs(self.worlds) do
 		w.leader = guid
 		w:Fire("PARTY_LEADER_CHANGED")
+	end
+end
+
+-- The raid's assistants on every client, `guids`.
+function Bus:SetAssistants(guids)
+	self.assistants = {}
+	for _, guid in ipairs(guids) do
+		self.assistants[guid] = true
+	end
+	for _, w in ipairs(self.worlds) do
+		w.assistants = self.assistants
+		w:Fire("GROUP_ROSTER_UPDATE")
 	end
 end
 

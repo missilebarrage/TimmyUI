@@ -887,7 +887,7 @@ and on the master looter tick Loot > **Run the loot council**.
       corpse is looted: the note stays on its item.
 - [ ] Council: the raid leader (or the master looter) ticks a member; that member's `/tui council` shows
       the answers. A raider who isn't on it gets their own list and a chat line instead.
-- [ ] The master looter right-clicks a raider > Award: every window shows the winner; the winner gets a
+- [ ] The master looter clicks a raider > Award: every window shows the winner; the winner gets a
       chat line and can't change their answer. Clear award: open again.
 - [ ] Right-click an item > Remove: gone from the raiders' windows; Put back brings it back.
 - [ ] Master looter: loot the item, open a trade with the winner: it is put in the trade window (a chat
@@ -945,4 +945,25 @@ New files: restart the game fully (not just /reload).
 - [ ] Click the padlock: open and amber. Now a click uses the elixir. Close the window and open it again: locked.
 - [ ] In a dungeon or a raid: the padlock is open and white, and a click uses items as before.
 - [ ] Lock it in there: it stays locked after closing the window and after a fight. Leave and go back in: unlocked.
+- [ ] No errors in BugSack.
+
+## 52. Loot council: council awards, the raid warning and the log
+
+New files: restart the game fully (not just /reload). The master looter and the council member need this version.
+
+- [ ] Alone: `/timmy lc test`, click a raider, Award: the item's line names them, and a chat line only you see
+      says "Raid warning: ... won [...]". Log (the window's button): the item under "Test"; End session: gone.
+- [ ] In a raid, a council member who isn't the master looter points at a raider in the Loot Council window:
+      "Click to award." Click, Award: "Asking <master looter>..." for a moment, then every window shows the
+      winner, who gets a chat line.
+- [ ] One raid warning for it, "<name> won [item]", from the council member if they are the leader or an
+      assistant, else from the master looter. The master looter's own awards: from them.
+- [ ] The item to someone else: "Correction: <name> won [item]". Clear award: no message.
+- [ ] Award during a boss fight: the raid warning comes after the fight.
+- [ ] Announce winners off: no raid warning for your awards.
+- [ ] Log, or `/timmy lc log`: tonight's session on top under its day and instance, with item, boss, winner and
+      Need or OS. Type a raider's name, then an instance after it: only those items. Point at a row: the item,
+      the roll, who awarded it.
+- [ ] End session, /reload, log out and in, another character: the log is still there.
+- [ ] The master looter trades an item to its winner: the council's windows say "(traded)" too.
 - [ ] No errors in BugSack.

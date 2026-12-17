@@ -272,6 +272,7 @@ local function Loot()
 		Header(L.LOOT_COUNCIL),
 		Toggle("lootCouncil", L.OPTION_LC_POPUPS, L.OPTION_LC_POPUPS_TOOLTIP),
 		Toggle("lootCouncilRun", L.OPTION_LC_RUN, L.OPTION_LC_RUN_TOOLTIP),
+		Toggle("lootCouncilAnnounce", L.OPTION_LC_ANNOUNCE, L.OPTION_LC_ANNOUNCE_TOOLTIP),
 		Button(
 			L.OPTION_LC_COUNCIL,
 			L.BUTTON_LC_COUNCIL,

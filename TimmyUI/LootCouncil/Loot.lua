@@ -273,8 +273,7 @@ local function Closed()
 	for _, entry in ipairs(done) do
 		local item = session and session.items[entry.index]
 		if item and Loot.Count(entry.link) < entry.count then
-			item.traded = true
-			ns.Fire("LOOT_COUNCIL_CHANGED", "award", entry.index)
+			Session.Traded(entry.index)
 		end
 	end
 end

@@ -5,23 +5,27 @@
 --           the council and the master looter keep them, everyone else only their own;
 --   rolls   the master looter's TimmyUI rolls 1-100 for a raider's first Need or OS on an item (a changed
 --           answer keeps it), for ties; the council sees them;
---   awards  who gets an item, for everyone to see;
+--   awards  who gets an item, for everyone to see, as the master looter or a council member decided: a
+--           council member's pick goes to the master looter's TimmyUI, which gives the item, so that two
+--           picks at once end up the same for all. Whoever decided tells the raid in a raid warning (who
+--           can't: the master looter for them), and every TimmyUI writes it in its log (Log.lua);
 --   council the raid members the master looter or the raid leader picked.
--- A session belongs to the master looter who started it: only they announce, roll, award or end, also once
--- the loot method changes (group loot for trash, say). A new one needs the master looter (or the raid
+-- A session belongs to the master looter who started it: only they announce items, roll, give or end, also
+-- once the loot method changes (group loot for trash, say). A new one needs the master looter (or the raid
 -- leader). The council comes from its master looter or the raid leader. Anyone in the group may answer.
 --
--- After a /reload (or joining late) a TimmyUI says hello: the master looter sends the session to one
--- that lacks it, raiders send again what they answered in the last 5 minutes (a master looter or council
--- member may have missed it), and the master looter the rolls of those. Sync (a council member) asks the
--- master looter for every answer on items not yet awarded.
+-- After a /reload (or joining late, or missing an item) a TimmyUI says hello, with how many items it has:
+-- the master looter sends what it lacks, from the whole session to the winners so far; raiders send again
+-- what they answered in the last 5 minutes (a master looter or council member may have missed it), and the
+-- master looter the rolls of those. Sync (a council member) asks the master looter for every answer on
+-- items not yet awarded.
 --
 -- TimmyUIDB.lootSession = { council = { [GUID] = name } (the council this account sets as master looter or
 -- raid leader), session = { id, ml (GUID), mlName, started, test, council = { [GUID] = name }, items = {
 -- { link, quality, from (the boss), place (the instance, or out in the world the zone, where it dropped), drop
 -- (the index of the first item of its corpse: the items one corpse dropped share it), added, removed, award
--- (GUID), awardName, awardClass, source (the corpse's GUID, the master looter's), traded (the holder's),
--- answers = { [GUID] = answer } } },
+-- (GUID), awardName, awardClass, awardBy (the GUID of who decided), source (the corpse's GUID, the master
+-- looter's), traded, answers = { [GUID] = answer } } },
 -- mine = { [index] = { answer, note, gear, at } }, seen (the items your window had shown when it last
 -- closed: those after it are new) } }. An answer: { answer ("need", "os" or "pass"), note, gear (item strings),
 -- roll, at, name, class }.
@@ -36,9 +40,12 @@ ns.LootSession = Session
 local KEEP = 12 * 3600 -- a session older than this is dropped
 local RECENT = 5 * 60 -- answers sent again after someone's /reload
 local AGAIN = 30 -- seconds at least between two such re-sends
-local STATE_AGAIN = 15 -- seconds at least between two sends of the whole session
+local HELLO_BATCH = 2 -- seconds the answer to a hello waits, for the next ones' too
+local STATE_AGAIN = 15 -- seconds at least between two such answers
 local ROLL_BATCH = 2 -- seconds new rolls wait, to go out together
 local COUNCIL_BATCH = 2 -- seconds a council change waits, for the next ticks to go with it
+local REPLY = 8 -- seconds a council member's pick waits for the master looter's word
+local GAP = 3 -- seconds an item that never came is waited for, before asking for it
 Session.MAX_NOTE = 100
 local ANSWERS = { N = "need", O = "os", P = "pass" } -- as sent (TimmyUI 0.1.10 and older knows N and P only)
 local CODES = { need = "N", os = "O", pass = "P" }
@@ -75,8 +82,9 @@ local SLOTS = {
 local data -- TimmyUIDB.lootSession
 local rolls = {} -- the master looter's rolls waiting to go out: [index] = { [GUID] = roll }
 local rollsDue = false
-local councilDue = false
-local resent, stateSent = -AGAIN, -STATE_AGAIN -- GetTime of the last re-send, of the last whole session sent
+local councilDue, gapDue = false, false
+local lacking -- the first item that someone who said hello lacks, while the answer is due (the master looter's)
+local resent, stateSent = -AGAIN, -STATE_AGAIN -- GetTime of the last re-send, of the last answer to a hello
 local wasInGroup = false
 
 local function Changed(what, index)
@@ -189,10 +197,29 @@ local function Send(kind, ...)
 	end
 end
 
+-- `parts` to the group, joined by ";" after the fields `...`, in as many messages of `kind` as it takes.
+local function SendList(parts, kind, ...)
+	local fields = { ... }
+	local last = #fields + 1
+	for _, part in ipairs(parts) do
+		local before = fields[last]
+		fields[last] = before and before .. ";" .. part or part
+		if before and Comm.Length(kind, unpack(fields)) > Comm.MAX then
+			fields[last] = before
+			Send(kind, unpack(fields))
+			fields[last] = part
+		end
+	end
+	if fields[last] then
+		Send(kind, unpack(fields))
+	end
+end
+
 ------------------------------------------------------------------------------
 -- The session
 
 local function NewSession(id, ml, mlName)
+	rolls = {} -- another session's
 	data.session = {
 		id = id,
 		ml = ml,
@@ -224,10 +251,12 @@ local function SendCouncil(id, council)
 end
 
 -- An item to the group, shortened to fit if need be: without its boss, then its place, then with its item
--- string for its link. The place and the drop come last (older TimmyUIs don't read them).
+-- string for its link. The place, the drop and whether it's taken out come last (older TimmyUIs don't read
+-- them all).
 local function SendItem(session, index)
 	local item = session.items[index]
-	local fields = { item.quality or "", item.from or "", item.link, item.place or "", item.drop or "" }
+	local out = item.removed and 1 or ""
+	local fields = { item.quality or "", item.from or "", item.link, item.place or "", item.drop or "", out }
 	local function Fits()
 		return Comm.Length("I", session.id, index, unpack(fields)) <= Comm.MAX
 	end
@@ -243,22 +272,81 @@ local function SendItem(session, index)
 	Send("I", session.id, index, unpack(fields))
 end
 
--- The whole session, to one who lacks it: the header, the council, the items and their awards.
-local function SendState(session)
-	if GetTime() - stateSent < STATE_AGAIN then
+-- Item `index`'s winner to the group, with who decided and (for one who doesn't find them in the group) the
+-- winner's name and class. `known`: not new, sent for someone who missed it.
+local function SendAward(session, index, known)
+	local item = session.items[index]
+	local by, name, class = item.awardBy or "", item.awardName or "", item.awardClass or ""
+	Send("A", session.id, index, item.award or "", by, known and 1 or "", name, class)
+end
+
+-- All of item `index`, for someone who lacks it.
+local function SendWhole(session, index)
+	local item = session.items[index]
+	SendItem(session, index)
+	if item.award then
+		SendAward(session, index, true)
+	end
+	if item.removed then
+		Send("X", session.id, index, 1)
+	end
+	if item.traded then
+		Send("T", session.id, index)
+	end
+end
+
+-- How the items up to number `last` stand, for someone who has them, a few to a message: the winner (one who
+-- has left the group by name, too), + once they have it, ! taken out.
+local function SendStanding(session, last)
+	local parts = {}
+	for index = 1, last do
+		local item = session.items[index]
+		local marks = (item.traded and "+" or "") .. (item.removed and "!" or "")
+		parts[index] = index .. "=" .. (item.award or "") .. marks
+		if item.award and not Comm.Member(item.award) then
+			SendAward(session, index, true)
+		end
+	end
+	SendList(parts, "B", session.id)
+end
+
+-- Answers the hellos of the last moment: the council, the items from the first one that somebody lacks on,
+-- and how those before it stand. Each as it is when its turn comes: what happens now goes first.
+local function SendState()
+	local first = lacking
+	lacking = nil
+	local session = Session.Current()
+	if not (session and Session.IsMine()) then
 		return
 	end
 	stateSent = GetTime()
-	Send("S", session.id)
-	SendCouncil(session.id, session.council)
-	for index, item in ipairs(session.items) do
-		if not item.removed then
-			SendItem(session, index)
-			if item.award then
-				Send("A", session.id, index, item.award)
+	local function Soon(send, number)
+		Comm.Idle(function()
+			if session == Session.Current() then
+				send(session, number)
 			end
-		end
+		end)
 	end
+	if first == 1 then
+		Soon(function()
+			Send("S", session.id)
+		end)
+	end
+	Soon(function()
+		SendCouncil(session.id, session.council)
+	end)
+	for index = first, #session.items do
+		Soon(SendWhole, index)
+	end
+	Soon(SendStanding, first - 1)
+end
+
+-- Someone's hello: they lack the items from number `first` on.
+local function StateLater(first)
+	if not lacking then
+		C_Timer.After(math.max(HELLO_BATCH, stateSent + STATE_AGAIN - GetTime()), SendState)
+	end
+	lacking = math.min(lacking or first, first)
 end
 
 --- Starts a session (the master looter, as the first item comes), with the council you set.
@@ -298,16 +386,8 @@ function Session.AddItem(link, quality, from, place, drop)
 	return index
 end
 
---- Takes item `index` out of the session (`removed` false: puts it back).
-function Session.Remove(index, removed)
-	local session = Session.Current()
-	local item = session and session.items[index]
-	if item and Session.IsMine() then
-		item.removed = removed ~= false or nil
-		Send("X", session.id, index, item.removed and 1 or 0)
-		Changed("item", index)
-	end
-end
+------------------------------------------------------------------------------
+-- Awards
 
 -- A test session's made-up raider.
 local function Rostered(session, guid)
@@ -319,19 +399,170 @@ local function Rostered(session, guid)
 	return nil
 end
 
---- Gives item `index` to the raid member with GUID `guid` (nil: nobody yet).
+-- The name of the council member or master looter with GUID `guid`, in the group or no longer; nil: not known.
+local function NameOf(session, guid)
+	local member = guid and Comm.Member(guid)
+	if member then
+		return member.name
+	end
+	local name = guid and (guid == session.ml and session.mlName or session.council[guid])
+	return name ~= "?" and name or nil -- "?": one who had left before you joined
+end
+
+-- Who has item `index` now, to the log (which is missing until a restart when it came with an update
+-- installed while the game ran).
+local function Record(session, index)
+	if ns.LootLog then
+		ns.LootLog.Keep(session, index, NameOf(session, session.items[index].awardBy))
+	end
+end
+
+-- Item `index` goes to `guid` (nil: nobody yet), as `by` decided (a GUID; nil: not known); `name` and `class`
+-- for a winner this TimmyUI doesn't know. Returns whether that is new, and whether someone else had it before.
+local function SetAward(session, index, guid, by, name, class)
+	local item = session.items[index]
+	local asked = item.asked
+	item.asked = nil
+	if item.award == guid then
+		if asked then
+			Changed("award", index)
+		end
+		return false
+	end
+	local answer = guid and item.answers[guid]
+	local member = guid and (Comm.Member(guid) or Rostered(session, guid)) or { name = name, class = class }
+	item.award, item.awardBy = guid, guid and by or nil
+	item.awardName = guid and (answer and answer.name or member.name or "?") or nil
+	item.awardClass = guid and (answer and answer.class or member.class) or nil
+	local before = item.told
+	item.told = guid or before
+	Record(session, index)
+	Changed("award", index)
+	return true, guid ~= nil and before ~= nil and before ~= guid
+end
+
+-- Whether `unit` may send raid warnings: the raid's leader, or an assistant.
+local function MayWarn(unit)
+	return Plain(UnitIsGroupLeader(unit), "boolean") == true or Plain(UnitIsGroupAssistant(unit), "boolean") == true
+end
+
+-- Whose TimmyUI tells the raid of an award `by` made: theirs, or the master looter's when only they may
+-- send raid warnings.
+local function Teller(session, by)
+	for _, guid in ipairs({ by, session.ml }) do
+		local member = Comm.Member(guid)
+		if member and MayWarn(member.unit) then
+			return guid
+		end
+	end
+	return by
+end
+
+-- An item as chat takes it: its link, or its name while the game doesn't know the link.
+local function ChatLink(link)
+	if link:find("|h%[") then
+		return link
+	end
+	local id = Session.ItemID(link)
+	return Plain(select(2, C_Item.GetItemInfo(link)), "string")
+		or "[" .. (id and (ns.ItemName(id) or L.UNKNOWN_ITEM:format(id)) or "?") .. "]"
+end
+
+-- Tells the raid who won `item`, when that's yours to do: in a raid warning, or in raid chat when neither
+-- you nor the master looter may send one; a party in party chat. `corrects`: someone else had it before. A
+-- test session's only to you.
+local function Announce(session, item, by, corrects)
+	if not ns.db.lootCouncilAnnounce then
+		return
+	end
+	local winner = item.award
+	local function Text()
+		local text = L.LC_ANNOUNCE:format(item.awardName, ChatLink(item.link))
+		return corrects and L.LC_CORRECTION:format(text) or text
+	end
+	if session.test then
+		ns.Print(L.LC_TEST_SAYS:format(Text()))
+	elseif Teller(session, by) == Comm.Me() then
+		Comm.Say(function()
+			-- A boss fight may have held it back: only if it still stands.
+			if item.award ~= winner or item.removed or not IsInGroup() then
+				return nil
+			end
+			return Text(), IsInRaid() and (MayWarn("player") and "RAID_WARNING" or "RAID") or "PARTY"
+		end)
+	end
+end
+
+-- The master looter's TimmyUI gives item `index` to `guid` (nil: to nobody yet), as `by` decided.
+local function Give(session, index, guid, by)
+	local new, corrects = SetAward(session, index, guid, by)
+	SendAward(session, index)
+	if new and guid then
+		Announce(session, session.items[index], by, corrects)
+	end
+end
+
+-- A council member's pick: to the master looter's TimmyUI, which gives the item. Without a word from it in a
+-- few seconds (once the pick is out: a boss fight holds it back), you're told.
+local function Ask(session, index, guid)
+	local item = session.items[index]
+	local asked = {}
+	item.asked = asked
+	Send("D", session.id, index, guid or "")
+	local function Check()
+		if item.asked ~= asked or session ~= Session.Current() then
+			return
+		elseif Comm.Pending() > 0 then
+			C_Timer.After(REPLY, Check)
+			return
+		end
+		item.asked = nil
+		ns.Print(L.LC_NO_REPLY:format(session.mlName or "?"))
+		Changed("award", index)
+	end
+	C_Timer.After(REPLY, Check)
+	Changed("award", index)
+end
+
+--- Gives item `index` to the raider with GUID `guid` (nil: to nobody yet): the master looter, or a council
+--- member through them (item.asked is set until they answer). Returns whether that's yours to do.
 function Session.Award(index, guid)
 	local session = Session.Current()
 	local item = session and session.items[index]
-	if not (item and Session.IsMine()) then
-		return
+	if not (item and Session.IsCouncil()) or item.removed or item.traded then
+		return false
 	end
-	local answer = guid and item.answers[guid]
-	local member = guid and (Comm.Member(guid) or Rostered(session, guid))
-	item.award, item.awardName = guid, guid and (answer and answer.name or member and member.name or "?") or nil
-	item.awardClass = guid and (answer and answer.class or member and member.class) or nil
-	Send("A", session.id, index, guid or "")
-	Changed("award", index)
+	if Session.IsMine() then
+		Give(session, index, guid, Comm.Me())
+	else
+		Ask(session, index, guid)
+	end
+	return true
+end
+
+--- Item `index` left your bags in a trade with its winner. The master looter tells everyone.
+function Session.Traded(index)
+	local session = Session.Current()
+	local item = session and session.items[index]
+	if item then
+		item.traded = true
+		if Session.IsMine() then
+			Send("T", session.id, index)
+		end
+		Changed("award", index)
+	end
+end
+
+--- Takes item `index` out of the session (`removed` false: puts it back).
+function Session.Remove(index, removed)
+	local session = Session.Current()
+	local item = session and session.items[index]
+	if item and Session.IsMine() then
+		item.removed = removed ~= false or nil
+		Send("X", session.id, index, item.removed and 1 or 0)
+		Record(session, index)
+		Changed("item", index)
+	end
 end
 
 --- Ends the session for everyone.
@@ -351,23 +582,13 @@ end
 local function SendRolls()
 	rollsDue = false
 	local session = Session.Current()
-	for index, list in pairs(rolls) do
+	for index, list in pairs(session and rolls or {}) do
 		local parts = {}
 		for guid, roll in pairs(list) do
 			parts[#parts + 1] = guid .. "=" .. roll
 		end
 		table.sort(parts)
-		local chunk = {}
-		for _, part in ipairs(parts) do
-			chunk[#chunk + 1] = part
-			if Comm.Length("L", session.id, index, table.concat(chunk, ";")) > Comm.MAX - 30 then
-				Send("L", session.id, index, table.concat(chunk, ";"))
-				chunk = {}
-			end
-		end
-		if #chunk > 0 then
-			Send("L", session.id, index, table.concat(chunk, ";"))
-		end
+		SendList(parts, "L", session.id, index)
 	end
 	rolls = {}
 end
@@ -533,14 +754,28 @@ function Session.Sync()
 	return false
 end
 
---- Says hello to the group (after a /reload, or joining it): what the master looter needs to bring you up
---- to date.
+--- How many items of the session you have, from the first on without a gap.
+function Session.Have()
+	local session = Session.Current()
+	local have = 0
+	while session and session.items[have + 1] do
+		have = have + 1
+	end
+	return have
+end
+
+--- Says hello to the group (after a /reload, or joining it, or missing an item), with the session and how many
+--- of its items you have: what the master looter needs to bring you up to date.
 function Session.Hello()
-	if not (ns.db.lootCouncil or ns.db.lootCouncilRun) then
+	if not (ns.db.lootCouncil or ns.db.lootCouncilRun or Session.IsCouncil()) then
 		return
 	end
 	local session = Session.Current()
-	Comm.Send("H", session and not session.test and session.id or "")
+	if session and not session.test then
+		Comm.Send("H", session.id, Session.Have())
+	else
+		Comm.Send("H", "")
+	end
 end
 
 ------------------------------------------------------------------------------
@@ -607,48 +842,131 @@ function Handlers.C(member, id, part, _, guids)
 	Changed("council")
 end
 
-function Handlers.I(member, id, index, quality, from, link, place, drop)
+-- Asks (with a hello) for an item before number `last` that never came, unless it's still on its way: looked
+-- at again as long as more come in.
+local function AskMissing(session, last)
+	local have = Session.Have()
+	C_Timer.After(GAP, function()
+		gapDue = false
+		if session ~= Session.Current() or Session.Have() >= last then
+			return
+		elseif Session.Have() > have then
+			gapDue = true
+			AskMissing(session, last)
+		else
+			Session.Hello()
+		end
+	end)
+end
+
+function Handlers.I(member, id, index, quality, from, link, place, drop, removed)
 	local session = From(member, id, true)
 	index = tonumber(index)
 	if not (session and index and link and link ~= "") then
 		return
 	end
-	local new = session.items[index] == nil
+	local had = Session.Have()
 	local item = session.items[index] or { answers = {}, added = time() }
 	item.link, item.quality, item.from = link, tonumber(quality), from ~= "" and from or nil
 	item.place = place ~= "" and place or nil
 	item.drop = tonumber(drop)
+	item.removed = removed == "1" or nil
 	session.items[index] = item
 	Changed("item", index)
-	if new then
-		ns.Fire("LOOT_COUNCIL_NEW", index)
+	-- New ones, up to the first that hasn't come yet: the window.
+	for new = had + 1, Session.Have() do
+		if not session.items[new].removed then
+			ns.Fire("LOOT_COUNCIL_NEW", new)
+			break
+		end
+	end
+	if Session.Have() < index and not gapDue then
+		gapDue = true
+		AskMissing(session, index)
 	end
 end
 
 function Handlers.X(member, id, index, removed)
 	local session = From(member, id)
-	local item = session and session.items[tonumber(index) or 0]
+	index = tonumber(index)
+	local item = session and session.items[index or 0]
 	if item then
 		item.removed = removed == "1" or nil
-		Changed("item", tonumber(index))
+		Record(session, index)
+		Changed("item", index)
 	end
 end
 
-function Handlers.A(member, id, index, guid)
+-- A message's field, nil when it's empty.
+local function Field(text)
+	return text ~= "" and text or nil
+end
+
+-- The master looter's TimmyUI gave item `index` to `guid` ("": to nobody yet), as `by` decided (TimmyUI
+-- 0.1.16 and older doesn't say). Who decided may be the one to tell the raid, unless it's `known`: sent
+-- again, for one who missed it.
+local function Given(session, index, guid, by, known, name, class)
+	guid, by = Field(guid), Field(by)
+	local new, corrects = SetAward(session, index, guid, by, Field(name), Field(class))
+	if not (new and guid) then
+		return
+	end
+	if guid == Comm.Me() then
+		ns.Print(L.LC_WON:format(session.items[index].link))
+	end
+	if by and not known then
+		Announce(session, session.items[index], by, corrects)
+	end
+end
+
+function Handlers.A(member, id, index, guid, by, known, name, class)
+	local session = From(member, id)
+	index = tonumber(index)
+	if session and session.items[index or 0] then
+		Given(session, index, guid, by, known == "1", name, class)
+	end
+end
+
+-- How items stand, sent again for one who missed something: "index=winner", + once they have it, ! taken out.
+function Handlers.B(member, id, list)
+	local session = From(member, id)
+	for index, guid, marks in tostring(list or ""):gmatch("(%d+)=([^+!;]*)([+!]*)") do
+		index = tonumber(index)
+		local item = session and session.items[index]
+		if item then
+			item.traded = item.traded or marks:find("+", 1, true) ~= nil or nil
+			item.removed = marks:find("!", 1, true) ~= nil or nil
+			Given(session, index, guid, nil, true)
+			Record(session, index)
+		end
+	end
+	if session then
+		Changed("award")
+	end
+end
+
+-- A council member's pick, for the master looter's TimmyUI: a raider who answered or is here, or ("") nobody.
+function Handlers.D(member, id, index, guid)
+	local session = Session.Current()
+	index = tonumber(index)
+	local item = session and session.id == id and session.items[index or 0]
+	if not (item and Session.IsMine() and session.council[member.guid]) or item.removed or item.traded then
+		return
+	end
+	guid = Field(guid)
+	if not guid or item.answers[guid] or Comm.Member(guid) then
+		Give(session, index, guid, member.guid)
+	end
+end
+
+-- The winner has the item.
+function Handlers.T(member, id, index)
 	local session = From(member, id)
 	index = tonumber(index)
 	local item = session and session.items[index or 0]
-	if not item then
-		return
-	end
-	guid = guid ~= "" and guid or nil
-	local answer, winner = guid and item.answers[guid], guid and Comm.Member(guid)
-	item.award = guid
-	item.awardName = guid and (answer and answer.name or winner and winner.name or "?") or nil
-	item.awardClass = guid and (answer and answer.class or winner and winner.class) or nil
-	Changed("award", index)
-	if guid and guid == Comm.Me() then
-		ns.Print(L.LC_WON:format(item.link))
+	if item then
+		item.traded = true
+		Changed("award", index)
 	end
 end
 
@@ -716,14 +1034,20 @@ function Handlers.L(member, id, index, list)
 	Changed("answer", index)
 end
 
-function Handlers.H(member, id)
+function Handlers.H(member, id, have)
 	local session = Session.Current()
 	if not session or session.test then
 		return
 	end
-	-- One who lacks the session: yours, while you may still start one (others take it only then).
-	if Session.IsMine() and id ~= session.id and (Session.IsMasterLooter() or UnitIsGroupLeader("player")) then
-		SendState(session)
+	if Session.IsMine() then
+		if id == session.id then
+			-- One who has yours: what they missed (TimmyUI 0.1.16 and older doesn't say how many items it has).
+			local has = math.floor(tonumber(have) or #session.items)
+			StateLater(math.max(0, math.min(has, #session.items)) + 1)
+		elseif Session.IsMasterLooter() or UnitIsGroupLeader("player") then
+			-- One who lacks it: all of it, while you may still start one (others take it only then).
+			StateLater(1)
+		end
 	end
 	-- The master looter or a council member back from a /reload: what they may have missed.
 	if member.guid == session.ml or session.council[member.guid] then
@@ -737,21 +1061,15 @@ function Handlers.Q(member, id)
 		return
 	end
 	for index, item in ipairs(session.items) do
-		if not item.award and not item.removed then
-			for guid, answer in pairs(item.answers) do
-				local gear = answer.gear or {}
-				Send(
-					"W",
-					session.id,
-					index,
-					guid,
-					CODES[answer.answer],
-					answer.roll or "",
-					gear[1] or "",
-					gear[2] or "",
-					answer.note or ""
-				)
-			end
+		for guid in pairs(item.award and {} or item.answers) do
+			Comm.Idle(function()
+				local answer = item.answers[guid]
+				if session == Session.Current() and not (item.award or item.removed) then
+					local gear, roll = answer.gear or {}, answer.roll or ""
+					local code, note = CODES[answer.answer], answer.note or ""
+					Send("W", session.id, index, guid, code, roll, gear[1] or "", gear[2] or "", note)
+				end
+			end)
 		end
 	end
 end
@@ -866,12 +1184,14 @@ local function CleanSession(raw)
 			award = type(item.award) == "string" and item.award or nil,
 			awardName = type(item.awardName) == "string" and item.awardName or nil,
 			awardClass = type(item.awardClass) == "string" and item.awardClass or nil,
+			awardBy = type(item.awardBy) == "string" and item.awardBy or nil,
 			source = type(item.source) == "string" and item.source or nil,
 			place = type(item.place) == "string" and item.place or nil,
 			drop = type(item.drop) == "number" and item.drop or nil,
 			traded = item.traded == true or nil,
 			answers = {},
 		}
+		clean.told = clean.award
 		for guid, answer in pairs(type(item.answers) == "table" and item.answers or {}) do
 			clean.answers[guid] = type(guid) == "string" and CleanAnswer(answer) or nil
 		end
@@ -898,6 +1218,12 @@ function Session.Load(db)
 	end
 	db.lootSession = data
 	data.session = CleanSession(raw.session)
+	-- What was awarded before there was a log, or while it was missing.
+	for index, item in ipairs(data.session and data.session.items or {}) do
+		if item.award then
+			Record(data.session, index)
+		end
+	end
 end
 
 function Session.Init()

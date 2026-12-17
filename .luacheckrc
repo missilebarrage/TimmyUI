@@ -125,6 +125,8 @@ files["TimmyUI/**/*.lua"] = {
 		"GetRealZoneText",
 		"C_PartyInfo",
 		"UnitIsGroupLeader",
+		"UnitIsGroupAssistant",
+		"IsEncounterInProgress",
 		"C_TooltipInfo",
 		"ClickTradeButton",
 		"GetTradePlayerItemLink",

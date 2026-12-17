@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.17] - 2026-12-17
+
+- Loot council: council members can award items too, not only the master looter. Click a raider in the Loot
+  Council window, then **Award** (or **Clear award**). The pick goes through the master looter's TimmyUI, so
+  the master looter needs this version as well.
+- Loot council: a raid warning says who won each item, such as "Wren Holt won [Arcanist Boots]", from whoever
+  awarded it (or from the master looter, when only they may send raid warnings). During a boss fight it waits
+  until the fight is over. **Announce winners** (Loot settings, on) switches it off.
+- Loot council: a permanent **Log** of who won what in every session from now on, in a window of its own (the
+  Log button in the Loot Council window, or `/timmy lc log`), with a search for raiders, items, bosses and
+  instances. It's kept after a session ends, for all your characters.
+- Loot council: the council sees which items were already traded to their winners.
+- Loot council: what you miss during a /reload or a disconnect (items, winners) now arrives when you're back,
+  and someone who joins mid-raid gets every item (one taken out of the session used to hide those after it).
+  Someone joining, or a long Sync, no longer holds up new items and awards.
+- This version adds files: restart the game after updating.
+
 ## [0.1.16] - 2026-12-16
 
 - Buffs: the list window has a **padlock**. While it's locked, a click on an item doesn't use it, so no elixir,

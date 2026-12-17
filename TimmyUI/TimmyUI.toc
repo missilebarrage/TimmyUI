@@ -59,10 +59,12 @@ Loot\LootHistory.lua
 Loot\BindConfirm.lua
 Loot\RollPrice.lua
 LootCouncil\Comm.lua
+LootCouncil\Log.lua
 LootCouncil\Session.lua
 LootCouncil\Loot.lua
 LootCouncil\Answer.lua
 LootCouncil\Board.lua
+LootCouncil\LogWindow.lua
 LootCouncil\Reminder.lua
 Bis\Data.lua
 Bis\Sources.lua
