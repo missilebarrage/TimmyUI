@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.19] - 2026-12-18
+
+- Loot council: in a raid instance where the loot council runs, the raid leader and the assistants get a
+  warning while master loot is off: as they come in, as the loot method changes, and after a fight (at most
+  every 5 minutes) until it's on. The leader's **Turn on** gives master loot to whoever runs the loot council.
+  **Master loot warning** (on) on the Loot page switches it off. Assistants learn who runs it from that
+  raider's TimmyUI, which needs this version too.
+
 ## [0.1.18] - 2026-12-18
 
 - BiS Tracker: the lists of Wowhead's WoW: Forever guides as of December 18. New raid lists for Fury warriors,

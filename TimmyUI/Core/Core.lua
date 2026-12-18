@@ -136,10 +136,12 @@ ns.DEFAULTS = {
 	lootWidth = 340, -- pixels: an item, its winner and its counts side by side
 	lootHistoryButton = true, -- the dice button above the panel's rows: this instance's rolls
 	-- Loot council (LootCouncil/): your side as a raider (on: it shows only under a master looter who runs
-	-- one), running it as master looter, and the raid warning for an item you award.
+	-- one), running it as master looter, the raid warning for an item you award, and (on: only in a raid
+	-- that runs one) the raid leader's and assistants' warning while master loot is off.
 	lootCouncil = true,
 	lootCouncilRun = false,
 	lootCouncilAnnounce = true,
+	lootCouncilMasterWarn = true,
 	-- Waypoints (/way): the arrow low under the middle of the screen (where TomTom's was).
 	waypoints = false,
 	wayShiftClick = true,
@@ -240,6 +242,7 @@ local BOOLEANS = {
 	lootCouncil = true,
 	lootCouncilRun = true,
 	lootCouncilAnnounce = true,
+	lootCouncilMasterWarn = true,
 	announceFlights = true,
 	rememberBinds = true,
 	mailSkipPlayers = true,

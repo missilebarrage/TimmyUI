@@ -126,6 +126,8 @@ files["TimmyUI/**/*.lua"] = {
 		"C_PartyInfo",
 		"UnitIsGroupLeader",
 		"UnitIsGroupAssistant",
+		"IsEveryoneAssistant",
+		"Constants",
 		"IsEncounterInProgress",
 		"C_TooltipInfo",
 		"ClickTradeButton",

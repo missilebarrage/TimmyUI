@@ -973,3 +973,19 @@ New files: restart the game fully (not just /reload). The master looter and the 
 - [ ] End session, /reload, log out and in, another character: the log is still there.
 - [ ] The master looter trades an item to its winner: the council's windows say "(traded)" too.
 - [ ] No errors in BugSack.
+
+## 53. Loot council: the master loot warning
+
+A /reload is enough (no new files). Needs a raid with two people with this version at least.
+
+- [ ] Raid leader with Run the loot council on, in a raid instance under group loot: "Master loot is off" opens
+      (under the Run the loot council window when that's open too): "Turn it on, with you as master looter?".
+      Turn on: master loot, you the master looter; the warning closes.
+- [ ] An assistant in the instance: "Only the raid leader, <name>, can turn it on.", and OK. A raider: nothing.
+- [ ] The leader switches to group loot: both are warned again. Master loot back on: both warnings close.
+- [ ] Not now (or OK), a fight a minute later: nothing. The end of a fight 5 minutes after closing it: back.
+- [ ] The loot method changes during a fight: the warning comes after it.
+- [ ] The leader without Run the loot council and an assistant with it: the leader's warning names the
+      assistant; Turn on makes them master looter.
+- [ ] Master loot warning off on the Loot page: no warning. A dungeon, or out in the world: none.
+- [ ] No errors in BugSack.

@@ -6653,7 +6653,48 @@ function World:BuildLootCouncil()
 			end
 			return method, nil, nil
 		end,
+		-- The group's leader only, as the game's Loot Method menu: master loot to the member (or the player)
+		-- named as that menu names them ("First Surname" on Forever), on every client of the bus. Each call
+		-- is kept in w.lootMethodCalls ({ method, name }); w.lootMethodRefused: the game says no.
+		SetLootMethod = function(method, name)
+			w.lootMethodCalls = w.lootMethodCalls or {}
+			w.lootMethodCalls[#w.lootMethodCalls + 1] = { method = method, name = name }
+			if w.lootMethodRefused or w.group == "none" or w.leader ~= w.playerGUID then
+				return false
+			end
+			-- As the game names a group member: "First Surname" with Forever's names, else "Name-Realm" (the
+			-- harness's surname standing for a realm) or "Name".
+			local regional = env.RegionalUniqueNamesEnabled and env.RegionalUniqueNamesEnabled()
+			local guid
+			local function Named(first, surname, id)
+				local full = first
+				if surname and surname ~= "" then
+					full = first .. (regional and " " or "-") .. surname
+				end
+				if name == full then
+					guid = id
+				end
+			end
+			Named(w.playerName, w.options.surname, w.playerGUID)
+			for _, member in ipairs(w.members) do
+				Named(member.name, member.surname, member.guid)
+			end
+			if method == 2 and not guid then
+				return false
+			end
+			local ml = method == 2 and guid or nil
+			if w.bus then
+				w.bus:SetMasterLoot(ml, w.lootThreshold)
+			else
+				w:SetMasterLoot(ml, w.lootThreshold)
+			end
+			return true
+		end,
 	}
+	-- "Everyone is an assistant" (the raid's option): w.everyoneAssistant.
+	env.IsEveryoneAssistant = function()
+		return w.group == "raid" and w.everyoneAssistant == true
+	end
 	env.GetLootThreshold = function()
 		return w.lootThreshold
 	end

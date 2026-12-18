@@ -178,6 +178,15 @@ function Session.Current()
 	return data and data.session or nil
 end
 
+--- The session you follow when it's a real one of the last 12 hours, or nil.
+function Session.Live()
+	local session = Session.Current()
+	if session and not session.test and session.ml and time() - session.started < KEEP then
+		return session
+	end
+	return nil
+end
+
 --- Whether you see everyone's answers: the session's master looter, or in its council.
 function Session.IsCouncil()
 	local session, me = Session.Current(), Comm.Me()

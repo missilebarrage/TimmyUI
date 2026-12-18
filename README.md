@@ -511,6 +511,15 @@ hours pass); it stays yours to award and end if you switch to group loot for tra
 The first time in a play session that you are in a raid instance as its raid leader (or its master
 looter), a small window asks, with the same switch: a reminder to turn it on.
 
+**Master loot warning** (on): in a raid instance where the loot council runs, the raid leader and the
+assistants get a warning while master loot is off: as they come in, as the loot method changes, as they're
+made leader or assistant, and at the end of a fight once 5 minutes have passed since it last closed (never
+during a fight). The leader's has **Turn on**: master loot, with whoever runs the loot council as master
+looter (if the game refuses, the Loot Method menu on your portrait does it). An assistant's says who can turn
+it on: only the leader can. When everyone is an assistant, only the leader is warned. The loot council runs
+where your TimmyUI runs it, or a raid member's says it does (they need this version), or the master looter of
+the session you follow is in the raid (an older TimmyUI says nothing) and hasn't said they stopped.
+
 **Loot council popups** (on): your side as a raider. It only does anything when your raid's master looter
 runs a TimmyUI loot council. A window opens with a drop (one corpse's items) you haven't seen yet (after
 the fight during one): each item with its slot, item level and boss, what you wear there (item level, and

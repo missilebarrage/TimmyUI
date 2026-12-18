@@ -236,6 +236,7 @@ local function Regional()
 	local ok, enabled = pcall(RegionalUniqueNamesEnabled)
 	return ok and enabled == true
 end
+Comm.Regional = Regional
 
 -- A group member's name as the game shows it: with the surname on Forever ("Tim Ashvale").
 local function FullName(unit)
