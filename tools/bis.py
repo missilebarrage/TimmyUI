@@ -79,7 +79,7 @@ RAID, PRE, BUDGET = ("raid", "Raid BiS"), ("pre", "Pre-raid BiS"), ("budget", "P
 # show first whatever the guide's order.
 SETS = {
     "warrior/arms": {"Raid BiS": RAID, "Pre-Raid": PRE},
-    "warrior/fury": {"~": PRE},
+    "warrior/fury": {"Phase 1 Raid BiS": RAID, "Pre Raid BiS": PRE},
     "warrior/protection": {
         "Balanced": ("raid", "Raid BiS, balanced"),
         "Offensive": ("raid-offensive", "Raid BiS, offensive"),
@@ -116,12 +116,17 @@ SETS = {
     "rogue/assassination": {"~": PRE},
     "rogue/combat": {"~": PRE},
     "rogue/subtlety": {"~": PRE},
-    "priest/discipline": {"Spendy": PRE, "Budget": BUDGET},
-    "priest/holy": {"~": PRE},
+    "priest/discipline": {"Best in Slot": RAID, "Spendy Pre-raid BiS": PRE, "Budget Pre-raid BiS": BUDGET},
+    "priest/holy": {"Raid BiS": RAID, "Pre-Raid BiS": PRE},
     "priest/shadow": {"Raid Best-in-Slot": RAID, "Pre-Raid Best-in-Slot": PRE, "Pre-Raid Budget Set": BUDGET},
     "shaman/elemental": {"Tier 1 BiS": RAID, "True Pre-Raid BiS": PRE, "More Approachable": BUDGET},
-    "shaman/enhancement": {"Raid BiS": RAID, "Pre-Raid BiS": PRE},
-    "shaman/restoration": {"~": PRE},
+    # Two raid lists that differ in a slot (not an item's two faction versions): the old one's key for the first.
+    "shaman/enhancement": {
+        "Raid BiS Alliance": ("raid", "Raid BiS, Alliance"),
+        "Raid BiS Horde": ("raid-horde", "Raid BiS, Horde"),
+        "Pre-Raid BiS": PRE,
+    },
+    "shaman/restoration": {"Phase 1 BiS": RAID, "Pre-Raid": PRE},
     "mage/arcane": {"Raid BiS": RAID, "Pre-Raid BiS": PRE, "Budget Pre-Raid": BUDGET},
     "mage/fire": {"Raid Best in Slot": RAID, "Pre-Raid Best in Slot": PRE, "Budget Pre-Raid": BUDGET},
     "mage/frost": {"Raid Best in Slot": RAID, "Pre-Raid Best in Slot": PRE, "Best for Budgeted Time": BUDGET},
@@ -132,10 +137,12 @@ SETS = {
         "Pre-raid Realistic": ("pre-realistic", "Pre-raid BiS, realistic"),
     },
     "warlock/demonology": {
-        "Fire Technical BiS": ("pre", "Pre-raid BiS, fire technical"),
-        "Fire Realistic": ("pre-fire-realistic", "Pre-raid BiS, fire realistic"),
-        "Shadow Technical BiS": ("pre-shadow", "Pre-raid BiS, shadow technical"),
-        "Shadow Realistic": ("pre-shadow-realistic", "Pre-raid BiS, shadow realistic"),
+        "Shadow Raid BiS": ("raid-shadow", "Raid BiS, shadow"),
+        "Fire Raid BiS": ("raid-fire", "Raid BiS, fire"),
+        "Fire Pre-raid Technical": ("pre", "Pre-raid BiS, fire technical"),
+        "Fire Pre-raid Realistic": ("pre-fire-realistic", "Pre-raid BiS, fire realistic"),
+        "Shadow Pre-raid Technical": ("pre-shadow", "Pre-raid BiS, shadow technical"),
+        "Shadow Pre-raid Realistic": ("pre-shadow-realistic", "Pre-raid BiS, shadow realistic"),
     },
     "warlock/destruction": {
         "Raid BiS": RAID,
@@ -150,7 +157,7 @@ SETS = {
     },
     "druid/feral-tank": {"Raid BIS 5pc (Experimental)": RAID, "Pre-Raid BIS": PRE},
     "druid/restoration": {
-        "Phase 1 BiS (Experimental)": RAID,
+        "Phase 1 BiS": RAID,
         "Pre-Raid Best Options": PRE,
         "Pre-Raid Low Effort": BUDGET,
     },
@@ -294,6 +301,96 @@ TAGS = {
     "BiS / Fire Technical and Realistic": "BiS, fire",
     "BiS / Shadow Realistic": "BiS, shadow",
     "BiS / Shadow Technical and Realistic": "BiS, shadow",
+    # The guides of 2026-12-18. A rank that adds when an item is best keeps that.
+    "Amazing": "Amazing",
+    "Fine": "Fine",
+    "Legendary": "Legendary",
+    "Bare Minimum": "Bare minimum",
+    "Pre-Raid BiS": "Pre-raid BiS",
+    "Pre-Raid BIS": "Pre-raid BiS",
+    "Pre-BIS": "Pre-raid BiS",
+    "Amazing (Pre-BiS)": "Pre-raid BiS",
+    "Pre-BiS (Hit Option)": "Pre-raid BiS, hit",
+    "Budget Pre-BiS": "Pre-raid, budget",
+    "Good (Budget Pre-BiS)": "Pre-raid, budget",
+    "BIS Alternative": "BiS",
+    "Great / Alternative BiS*": "BiS",
+    "General BiS & / BiS against Elves": "BiS",
+    "BiS / BiS vs Demons": "BiS",
+    "Alternative Hit BiS": "BiS, hit",
+    "Hit option": "Option, hit",
+    "BiS Non-Set": "BiS, no set",
+    "BiS (2-set)": "BiS, set bonus",
+    "Great / Demonheart Set": "Great, set bonus",
+    "Great Defensive": "Great, defensive",
+    "Great AoE": "Great, AoE",
+    "Situational AoE (Undead)": "AoE vs Undead",
+    "Great / BiS Spell Pierce*": "BiS, spell penetration",
+    "Good / BiS Spell Pierce*": "BiS, spell penetration",
+    "BiS / Raid BiS / BiS Spell Pierce*": "Raid BiS",
+    "BiS against / Humanoids": "BiS vs Humanoids",
+    "Great or / BiS Against Humanoids": "BiS vs Humanoids",
+    "Great / BiS vs Humanoids": "BiS vs Humanoids",
+    "Good / BiS vs Humanoids": "BiS vs Humanoids",
+    "Optional / BiS vs Humanoids": "BiS vs Humanoids",
+    "Amazing (BiS Humanoid)": "BiS vs Humanoids",
+    "Great (BiS 2-set Humanoid)": "2-set BiS vs Humanoids",
+    "Good (Great humanoid)": "Great vs Humanoids",
+    "BiS against Elementals": "BiS vs Elementals",
+    "Great / BiS against Elementals": "BiS vs Elementals",
+    "Great / BiS vs Elementals": "BiS vs Elementals",
+    "Optional / BiS vs Elementals": "BiS vs Elementals",
+    "Situational / BiS vs Elementals": "BiS vs Elementals",
+    "Great (BiS Elemental)": "BiS vs Elementals",
+    "Fine (Great Elementals)": "Great vs Elementals",
+    "Fine (Great Elemental)": "Great vs Elementals",
+    "BiS against Beasts": "BiS vs Beasts",
+    "Situational (BiS Beast)": "BiS vs Beasts",
+    "Fine (Great Beasts)": "Great vs Beasts",
+    "Great / BiS against Undead": "BiS vs Undead",
+    "Great / BiS vs Undead": "BiS vs Undead",
+    "Optional / BiS vs Undead": "BiS vs Undead",
+    "Situational (BiS Undead)": "BiS vs Undead",
+    "Amazing (BiS Undead)": "BiS vs Undead",
+    "Decent (Great Demon, Amazing Undead)": "Amazing vs Undead",
+    "Against Undead": "Good vs Undead",
+    "Amazing (BiS Undead & Plant)": "BiS vs Undead, Plants",
+    "Great / BiS vs Demons": "BiS vs Demons",
+    "Optional / BiS vs Demons": "BiS vs Demons",
+    "Situational / BiS vs Demons": "BiS vs Demons",
+    "Great (Amazing Demon)": "Amazing vs Demons",
+    "Optional / BiS vs Dragonkin": "BiS vs Dragonkin",
+    "Situational / BiS vs Dragonkin": "BiS vs Dragonkin",
+    "Great (Amazing Dragonkin)": "Amazing vs Dragonkin",
+    "Great / BiS vs Elves": "BiS vs Elves",
+    "Good / BiS vs Elves": "BiS vs Elves",
+    "BiS/Situational / (vs Elves)": "BiS vs Elves",
+    "Great against Naga & Satyrs": "Great vs Naga, Satyrs",
+    "Good against Furbolgs": "Good vs Furbolgs",
+    "Amazing (BiS Orcs & Ogres)": "BiS vs Orcs, Ogres",
+    "Amazing (BiS Aquatic)": "BiS vs Aquatic",
+    "Great (BiS Water)": "BiS in water",
+    "Great (Amazing Haunted)": "Amazing, haunted areas",
+    "Great / BiS in Marsh and Swamp areas": "BiS in swamps",
+    "BiS / Shadow Raid BiS": "Raid BiS, shadow",
+    "BiS / Shadow Raid BiS / BiS vs Undead": "Raid BiS, shadow",
+    "BiS / Fire Raid BiS": "Raid BiS, fire",
+    "BiS / Fire Raid BiS (set)": "Raid BiS, fire",
+    "BiS / Fire Raid BiS / Pre-raid Technical": "Raid BiS, fire",
+    "Pre-raid / Pre-raid Technical": "Pre-raid, technical",
+    "Pre-raid / Fire Pre-raid Technical": "Pre-raid, fire",
+    "Pre-raid / Fire Pre-raid Realistic": "Pre-raid, fire",
+    "Optional / Fire Pre-raid Technical": "Pre-raid, fire",
+    "Optional / Fire Pre-raid Realistic": "Pre-raid, fire",
+    "Great / Fire Pre-raid Technical": "Pre-raid, fire",
+    "Great / Fire Pre-raid BiS": "Pre-raid, fire",
+    "Great / Fire Pre-raid BiS / BiS vs Demons": "Pre-raid, fire",
+    "Pre-raid / Shadow Pre-raid BiS": "Pre-raid, shadow",
+    "Pre-raid / Shadow Pre-raid Realistic": "Pre-raid, shadow",
+    "Optional / Shadow Pre-raid Technical": "Pre-raid, shadow",
+    "Optional / Shadow Pre-raid Realistic": "Pre-raid, shadow",
+    "Great / Shadow Pre-raid BiS": "Pre-raid, shadow",
+    "Great / Shadow Pre-raid Technical / Pre-raid Realistic": "Pre-raid, shadow",
 }
 
 # Item cells holding two IDs that aren't one item's two faction versions: the IDs to list, in order.
@@ -303,6 +400,12 @@ CELLS = {
     "{272438} and {13968}": [272438, 13968],
     "{12543} (Alliance) or {12545} (Horde), and {22339}": [12543, 22339],
     "{19587} / {19595}": [19587, 19595],
+    "{22268} / {278476}": [22268, 278476],
+    "{279494}/{278499}": [279494, 278499],
+    "{278921}/{280212}": [278921, 280212],
+    "{22321}/{278304}": [22321, 278304],
+    "{278981} and {278395}": [278981, 278395],
+    "{278981} and {275982}": [278981, 275982],
 }
 
 # Classic's IDs of dungeon set upgrades that some guides give, and the ones WoW: Forever's quests reward, which
@@ -406,13 +509,36 @@ NPC_NAMES = {
 # Where NPCs are that AllTheThings gives no place.
 NPC_PLACES = {227853: "Stranglethorn Vale", 8924: "Blackrock Mountain"}
 HYJAL, BARROW, STRATHOLME, TERRACE, ONYXIA = 2981, 3052, 329, 3001, 249
+BLASTED_LANDS = 1419  # a zone's UiMap
 WATCHERS = 2819
-# What AllTheThings lacks or has no place for: item -> a source, from the guides and Wowhead's item tooltips
-# (2026-12-15). None: the guides say it isn't known yet.
+# Hyjal Summit's bosses as AllTheThings has them (an encounter's NPC), and others by name.
+ALARO, COUNCIL, WILD_KING, BATTALION, SYLVESTRIS, STILLWIND = 253861, 250080, 250079, 250081, 257638, 250074
+MAVE, DARLISSA, RAVUS, TEREMUS = 250085, 259906, 259905, 7846
+# What AllTheThings lacks or has no place for: item -> a source. From the guides and Wowhead's item tooltips
+# (2026-12-15); then (2026-12-18) Wowhead's item pages and tooltips ("Dropped by", "Contained in"), ForeverChanges'
+# raid pages, the DungeonJournal addon's raid loot and items seen dropping in a raid.
 CORRECTIONS = {
-    # The raid sets' tokens for hands and legs: the raid is known, the boss isn't.
-    **{token: ("in", HYJAL) for token in (279034, 279035, 279036)},
-    **{token: ("in", BARROW) for token in (279037, 279038, 279039)},
+    # The raid sets' tokens: the gloves drop from Ravus; where the leggings drop isn't known yet.
+    **{token: ("drop", BARROW, RAVUS) for token in (279034, 279035, 279036)},
+    **{token: ("text", "Source not known") for token in (279037, 279038, 279039)},
+    # Hyjal Summit. Elder Minderel is The Restoration of Ala'ro, Lady Starsong one of the Council of Thorns;
+    # Mave Whisperwind, "Priestess of Thorns", isn't (ForeverChanges has her cinch as trash).
+    **{item: ("drop", HYJAL, ALARO) for item in (278223, 278323)},
+    **{item: ("drop", HYJAL, COUNCIL) for item in (278458, 278459, 278460, 278506)},
+    **{item: ("drop", HYJAL, MAVE) for item in (278392, 278407, 278446)},
+    **{item: ("drop", HYJAL, WILD_KING) for item in (278478, 278486, 278487, 278495, 280205, 280208, 280209, 280210)},
+    278498: ("drop", HYJAL, BATTALION),
+    278393: ("drop", HYJAL, STILLWIND),  # seen dropping in a raid, as was 279490 from the Council
+    279490: ("drop", HYJAL, COUNCIL),
+    278499: ("drop", HYJAL, SYLVESTRIS),
+    **{item: ("chest", HYJAL) for item in (278408, 278444, 278448, 278507)},  # the Dreambound Cache
+    279518: ("trash", HYJAL),
+    # The Barrow Deeps; ForeverChanges knows some of its items' raid but not their boss.
+    **{item: ("drop", BARROW, DARLISSA) for item in (278556, 278965, 278966)},
+    **{item: ("chest", BARROW) for item in (278971, 278975)},  # Del'lynar's Effects
+    **{item: ("in", BARROW) for item in (278678, 278970, 278978, 278980, 278981, 279498, 279499, 279503)},
+    278977: ("text", "Cache of the Warden"),
+    282027: ("npc", BLASTED_LANDS, TEREMUS),
     266151: ("drop", HYJAL, 250078),  # Nythus the Dreambound
     266152: ("questline", HYJAL),  # the staff's legendary questline
     266153: ("questline", HYJAL),
@@ -422,8 +548,7 @@ CORRECTIONS = {
     287040: ("trash", TERRACE),
     276632: ("text", "Scroll of Wit on a Witchblade"),
     16579: ("pvp", None),
-    # The Watchers' signets, by name: Initiate's, Tracker's, Watcher's, Warden's.
-    **{item: ("rep", WATCHERS, "Friendly") for item in range(275968, 275972)},
+    # The Watchers' signets, by name: Initiate's, Tracker's, Watcher's, Warden's (the Initiate's: AllTheThings).
     **{item: ("rep", WATCHERS, "Honored") for item in range(275972, 275976)},
     **{item: ("rep", WATCHERS, "Revered") for item in (275976, 275977, 275979, 275980)},
     **{item: ("rep", WATCHERS, "Exalted") for item in range(275981, 275985)},
@@ -615,10 +740,12 @@ class Sources:
     def correct(self):
         """CORRECTIONS, and the raid sets' pieces: each comes from its token."""
         for item, source in CORRECTIONS.items():
-            if source[0] in ("in", "trash", "questline"):
+            if source[0] in ("in", "trash", "questline", "chest"):
                 source = (source[0], self.places.instance(source[1]))
             elif source[0] == "drop":
                 source = ("drop", self.places.instance(source[1]), source[2])
+            elif source[0] == "npc":
+                source = ("npc", self.places.zone(source[1]), source[2])
             elif source[0] == "pvp":
                 source = ("pvp",)
             self.by_item[item] = {(*source, None): True}
@@ -843,12 +970,13 @@ def render(guides, sources, places, names, twins):
     used |= {source[1] for source in lines if source[0] == "rep"}
 
     changed = sorted(read["changed"] for read in guides.read.values())
+    read_on = re.search(r"read (\d{4}-\d{2}-\d{2})", GUIDES.read_text(encoding="utf-8")).group(1)
     out += [
         "-- Generated by tools/bis.py --write. Do not edit.",
         "-- The BiS Tracker's lists and where items come from.",
         "--",
         "-- The lists are the gear sets and rankings of Wowhead's WoW: Forever \"Best in Slot\" guides",
-        f"-- (read 2026-12-15; last changed {changed[0]} to {changed[-1]}).",
+        f"-- (read {read_on}; last changed {changed[0]} to {changed[-1]}).",
         "-- Where items come from is AllTheThings' WoW: Forever database (MIT; see THIRD_PARTY_NOTICES.txt),",
         "-- for every item of at least Uncommon quality that you can wear and that has a known place.",
         "-- Game data (c) Blizzard Entertainment.",

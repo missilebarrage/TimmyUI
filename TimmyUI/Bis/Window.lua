@@ -1,11 +1,12 @@
 -- BiS Tracker, the window (/timmy bis): your list, a row per slot with its item, where that comes from and a
 -- tick once you have it; a slot's alternatives are under it. In a dungeon or a raid, what you can still get
 -- there is lit in the accent colour, and the line over the list says how many. The button over the list picks
--- another of your class's lists.
+-- another list: your class's guides', or yours. In the header: New list (one of yours, a copy of the list
+-- shown, named in a box where the button was), and for yours Rename and Delete (two clicks).
 --
--- A click on a slot opens its items beside the window: the list's own, yours and the guide's ranking, each
--- with a BiS and an Alt button; the box on top takes any item ID, or the item you Shift-click while the box
--- has the cursor.
+-- A click on a slot opens its items beside the window: the list's, and the guide's ranking. On a list of yours
+-- each has a BiS and an Alt button, and the box on top takes any item ID, or the item you Shift-click while the
+-- box has the cursor; a guide's list can only be looked at.
 local _, ns = ...
 local L = ns.L
 local Popover = ns.Popover
@@ -24,10 +25,11 @@ local ALT_ROW, ALT_ICON = 21, 15
 local COLUMNS = { slot = 10, icon = 86, source = 356, tick = 616 }
 local MAX_VIEW = 20 * ROW
 local CHOICE = 26 -- a row of the first pick of a list
-local CONFIRM = 3 -- seconds Reset waits for its second click
+local CONFIRM = 3 -- seconds Delete waits for its second click
 
 local EDIT_WIDTH = 400
 local EDIT_TOP = 54 -- the box, and the line under it
+local READ_TOP = 24 -- a guide's list's line, instead
 local EDIT_ROW, EDIT_ICON = 38, 26
 local EDIT_VIEW = 10 * EDIT_ROW
 local EDIT_GAP = 6 -- between the two windows
@@ -38,13 +40,15 @@ local COLORS = Popover.COLORS
 local DIM = Popover.DIM
 
 local fonts
-local popover, chooser, here, reset -- the list's window
+local popover, chooser, here, nameBox -- the list's window
+local newList, rename, delete -- its header's buttons
 local rows, choices = {}, {}
-local editor, box, note, resetSlot -- the slot's window
+local editor, box, note -- the slot's window
 local itemRows = {}
 local slot -- the slot it shows
 local typed -- the item ID in its box
 local extras = {} -- items that are neither the list's nor the guide's, shown since it opened on this slot
+local extrasOf -- the list they are from
 local due = false
 
 local function Has(list, value)
@@ -161,19 +165,19 @@ local function ChooserMenu(owner)
 		return key == List.Current()
 	end
 	Menu(owner, function(_, root)
-		for index, spec in ipairs(List.Choices()) do
+		for index, choice in ipairs(List.Choices()) do
 			if index > 1 then
 				root:CreateDivider()
 			end
-			root:CreateTitle(spec.name)
-			for _, set in ipairs(spec.sets) do
+			root:CreateTitle(choice.name)
+			for _, set in ipairs(choice.sets) do
 				root:CreateRadio(set.name, IsSelected, List.Use, set.key)
 			end
 		end
 	end)
 end
 
--- Without a list yet: your class's, by spec, to pick one from.
+-- Without a list yet: your class's guides', by spec, and yours, to pick one from.
 local function BuildChoices()
 	local number, y = 0, 0
 	for index, spec in ipairs(List.Choices()) do
@@ -284,24 +288,62 @@ local function BuildList()
 	return number, y
 end
 
--- Reset asks "Sure?" first; a second click within a few seconds does it.
+-- Delete asks "Sure?" first; a second click within a few seconds, on the same list, does it.
 local confirming
-local function ResetClick(button)
-	if confirming then
+local function DeleteClick(button)
+	if confirming and confirming.list == List.Current() then
 		confirming = nil
-		button.text:SetText(L.BIS_RESET)
-		List.Reset()
+		button.text:SetText(L.BIS_DELETE)
+		List.Delete()
 		return
 	end
-	local asked = {}
+	local asked = { list = List.Current() }
 	confirming = asked
 	button.text:SetText(L.BIS_SURE)
 	C_Timer.After(CONFIRM, function()
 		if confirming == asked then
 			confirming = nil
-			button.text:SetText(L.BIS_RESET)
+			button.text:SetText(L.BIS_DELETE)
 		end
 	end)
+end
+
+-- The name box, where the list's button is: for your new list, or one you rename. Enter (or a click elsewhere)
+-- keeps the name typed, Escape the one it had.
+local function Name()
+	nameBox:SetText(List.Name() or "")
+	nameBox:Show()
+	chooser:Hide()
+	nameBox:SetFocus()
+	nameBox:HighlightText()
+end
+
+local function NewListClick()
+	if List.New() then
+		Name()
+	else
+		ns.Print(L.BIS_TOO_MANY)
+	end
+end
+
+-- The header's buttons for the list in use, right to left before the X.
+local function PlaceButtons(picked)
+	local yours = List.IsYours()
+	delete:SetShown(yours)
+	rename:SetShown(yours)
+	newList:SetShown(picked)
+	local anchor = popover.close
+	for _, button in ipairs({ delete, rename, newList }) do
+		if button:IsShown() then
+			button:ClearAllPoints()
+			button:SetPoint("RIGHT", anchor, "LEFT", -6, 0)
+			anchor = button
+		end
+	end
+	if not yours and confirming then
+		confirming = nil
+		delete.text:SetText(L.BIS_DELETE)
+	end
 end
 
 --- Fills the window (and the slot's, while it is open) from the list.
@@ -330,8 +372,8 @@ function Window.Build()
 	for index = shownChoices + 1, #choices do
 		choices[index]:Hide()
 	end
-	chooser:SetShown(picked)
-	reset:SetShown(picked and List.HasChanges())
+	chooser:SetShown(picked and not nameBox:IsShown())
+	PlaceButtons(picked)
 	local top = picked and TOP or 0
 	local view = math.min(MAX_VIEW, height)
 	popover.scroll:SetPoint("TOPLEFT", Popover.PAD, -(Popover.HEADER + 8 + top))
@@ -369,23 +411,47 @@ local function Create()
 	here = Popover.Text(frame, fonts.body, "RIGHT")
 	here:SetPoint("TOPLEFT", chooser, "TOPRIGHT", 10, -5)
 	here:SetPoint("TOPRIGHT", frame, "TOPLEFT", Popover.PAD + WIDTH, -(Popover.HEADER + 8 + 5))
-	reset = Popover.Button(popover.header, L.BIS_RESET, 56, 20, fonts.small)
-	reset:SetPoint("RIGHT", popover.close, "LEFT", -6, 0)
-	reset.tooltip = L.BIS_RESET_TIP
-	reset:SetScript("OnClick", ResetClick)
+	-- Its name box, while you name a list of yours.
+	nameBox = Widgets.EditBox(frame, 300, 22, L.BIS_NAME_BOX)
+	nameBox:SetPoint("TOPLEFT", chooser, "TOPLEFT", 0, 0)
+	nameBox:SetMaxLetters(40)
+	nameBox:Hide()
+	nameBox.OnCommit = function(self)
+		if self:IsShown() then
+			if not self.cancelled then
+				List.Rename(self:GetText())
+			end
+			self:Hide()
+			Window.Build()
+		end
+		self.cancelled = nil
+	end
+	local function HeaderButton(text, width, tooltip, onClick)
+		local button = Popover.Button(popover.header, text, width, 20, fonts.small)
+		button.tooltip = tooltip
+		button:SetScript("OnClick", onClick)
+		return button
+	end
+	newList = HeaderButton(L.BIS_NEW, 64, L.BIS_NEW_TIP, NewListClick)
+	rename = HeaderButton(L.BIS_RENAME, 60, L.BIS_RENAME_TIP, Name)
+	delete = HeaderButton(L.BIS_DELETE, 56, L.BIS_DELETE_TIP, DeleteClick)
 	popover:Window()
 	-- Left of the middle: a slot's items open on its right.
 	frame:SetPoint("CENTER", UIParent, "CENTER", -EDIT_WIDTH / 2, 40)
 	frame:HookScript("OnHide", function()
 		Window.CloseSlot()
+		if nameBox:HasFocus() then
+			nameBox:ClearFocus() -- the name typed is kept
+		end
+		nameBox:Hide()
 	end)
 end
 
 ------------------------------------------------------------------------------
 -- A slot's items
 
--- The items to choose from: the one in the box, yours that no guide has, the list's own, the guide's ranking.
--- They keep their places while you pick: { { item, tag } }.
+-- The items to choose from: on a guide's list its own, then the guide's ranking; on yours the one in the box,
+-- yours that the guide doesn't rank, then the ranking. They keep their places while you pick: { { item, tag } }.
 local function Candidates()
 	local out, seen, tags = {}, {}, {}
 	local function Add(item, tag)
@@ -394,30 +460,30 @@ local function Candidates()
 			out[#out + 1] = { item = item, tag = tag }
 		end
 	end
-	local options, own = List.Options(slot), List.Own(slot)
+	local options = List.Options(slot)
 	for _, option in ipairs(options) do
 		tags[option.item] = tags[option.item] or option.tag
 	end
-	if own then
-		tags[own] = tags[own] or List.Kind()
-	end
-	local known, fits = false, false
-	if typed then
-		known, fits = List.Fits(slot, typed)
-	end
-	if known and fits then
-		Add(typed, tags[typed])
-	end
 	local item, alts = List.Slot(slot)
-	for _, mine in ipairs({ item or 0, unpack(alts) }) do
-		if mine ~= 0 and not tags[mine] and not Has(extras, mine) then
-			extras[#extras + 1] = mine
+	local known, fits = false, false
+	if not List.IsYours() then
+		Add(item, item and (tags[item] or List.Kind()))
+	else
+		if typed then
+			known, fits = List.Fits(slot, typed)
+		end
+		if known and fits then
+			Add(typed, tags[typed])
+		end
+		for _, mine in ipairs({ item or 0, unpack(alts) }) do
+			if mine ~= 0 and not tags[mine] and not Has(extras, mine) then
+				extras[#extras + 1] = mine
+			end
+		end
+		for _, extra in ipairs(extras) do
+			Add(extra)
 		end
 	end
-	for _, extra in ipairs(extras) do
-		Add(extra)
-	end
-	Add(own, tags[own])
 	for _, option in ipairs(options) do
 		Add(option.item, option.tag)
 	end
@@ -448,10 +514,8 @@ local function NewItemRow()
 	end)
 	row.name = Popover.Text(row, fonts.body)
 	row.name:SetPoint("TOPLEFT", row, "TOPLEFT", EDIT_ICON + 14, -5)
-	row.name:SetPoint("RIGHT", row.bisButton, "LEFT", -8, 0)
 	row.detail = Popover.Text(row, fonts.small)
 	row.detail:SetPoint("TOPLEFT", row.name, "BOTTOMLEFT", 0, -4)
-	row.detail:SetPoint("RIGHT", row.bisButton, "LEFT", -8, 0)
 	row.detail:SetTextColor(1, 1, 1, DIM)
 	row:SetScript("OnEnter", ShowItem)
 	row:SetScript("OnLeave", GameTooltip_Hide)
@@ -482,11 +546,33 @@ function Window.BuildSlot()
 		Window.CloseSlot()
 		return
 	end
+	local yours = List.IsYours()
+	if extrasOf ~= List.Current() then
+		wipe(extras)
+		extrasOf = List.Current()
+	end
+	if not yours then
+		typed = nil
+		if box:HasFocus() then
+			box:ClearFocus()
+		end
+	end
 	local entries, known, fits = Candidates()
-	local item, alts, changed = List.Slot(slot)
+	local item, alts = List.Slot(slot)
 	editor.title:SetText(List.SlotName(slot))
-	resetSlot:SetShown(changed)
-	note:SetText(BoxNote(known, fits))
+	box:SetShown(yours)
+	note:ClearAllPoints()
+	if yours then
+		note:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 2, -6)
+		note:SetText(BoxNote(known, fits))
+		note:SetTextColor(1, 0.45, 0.45)
+	else
+		note:SetPoint("TOPLEFT", editor.frame, "TOPLEFT", Popover.PAD + 2, -(Popover.HEADER + 8))
+		note:SetText(L.BIS_READ_ONLY)
+		note:SetTextColor(1, 1, 1, DIM)
+	end
+	local top = yours and EDIT_TOP or READ_TOP
+	editor.scroll:SetPoint("TOPLEFT", Popover.PAD, -(Popover.HEADER + 8 + top))
 	for index, entry in ipairs(entries) do
 		local row = itemRows[index] or NewItemRow()
 		row.item = entry.item
@@ -498,9 +584,15 @@ function Window.BuildSlot()
 		Light(row, at)
 		local source = SourceText(entry.item, at)
 		row.detail:SetText(entry.tag and L.BIS_TAGGED:format(entry.tag, source) or source)
+		row.bisButton:SetShown(yours)
+		row.altButton:SetShown(yours)
 		row.bisButton:SetActive(entry.item == item)
 		row.altButton:SetActive(Has(alts, entry.item))
 		row.altButton:SetUsable(entry.item ~= item)
+		-- The texts reach the buttons, or the row's end without them.
+		for _, text in ipairs({ row.name, row.detail }) do
+			text:SetPoint("RIGHT", yours and row.bisButton or row, yours and "LEFT" or "RIGHT", -8, 0)
+		end
 		row:Show()
 	end
 	for index = #entries + 1, #itemRows do
@@ -508,10 +600,7 @@ function Window.BuildSlot()
 	end
 	local height = math.max(1, #entries) * EDIT_ROW
 	local view = math.min(EDIT_VIEW, height)
-	editor.frame:SetSize(
-		EDIT_WIDTH + 2 * Popover.PAD + Popover.BAR + 6,
-		Popover.HEADER + 8 + EDIT_TOP + view + Popover.PAD
-	)
+	editor.frame:SetSize(EDIT_WIDTH + 2 * Popover.PAD + Popover.BAR + 6, Popover.HEADER + 8 + top + view + Popover.PAD)
 	editor:Fit(EDIT_WIDTH, height, view)
 	editor.title:SetTextColor(Popover.Accent())
 end
@@ -526,13 +615,6 @@ local function CreateSlot()
 		end,
 	})
 	local frame = editor.frame
-	resetSlot = Popover.Button(editor.header, L.BIS_RESET, 56, 20, fonts.small)
-	resetSlot:SetPoint("RIGHT", editor.close, "LEFT", -6, 0)
-	resetSlot.tooltip = L.BIS_RESET_SLOT_TIP
-	resetSlot:SetScript("OnClick", function()
-		wipe(extras)
-		List.Reset(slot)
-	end)
 	box = Widgets.EditBox(frame, EDIT_WIDTH, 26, L.BIS_ITEM_ID)
 	box:SetPoint("TOPLEFT", frame, "TOPLEFT", Popover.PAD, -(Popover.HEADER + 8))
 	box:SetMaxLetters(255)
@@ -554,9 +636,6 @@ local function CreateSlot()
 		self:ClearFocus()
 	end)
 	note = Popover.Text(frame, fonts.small)
-	note:SetPoint("TOPLEFT", box, "BOTTOMLEFT", 2, -6)
-	note:SetTextColor(1, 0.45, 0.45)
-	editor.scroll:SetPoint("TOPLEFT", Popover.PAD, -(Popover.HEADER + 8 + EDIT_TOP))
 	frame:HookScript("OnHide", function()
 		Window.CloseSlot()
 	end)
@@ -667,10 +746,10 @@ function Window.Init()
 	end
 end
 
---- For tests: { shown, frame, subtitle, here, chooser and reset (the buttons, while shown), sections (the specs'
---- titles over the choices), rows = { { slot, label, item, alt, name, source, here, tick ("worn", "bags"), picked,
---- y, frame } }, choices = { { text, key, frame } }, slot = nil or { title, note, box, close, offset, frame, reset
---- (the button, while shown), rows = { { item, name, detail, bis, alt, here, frame } } } }.
+--- For tests: { shown, frame, close, subtitle, here, chooser, nameBox, newList, rename and delete (each while shown),
+--- sections (the titles over the choices), rows = { { slot, label, item, alt, name, source, here, tick ("worn",
+--- "bags"), picked, y, frame } }, choices = { { text, key, frame } }, slot = nil or { title, note, box (while
+--- shown), close, offset, frame, rows = { { item, name, detail, bis, alt, buttons (shown), here, frame } } } }.
 function Window.Shown()
 	local out = { shown = Window.IsShown(), rows = {}, choices = {}, sections = {} }
 	if not popover then
@@ -679,10 +758,13 @@ function Window.Shown()
 	for _, section in ipairs(popover.sections) do
 		out.sections[#out.sections + 1] = section:IsShown() and section:GetText() or nil
 	end
-	out.frame = popover.frame
+	out.frame, out.close = popover.frame, popover.close
 	out.subtitle, out.here = popover.subtitle:GetText(), here:GetText()
 	out.chooser = chooser:IsShown() and chooser or nil
-	out.reset = reset:IsShown() and reset or nil
+	out.nameBox = nameBox:IsShown() and nameBox or nil
+	for key, button in pairs({ newList = newList, rename = rename, delete = delete }) do
+		out[key] = button:IsShown() and button or nil
+	end
 	for _, row in ipairs(rows) do
 		if row:IsShown() then
 			out.rows[#out.rows + 1] = {
@@ -706,9 +788,9 @@ function Window.Shown()
 		end
 	end
 	if Window.IsEditing() then
-		local edit = { title = editor.title:GetText(), note = note:GetText(), box = box, rows = {} }
+		local edit = { title = editor.title:GetText(), note = note:GetText(), rows = {} }
+		edit.box = box:IsShown() and box or nil
 		edit.frame, edit.close, edit.offset = editor.frame, editor.close, editor.offset
-		edit.reset = resetSlot:IsShown() and resetSlot or nil
 		for _, row in ipairs(itemRows) do
 			if row:IsShown() then
 				edit.rows[#edit.rows + 1] = {
@@ -717,6 +799,7 @@ function Window.Shown()
 					detail = row.detail:GetText(),
 					bis = row.bisButton.active == true,
 					alt = row.altButton.active == true,
+					buttons = row.bisButton:IsShown() or row.altButton:IsShown(),
 					here = row.here:IsShown(),
 					frame = row,
 				}

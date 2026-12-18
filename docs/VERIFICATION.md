@@ -920,19 +920,25 @@ New files: restart the game fully (not just /reload).
       item (names may take a moment the first time), where it comes from, and a tick on what you have
       (green: worn; grey: in your bags or bank). The title bar counts them. `/timmy bis` again: shut.
 - [ ] The button over the list: another list; back: the first one again.
-- [ ] Click Head: a window beside the list with the list's item and the guide's ranking, each with a source.
-      Type an item ID: the item shows on top; BiS (or Enter) puts it in the slot. Nonsense, or another
-      slot's item: a red line says what is wrong.
+- [ ] On a guide's list, click Head: a window beside the list with the list's item and the guide's ranking, each
+      with a source, a line saying it can't be changed, and no box, BiS or Alt.
+- [ ] New list: a box where the list's button was, with a name in it ("Arcane Raid BiS"). Type one, Enter: the
+      button shows it. The list is the guide's, slot for slot.
+- [ ] Click Head again: type an item ID: the item shows on top; BiS (or Enter) puts it in the slot. Nonsense, or
+      another slot's item: a red line says what is wrong.
 - [ ] With the cursor in the box ("Item ID or linked item"), Shift-click an item in your bags: its ID is in
       the box.
 - [ ] Alt on two of them: they show under Head. BiS on one: it is the slot's item and no longer under it.
-      Reset: the guide's item, no alternatives.
+- [ ] The button over the list: the guides' lists, then "Your lists" with yours. The guide's list is unchanged.
+- [ ] Rename: the box again; Escape keeps the old name. Delete, Delete again: gone, the guide's list is shown.
+- [ ] Your old changes to a guide's list (if you had any): a list of yours, "<spec> <list>, edited", with them.
 - [ ] Zone into a dungeon or a raid with some of your list's drops: those rows light up, with "N items from
-      <instance>" over the list. In Hyjal Summit a raid set's shoulders, chest, hands and boots light up.
+      <instance>" over the list. In Hyjal Summit a raid set's shoulders, chest and boots light up; in The Barrow
+      Deeps its hands.
       Loot one: ticked, no longer lit. Outside: nothing lit.
 - [ ] Point at a raid set's piece: the tooltip names its boss and the token. Shift-click links an item,
       Ctrl-click tries it on.
-- [ ] A /reload: the list, your changes and alternatives are still there. Another character picks their own.
+- [ ] A /reload: your lists, their items and alternatives are still there. Another character has their own.
 - [ ] Move the window to the screen's right edge and click a slot: its window opens on the left.
 - [ ] Loot page: BiS Tracker > Open list opens the window and closes the settings.
 - [ ] No errors in BugSack.

@@ -28,7 +28,7 @@
         ]
       },
       "bis": {
-        "build": "1.60.1.71346",
+        "build": "1.60.1.71542",
         "tables": [
           "Item",
           "ItemSparse",
@@ -80,7 +80,7 @@
     },
     "attbis": {
       "repo": "ATTWoWAddon/AllTheThings",
-      "commit": "41ebba81bb487023c5132646e3cb351e093a73c3",
+      "commit": "77ca8a688e454353be4da18a977062ae95e23796",
       "license": "MIT",
       "shipped": true,
       "files": [

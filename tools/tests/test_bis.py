@@ -11,7 +11,7 @@ TABLES = {
     "Map": [{"ID": "2981", "MapName_lang": "Hyjal Summit"}, {"ID": "229", "MapName_lang": "Blackrock Spire"}]
     + [{"ID": "36", "MapName_lang": "Deadmines"}, {"ID": "3052", "MapName_lang": "Barrow"}]
     + [{"ID": str(each), "MapName_lang": f"Map {each}"} for each in (249, 329, 3001)],
-    "UiMap": [{"ID": "1423", "Name_lang": "Eastern Plaguelands"}],
+    "UiMap": [{"ID": "1423", "Name_lang": "Eastern Plaguelands"}, {"ID": "1419", "Name_lang": "Blasted Lands"}],
     "Faction": [{"ID": "2819", "Name_lang": "The Watchers"}],
     "DungeonEncounter": [{"ID": "3499", "Name_lang": "Ravasaur Hunters", "MapID": "3001"}],
 }
@@ -144,7 +144,20 @@ class SourcesTest(unittest.TestCase):
             sources = bis.Sources(bis.Places(), set())
             sources.correct()
         self.assertEqual(list(sources.by_item[280455]), [("token", 279031, None)])
-        self.assertEqual(sources.by_item[279034], {("in", 1, None): True})
+        self.assertEqual(sources.by_item[279034], {("drop", 1, 259905, None): True})
+
+    def test_corrections_put_a_chest_in_its_instance_and_a_creature_in_its_zone(self):
+        with tables():
+            places = bis.Places()
+            sources = bis.Sources(places, set())
+            sources.correct()
+        (chest,) = sources.by_item[278408]  # the Dreambound Cache
+        self.assertEqual(chest[0], "chest")
+        self.assertEqual(places.list[chest[1] - 1][1], bis.HYJAL)
+        (npc,) = sources.by_item[282027]  # Teremus the Devourer's
+        self.assertEqual((npc[0], npc[2]), ("npc", bis.TEREMUS))
+        self.assertEqual(places.list[npc[1] - 1], ("Blasted Lands", None))
+        self.assertEqual(sources.by_item[279037], {("text", "Source not known", None): True}, "a token kept")
 
     def test_pairs_by_side(self):
         guides = mock.Mock(read={"mage/arcane": None}, options=lambda guide: ({}, [(1, 2), (4, 3), (5, 6)], {}))
@@ -175,7 +188,7 @@ class GuidesTest(unittest.TestCase):
 
     def test_a_ranking_lists_an_item_once_in_the_guides_order(self):
         slots, _, notes = self.guides.options("mage/arcane")
-        self.assertEqual(slots[1][:3], [(226935, "BiS"), (22267, "BiS"), (18727, "Great")])
+        self.assertEqual(slots[1][:3], [(280455, "BiS"), (278280, "Great"), (278615, "Great")])
         self.assertEqual(len({item for item, _ in slots[13]}), len(slots[13]))
         self.assertIn((19812, "BiS vs Undead"), slots[13])
         self.assertEqual(self.guides.options("mage/fire")[2], {10248: "of Fiery Wrath"})
@@ -206,7 +219,7 @@ class DataFileTest(unittest.TestCase):
         places = re.findall(r'^\t\{ "([^"]+)"(?:, (\d+))? \},$', text[text.index("Data.PLACES") :], re.M)
         hyjal = places.index(("Hyjal Summit", "2981")) + 1
         self.assertIsNotNone(re.search(rf'^\t"d {hyjal} 250077,(?:\d+,)*278229,', text, re.M), "Soulrip Staff")
-        self.assertIsNotNone(re.search(r"^250077=Kathris$", text, re.M))
+        self.assertIsNotNone(re.search(r"^250077=Kathris the Haunted$", text, re.M))
         self.assertIn("[12543] = 12545,", text)
 
 

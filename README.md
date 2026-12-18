@@ -564,22 +564,28 @@ chat lines only you see, and its awards are in the log's window until you end it
 comes from and a tick once you have it (green: you wear it; grey: in your bags or bank), and how many of
 them you have in the title bar. Each character has their own.
 
-The first time, pick a list to start from: your class's, by spec, from Wowhead's WoW: Forever best in slot
-guides (read 2026-12-15). A spec has the lists its guide has: raid, pre-raid or both, many with a budget one
-or variants (a tank's offensive and defensive gear, a hunter's melee weaving). The button over the list
-switches to another one; each keeps the changes you made to it. Items with a version for each side are
-your side's.
+The first time, pick a list: your class's, by spec, from Wowhead's WoW: Forever best in slot guides (read
+2026-12-18). A spec has the lists its guide has: raid, pre-raid or both, many with a budget one or variants
+(a tank's offensive and defensive gear, a hunter's melee weaving). The guides' lists are as the guides have
+them: they can't be changed. The button over the list switches to another one, a guide's or one of yours.
+Items with a version for each side are your side's.
+
+**Your own lists**: **New list** (over the list) makes one of yours, a copy of every slot of the list shown,
+and asks for its name in a box where the list's button was (Enter keeps it, Escape the name it suggested).
+Yours can be changed slot by slot, **Rename**d and **Delete**d (two clicks; the guide's list it came from is
+shown again). They are listed under "Your lists" after the guides'. Changes made to a guide's list before
+0.1.18 became a list of yours named after it ("Arcane Raid BiS, edited").
 
 **In a dungeon or a raid**, the items and alternatives you can still get there light up in the accent
 colour, and a line over the list counts them: boss drops, trash, chests and the quests that belong to the
 instance. A raid set's piece lights up where its token drops; point at it for which token.
 
-**Click a slot** to change it, in a window beside the list:
+**Click a slot** for its items, in a window beside the list: the list's item and the guide's ranking for the
+slot, each with its source. On a guide's list that's all; on one of yours you change it there:
 - The box takes any item ID, or a linked item: while it has the cursor, Shift-click an item anywhere. Enter
   puts it in the slot.
-- Below are the list's own item and the guide's ranking for the slot, each with its source. **BiS** makes
-  one the slot's item (again: leaves the slot empty), **Alt** an alternative, shown under the slot's item.
-- **Reset** brings back the guide's item for the slot; the list's own Reset (two clicks) every slot's.
+- **BiS** makes an item the slot's (again: leaves the slot empty), **Alt** an alternative, shown under the
+  slot's item.
 
 Shift-click links an item in chat, Ctrl-click tries it on. Where items come from is built in for every item
 you can wear of uncommon quality and up, from AllTheThings' WoW: Forever data, so an item of your own shows

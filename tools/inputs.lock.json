@@ -57,57 +57,57 @@
   "github/attbis/LICENSE": {
     "bytes": 1079,
     "sha256": "955281b9174e0f66b08c8e83d31e0f38b2fcaa247ca3af92d1723d81a13cddfb",
-    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/41ebba81bb487023c5132646e3cb351e093a73c3/LICENSE"
+    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/77ca8a688e454353be4da18a977062ae95e23796/LICENSE"
   },
   "github/attbis/db/Camelot/Categories/Character.lua": {
     "bytes": 31266,
     "sha256": "d2b92145f44253b43363913f9cc9396b586ebb49f251d304382d4e922be250b4",
-    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/41ebba81bb487023c5132646e3cb351e093a73c3/db/Camelot/Categories/Character.lua"
+    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/77ca8a688e454353be4da18a977062ae95e23796/db/Camelot/Categories/Character.lua"
   },
   "github/attbis/db/Camelot/Categories/Craftables.lua": {
     "bytes": 88224,
     "sha256": "9d139279aa9aac4e795870d70547ff5e9eb14b77e53651cae19358828d0e06f8",
-    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/41ebba81bb487023c5132646e3cb351e093a73c3/db/Camelot/Categories/Craftables.lua"
+    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/77ca8a688e454353be4da18a977062ae95e23796/db/Camelot/Categories/Craftables.lua"
   },
   "github/attbis/db/Camelot/Categories/ExpansionFeatures.lua": {
-    "bytes": 120085,
-    "sha256": "0179e4b391bc47047ca990d00478744f44e80bdad042966e4eabd38589eda07b",
-    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/41ebba81bb487023c5132646e3cb351e093a73c3/db/Camelot/Categories/ExpansionFeatures.lua"
+    "bytes": 120095,
+    "sha256": "123722f2f49e5aefc4ca2000f9c71eedac41bdeb698110bbd727cb53486f203a",
+    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/77ca8a688e454353be4da18a977062ae95e23796/db/Camelot/Categories/ExpansionFeatures.lua"
   },
   "github/attbis/db/Camelot/Categories/Holidays.lua": {
-    "bytes": 58786,
-    "sha256": "3be0a5df7b690f15726a1b0bd23a7402dc9facaa073e83a52a8e96feb8b6fe2e",
-    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/41ebba81bb487023c5132646e3cb351e093a73c3/db/Camelot/Categories/Holidays.lua"
+    "bytes": 58788,
+    "sha256": "b4b141f6bb96b971848f9830a72bc82ed148a4c9376d778e6ae51be0fb9e24f9",
+    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/77ca8a688e454353be4da18a977062ae95e23796/db/Camelot/Categories/Holidays.lua"
   },
   "github/attbis/db/Camelot/Categories/Instances.lua": {
-    "bytes": 269147,
-    "sha256": "4c125eb93d60e16667502d4a9c3860e033152aa29f7b2ea6b495654826408e4b",
-    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/41ebba81bb487023c5132646e3cb351e093a73c3/db/Camelot/Categories/Instances.lua"
+    "bytes": 269860,
+    "sha256": "f1e6ea316d98203ac6c53bdce6d548f06c360bb27a0733483f861c882dbdf241",
+    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/77ca8a688e454353be4da18a977062ae95e23796/db/Camelot/Categories/Instances.lua"
   },
   "github/attbis/db/Camelot/Categories/PVP.lua": {
     "bytes": 89769,
     "sha256": "7e4decf870179e3d17b1f48ad70a894dda365cf25636797d5752e86e5bac8900",
-    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/41ebba81bb487023c5132646e3cb351e093a73c3/db/Camelot/Categories/PVP.lua"
+    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/77ca8a688e454353be4da18a977062ae95e23796/db/Camelot/Categories/PVP.lua"
   },
   "github/attbis/db/Camelot/Categories/Professions.lua": {
     "bytes": 55450,
     "sha256": "fd24a98fb11586c4325c72da4f9855258d0e28adc3ca87f513a5e47917d67a9f",
-    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/41ebba81bb487023c5132646e3cb351e093a73c3/db/Camelot/Categories/Professions.lua"
+    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/77ca8a688e454353be4da18a977062ae95e23796/db/Camelot/Categories/Professions.lua"
   },
   "github/attbis/db/Camelot/Categories/WorldDrops.lua": {
     "bytes": 152912,
     "sha256": "0c8a8307a710ccc86535638c441923903362acfafd78d6f4e0f45638d0e0cbae",
-    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/41ebba81bb487023c5132646e3cb351e093a73c3/db/Camelot/Categories/WorldDrops.lua"
+    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/77ca8a688e454353be4da18a977062ae95e23796/db/Camelot/Categories/WorldDrops.lua"
   },
   "github/attbis/db/Camelot/Categories/WorldEvents.lua": {
     "bytes": 1382,
     "sha256": "0236894e67e9b65c38bdd47f735335a861cc58903fffb02cd435aa440ec3bab1",
-    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/41ebba81bb487023c5132646e3cb351e093a73c3/db/Camelot/Categories/WorldEvents.lua"
+    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/77ca8a688e454353be4da18a977062ae95e23796/db/Camelot/Categories/WorldEvents.lua"
   },
   "github/attbis/db/Camelot/Categories/Zones.lua": {
-    "bytes": 1041537,
-    "sha256": "fb96d5bbd1e38923abe7f707721ab132acef7872f6dd87042a68c081af45e96d",
-    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/41ebba81bb487023c5132646e3cb351e093a73c3/db/Camelot/Categories/Zones.lua"
+    "bytes": 1043828,
+    "sha256": "0e8e6301bccfe481f274c4c5ed67c805800b1b281c6b337b6726681d2935ccff",
+    "url": "https://raw.githubusercontent.com/ATTWoWAddon/AllTheThings/77ca8a688e454353be4da18a977062ae95e23796/db/Camelot/Categories/Zones.lua"
   },
   "github/cmangos/Full_DB/ClassicDB_1_12_1_z2815.sql.gz": {
     "bytes": 12959882,
@@ -120,34 +120,34 @@
     "url": "https://raw.githubusercontent.com/Questie/QuestieDB/9bc909a464ce0af80af83ce8a4f959b5f911fe88/data/Forever/foreverItemDB.lua"
   },
   "wago/bis/DungeonEncounter.csv": {
-    "bytes": 19600,
-    "sha256": "94dc2cf194436b4c887d988933b8479dc1b167d76e2ee20ca6aa18f8aa84d03b",
-    "url": "https://wago.tools/db2/DungeonEncounter/csv?build=1.60.1.71346"
+    "bytes": 20921,
+    "sha256": "0be29d09354dfe7d8ea2985bea49e2d9566c321ad1538fc6a3fad2e3c1b287d1",
+    "url": "https://wago.tools/db2/DungeonEncounter/csv?build=1.60.1.71542"
   },
   "wago/bis/Faction.csv": {
     "bytes": 34944,
     "sha256": "e2751652e3c5047fb872796e695f5eeb6688acdcd6816d3ccb9cd1df3d6fd538",
-    "url": "https://wago.tools/db2/Faction/csv?build=1.60.1.71346"
+    "url": "https://wago.tools/db2/Faction/csv?build=1.60.1.71542"
   },
   "wago/bis/Item.csv": {
-    "bytes": 1443864,
-    "sha256": "6b1531b7bae6c08d7bc124c05d6b9fb7ddd7a9d90a3e3019e17ac2741af40bcd",
-    "url": "https://wago.tools/db2/Item/csv?build=1.60.1.71346"
+    "bytes": 1447079,
+    "sha256": "f7c180615ed4d4f25087c22777a81eda38f51009f501d9d9a6d79c5335d48b40",
+    "url": "https://wago.tools/db2/Item/csv?build=1.60.1.71542"
   },
   "wago/bis/ItemSparse.csv": {
-    "bytes": 5367676,
-    "sha256": "ee39b661e1d932df33a8833bb4fb515ebd393e1672e6881fca7bdb6b0ac024e7",
-    "url": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71346"
+    "bytes": 5388721,
+    "sha256": "70118f98c1cf53da4b47ae02eb440d274f0bfa1c896e76cf00f2e58647eef33d",
+    "url": "https://wago.tools/db2/ItemSparse/csv?build=1.60.1.71542"
   },
   "wago/bis/Map.csv": {
-    "bytes": 12517,
-    "sha256": "0f5440c01cdf570db47fe63852c689bf1096c89735b3777cb22eedf4057c72ce",
-    "url": "https://wago.tools/db2/Map/csv?build=1.60.1.71346"
+    "bytes": 12633,
+    "sha256": "ad019a2827a030f5c9774a8557d2c2a69f37ad6d3182e18df417cf18b6725887",
+    "url": "https://wago.tools/db2/Map/csv?build=1.60.1.71542"
   },
   "wago/bis/UiMap.csv": {
     "bytes": 3097,
     "sha256": "1f4aac70eaac015b1d2d0ea0faf6e3d7fb2cf7afdf45e5bb6772d9b80a72346b",
-    "url": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71346"
+    "url": "https://wago.tools/db2/UiMap/csv?build=1.60.1.71542"
   },
   "wago/buffs/Item.csv": {
     "bytes": 1443825,

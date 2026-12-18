@@ -1,9 +1,13 @@
--- BiS Tracker: your list. It starts as one of the sets of your class's guides (Data.lua) and keeps what you
--- change on it: a slot's item, and alternatives for a slot. Each set keeps its own changes, so another set
--- can be looked at without losing them. Every character has their own.
+-- BiS Tracker: your list. The guides' lists (Data.lua) are your class's to look at, as the guides have them:
+-- they can't be changed. To change one, make a list of your own from it (New list): a copy of every slot, with
+-- a name you give it. Yours can be changed slot by slot, with alternatives under a slot, renamed and deleted.
+-- Every character has their own.
 --
--- Saved in TimmyUIDB.bis: [GUID] = { list = "mage-arcane:raid" (the set in use), changes = { [set] = {
--- [inventory slot] = { item = item ID (0: none), alts = { item IDs } } } } }.
+-- Saved in TimmyUIDB.bis: [GUID] = { list = the list in use ("mage-arcane:raid", a guide's; "yours:3", one of
+-- yours), lists = { [ID] = { name, spec (the guide spec whose ranking and notes it uses), from (the list it was
+-- copied from), slots = { [inventory slot] = { item = item ID (0: none), alts = { item IDs } } } } }, nextID }.
+-- Before 0.1.18 you changed the guides' lists themselves: { changes = { [list] = { [slot] = { item, alts } } } };
+-- each list you had changed becomes one of yours as the character logs in.
 local _, ns = ...
 local L = ns.L
 local Data = ns.BisData
@@ -18,9 +22,13 @@ local PAIRS = { [11] = 12, [12] = 11, [13] = 14, [14] = 13 }
 local RELICS = { PALADIN = true, SHAMAN = true, DRUID = true }
 local MAX_ALTS = 12
 local MAX_ID = 2 ^ 31 - 1
+local MAX_LISTS = 50 -- of yours, a character
+local MAX_NAME_BYTES = 40
+local YOURS = "^yours:(%d+)$"
 
 local data -- TimmyUIDB.bis
-local sets -- [set key] = { spec, set }, your class's, once asked for
+local sets -- [list key] = { spec, set }, your class's guides', once asked for
+local specs -- [spec key] = spec
 local otherSide -- [item ID] = your side's version of it
 
 local function Changed()
@@ -59,15 +67,49 @@ local function CleanSlots(raw)
 	return slots
 end
 
+--- A list's name as typed: no colour codes or other escapes, one space between words, at most 40 bytes (whole
+--- letters); nil when nothing is left.
+function List.CleanName(text)
+	if type(text) ~= "string" then
+		return nil
+	end
+	text = text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("|", "")
+	text = text:gsub("%s+", " "):gsub("^ ", ""):gsub(" $", "")
+	text = ns.Truncate(text, MAX_NAME_BYTES):gsub(" $", "")
+	return text ~= "" and text or nil
+end
+
+local function CleanList(raw)
+	local name = type(raw) == "table" and List.CleanName(raw.name)
+	if not name then
+		return nil
+	end
+	return {
+		name = name,
+		spec = type(raw.spec) == "string" and raw.spec or nil,
+		from = type(raw.from) == "string" and raw.from or nil,
+		slots = CleanSlots(type(raw.slots) == "table" and raw.slots or {}),
+	}
+end
+
 --- TimmyUIDB.bis, checked (ns.InitDB).
 function List.Load(db)
 	local clean = {}
 	for guid, raw in pairs(type(db.bis) == "table" and db.bis or {}) do
 		if type(guid) == "string" and type(raw) == "table" then
-			local mine = { list = type(raw.list) == "string" and raw.list or nil, changes = {} }
+			local mine = { list = type(raw.list) == "string" and raw.list or nil, lists = {}, nextID = 1 }
+			for id, list in pairs(type(raw.lists) == "table" and raw.lists or {}) do
+				local kept = ValidID(id) and CleanList(list)
+				if kept then
+					mine.lists[id] = kept
+					mine.nextID = math.max(mine.nextID, id + 1)
+				end
+			end
+			-- Changes to the guides' lists, from before: for the character to take over as they log in.
 			for key, slots in pairs(type(raw.changes) == "table" and raw.changes or {}) do
 				local kept = type(key) == "string" and type(slots) == "table" and CleanSlots(slots)
 				if kept and next(kept) then
+					mine.changes = mine.changes or {}
 					mine.changes[key] = kept
 				end
 			end
@@ -78,15 +120,8 @@ function List.Load(db)
 	data = clean
 end
 
--- This character's data.
-local function Mine()
-	local guid = UnitGUID("player") or ""
-	data[guid] = data[guid] or { changes = {} }
-	return data[guid]
-end
-
 ------------------------------------------------------------------------------
--- The guides' sets
+-- The guides' lists
 
 local function Sets()
 	if not sets then
@@ -99,6 +134,16 @@ local function Sets()
 		end
 	end
 	return sets
+end
+
+local function SpecOf(key)
+	if not specs then
+		specs = {}
+		for _, spec in ipairs(Data.SPECS) do
+			specs[spec.key] = spec
+		end
+	end
+	return key and specs[key] or nil
 end
 
 --- Your side's version of item `item` (most items have one for both sides).
@@ -117,7 +162,106 @@ function List.MySide(item)
 	return otherSide[item] or item
 end
 
---- Your class's sets, by spec: { { name, sets = { { key, name } } } }.
+-- A guide's list's item in `slot`, your side's; nil: none.
+local function GuideItem(entry, slot)
+	local item = (" " .. entry.set.items):match(" " .. slot .. "=(%d+)")
+	return item and List.MySide(tonumber(item)) or nil
+end
+
+-- "Arcane Raid BiS": what a list of yours made from a guide's is called at first.
+local function GuideName(entry)
+	return L.BIS_COPY_NAME:format(entry.spec.name, entry.set.name)
+end
+
+------------------------------------------------------------------------------
+-- Your lists
+
+local Mine
+
+-- `name`, or "name 2", "name 3"... whichever none of yours (but `except`) has yet.
+local function FreeName(lists, name, except)
+	local function Taken(wanted)
+		for id, list in pairs(lists) do
+			if id ~= except and list.name:lower() == wanted:lower() then
+				return true
+			end
+		end
+		return false
+	end
+	local free, number = name, 1
+	while Taken(free) do
+		number = number + 1
+		free = ns.Truncate(name, MAX_NAME_BYTES - 4) .. " " .. number
+	end
+	return free
+end
+
+-- A new list of yours: `slots` (every slot's { item, alts }) under `name`. Returns its key, nil when you have
+-- as many as there can be.
+local function Add(mine, name, spec, from, slots)
+	local count = 0
+	for _ in pairs(mine.lists) do
+		count = count + 1
+	end
+	if count >= MAX_LISTS then
+		return nil
+	end
+	local id = mine.nextID
+	mine.nextID = id + 1
+	mine.lists[id] = { name = FreeName(mine.lists, name), spec = spec, from = from, slots = slots }
+	return "yours:" .. id
+end
+
+-- The changes made to the guides' lists before 0.1.18, as lists of yours: each guide's list with the changes
+-- on it, called "Arcane Raid BiS, edited". The one in use is again.
+local function TakeOver(mine)
+	local keys = {}
+	for key in pairs(mine.changes) do
+		keys[#keys + 1] = key
+	end
+	table.sort(keys)
+	for _, key in ipairs(keys) do
+		local entry = Sets()[key]
+		if entry then
+			local slots = {}
+			for _, slot in ipairs(List.SLOTS) do
+				local changed = mine.changes[key][slot] or {}
+				local alts = {}
+				for index, id in ipairs(changed.alts or {}) do
+					alts[index] = id
+				end
+				slots[slot] = { item = changed.item or GuideItem(entry, slot) or 0, alts = alts }
+			end
+			local made = Add(mine, L.BIS_EDITED:format(GuideName(entry)), entry.spec.key, key, slots)
+			if made and mine.list == key then
+				mine.list = made
+			end
+		end
+	end
+	mine.changes = nil
+end
+
+-- This character's data.
+function Mine()
+	local guid = UnitGUID("player") or ""
+	data[guid] = data[guid] or { lists = {}, nextID = 1 }
+	local mine = data[guid]
+	if mine.changes then
+		TakeOver(mine)
+	end
+	return mine
+end
+
+-- Your list with key `key`, or nil.
+local function Yours(key)
+	local id = type(key) == "string" and tonumber(key:match(YOURS))
+	return id and Mine().lists[id] or nil, id
+end
+
+------------------------------------------------------------------------------
+-- The list in use
+
+--- The lists to pick from: your class's guides', by spec, then yours: { { name, sets = { { key, name } } } }.
 function List.Choices()
 	local class, out = PlayerClass(), {}
 	for _, spec in ipairs(Data.SPECS) do
@@ -129,45 +273,68 @@ function List.Choices()
 			out[#out + 1] = choice
 		end
 	end
+	local ids = {}
+	for id in pairs(Mine().lists) do
+		ids[#ids + 1] = id
+	end
+	table.sort(ids)
+	if #ids > 0 then
+		local choice = { name = L.BIS_YOUR_LISTS, sets = {} }
+		for index, id in ipairs(ids) do
+			choice.sets[index] = { key = "yours:" .. id, name = Mine().lists[id].name }
+		end
+		out[#out + 1] = choice
+	end
 	return out
 end
 
---- The set in use: its key; nil until you pick one.
+--- The list in use: its key; nil until you pick one.
 function List.Current()
 	local key = Mine().list
-	return key and Sets()[key] and key or nil
+	return key and (Sets()[key] or Yours(key)) and key or nil
 end
 
+--- Whether the list in use is yours: one you can change.
+function List.IsYours()
+	return Yours(List.Current()) ~= nil
+end
+
+-- The list in use: { spec, set } of a guide's, { spec, list } of yours; nil: none.
 local function Entry()
 	local key = List.Current()
-	return key and Sets()[key] or nil
+	if not key then
+		return nil
+	end
+	local guide = Sets()[key]
+	if guide then
+		return guide
+	end
+	local list = Yours(key)
+	return { spec = SpecOf(list.spec), list = list }
 end
 
---- "Arcane: Raid BiS", of the set in use.
+--- What the list in use is called: "Arcane: Raid BiS", or the name you gave yours.
 function List.Name()
 	local entry = Entry()
-	return entry and L.BIS_LIST_NAME:format(entry.spec.name, entry.set.name) or nil
+	if not entry then
+		return nil
+	end
+	return entry.list and entry.list.name or L.BIS_LIST_NAME:format(entry.spec.name, entry.set.name)
 end
 
---- Puts set `key` in use, with the changes you made to it.
+--- Puts list `key` in use: one of your class's guides' lists, or yours.
 function List.Use(key)
-	if Sets()[key] and Mine().list ~= key then
+	if (Sets()[key] or Yours(key)) and Mine().list ~= key then
 		Mine().list = key
 		Changed()
 	end
 end
 
---- The item the set in use has in `slot`, without your changes; nil: none.
-function List.Own(slot)
-	local entry = Entry()
-	local item = entry and (" " .. entry.set.items):match(" " .. slot .. "=(%d+)")
-	return item and List.MySide(tonumber(item)) or nil
-end
-
---- The guide's ranking for `slot`, the best first: { { item, tag } }.
+--- The guide's ranking for `slot`, the best first: { { item, tag } }. Yours use their spec's.
 function List.Options(slot)
 	local entry, out = Entry(), {}
-	local packed = entry and (entry.spec.options[slot] or entry.spec.options[PAIRS[slot] or 0])
+	local spec = entry and entry.spec
+	local packed = spec and (spec.options[slot] or spec.options[PAIRS[slot] or 0])
 	for item, tag in (packed or ""):gmatch("(%d+):(%d+)") do
 		out[#out + 1] = { item = List.MySide(tonumber(item)), tag = Data.TAGS[tonumber(tag)] }
 	end
@@ -177,45 +344,89 @@ end
 --- The random suffix item `item` should have ("of Magic"), or nil.
 function List.Note(item)
 	local entry = Entry()
-	return entry and entry.spec.notes and entry.spec.notes[item] or nil
+	local spec = entry and entry.spec
+	return spec and spec.notes and spec.notes[item] or nil
 end
 
---- What the set in use is called, without its details ("Raid BiS").
+--- What a guide's list in use is called, without its details ("Raid BiS"); nil for yours.
 function List.Kind()
 	local entry = Entry()
-	return entry and entry.set.name:match("^[^,]+") or nil
+	return entry and entry.set and entry.set.name:match("^[^,]+") or nil
+end
+
+--- The item in `slot` (nil: none) and its alternatives ({}).
+function List.Slot(slot)
+	local entry = Entry()
+	if not entry then
+		return nil, {}
+	elseif entry.set then
+		return GuideItem(entry, slot), {}
+	end
+	local kept = entry.list.slots[slot]
+	local item = kept and kept.item or 0
+	return item ~= 0 and item or nil, kept and kept.alts or {}
 end
 
 ------------------------------------------------------------------------------
--- Your changes
+-- Making, naming and deleting lists of yours
 
-local function Changes(make)
-	local key, mine = List.Current(), Mine()
-	if key and make then
-		mine.changes[key] = mine.changes[key] or {}
+--- Makes a list of your own from the one in use (a copy of every slot) and puts it in use; `name`: what to call
+--- it (the copy's name unless given). Returns its key, nil when you can't have more.
+function List.New(name)
+	local entry = Entry()
+	if not entry then
+		return nil
 	end
-	return key and mine.changes[key] or nil
+	local slots = {}
+	for _, slot in ipairs(List.SLOTS) do
+		local item, alts = List.Slot(slot)
+		local copy = {}
+		for index, id in ipairs(alts) do
+			copy[index] = id
+		end
+		slots[slot] = { item = item or 0, alts = copy }
+	end
+	local wanted = List.CleanName(name) or (entry.list and entry.list.name or GuideName(entry))
+	local spec = entry.spec and entry.spec.key or entry.list.spec
+	local key = Add(Mine(), wanted, spec, entry.list and entry.list.from or List.Current(), slots)
+	if key then
+		Mine().list = key
+		Changed()
+	end
+	return key
 end
 
---- The item in `slot` (nil: none) and its alternatives ({}); and whether you changed any of it.
-function List.Slot(slot)
-	local changes = Changes()
-	local mine = changes and changes[slot]
-	local item = mine and mine.item or List.Own(slot)
-	return item ~= 0 and item or nil, mine and mine.alts or {}, mine ~= nil
+--- Gives your list in use the name `name`. Returns whether it took one (nothing left of it: no).
+function List.Rename(name)
+	local list, id = Yours(List.Current())
+	name = List.CleanName(name)
+	if not (list and name) then
+		return false
+	end
+	list.name = FreeName(Mine().lists, name, id)
+	Changed()
+	return true
 end
 
--- Keeps `item` (nil: the set's own; 0: none) and `alts` for `slot`; nothing is kept that isn't a change.
+--- Deletes your list in use; the guide's list it came from is in use again (none: pick one).
+function List.Delete()
+	local list, id = Yours(List.Current())
+	if not list then
+		return
+	end
+	local mine = Mine()
+	mine.lists[id] = nil
+	mine.list = list.from and Sets()[list.from] and list.from or nil
+	Changed()
+end
+
+------------------------------------------------------------------------------
+-- Changing a list of yours
+
+-- Keeps `item` (0: none) and `alts` for `slot` of your list in use.
 local function Keep(slot, item, alts)
-	local changes = Changes(true)
-	if item == (List.Own(slot) or 0) then
-		item = nil
-	end
-	alts = alts and #alts > 0 and alts or nil
-	changes[slot] = (item or alts) and { item = item, alts = alts } or nil
-	if not next(changes) then
-		Mine().changes[List.Current()] = nil
-	end
+	local list = Yours(List.Current())
+	list.slots[slot] = { item = item, alts = alts and #alts > 0 and alts or nil }
 end
 
 local function Without(alts, item)
@@ -228,10 +439,11 @@ local function Without(alts, item)
 	return out
 end
 
---- Puts `item` in `slot` (nil: leaves the slot empty). An alternative that becomes the slot's item is no
---- longer one; a ring or trinket already in the other slot changes places with this one's.
+--- Puts `item` in `slot` of your list in use (nil: leaves the slot empty). An alternative that becomes the
+--- slot's item is no longer one; a ring or trinket already in the other slot changes places with this one's.
+--- A guide's list doesn't change.
 function List.Set(slot, item)
-	if not List.Current() then
+	if not List.IsYours() then
 		return
 	end
 	local old, alts = List.Slot(slot)
@@ -244,9 +456,9 @@ function List.Set(slot, item)
 	Changed()
 end
 
---- Makes `item` an alternative for `slot`, or no longer one. Not the slot's own item.
+--- Makes `item` an alternative for `slot` of your list in use, or no longer one. Not the slot's own item.
 function List.ToggleAlt(slot, item)
-	if not List.Current() then
+	if not List.IsYours() then
 		return
 	end
 	local current, alts = List.Slot(slot)
@@ -259,25 +471,6 @@ function List.ToggleAlt(slot, item)
 	end
 	Keep(slot, current or 0, kept)
 	Changed()
-end
-
---- `slot` as the set has it, without alternatives; nil: every slot.
-function List.Reset(slot)
-	local changes = Changes()
-	if not changes then
-		return
-	end
-	if slot then
-		Keep(slot)
-	else
-		Mine().changes[List.Current()] = nil
-	end
-	Changed()
-end
-
---- Whether you changed anything on the set in use.
-function List.HasChanges()
-	return Changes() ~= nil
 end
 
 ------------------------------------------------------------------------------

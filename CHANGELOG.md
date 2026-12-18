@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.1.18] - 2026-12-18
+
+- BiS Tracker: the lists of Wowhead's WoW: Forever guides as of December 18. New raid lists for Fury warriors,
+  Discipline and Holy priests, Restoration shamans, Demonology warlocks (fire and shadow) and Enhancement shamans
+  (one for each side), and 13 other raid lists with new items. Lists you picked, and your changes to them, stay.
+- BiS Tracker: the guides' lists can't be changed any more. **New list** makes one of your own, a copy of the list
+  shown, with a name you give it; yours can be changed slot by slot (with alternatives), renamed and deleted.
+  Changes you had made to a guide's list are kept as a list of yours, named after it ("Arcane Raid BiS,
+  edited"), and in use if that list was.
+- BiS Tracker: where 45 more of the guides' items come from, most of them the new raids': their boss, chest or
+  raid. The raid sets' gloves tokens drop from Ravus in The Barrow Deeps, not in Hyjal Summit; where the leggings
+  tokens drop isn't known yet. 11 of the guides' items still have no known source anywhere.
+
 ## [0.1.17] - 2026-12-17
 
 - Loot council: council members can award items too, not only the master looter. Click a raider in the Loot
