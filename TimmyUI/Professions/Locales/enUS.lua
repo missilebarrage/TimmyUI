@@ -6,14 +6,14 @@ local L = ns.L
 
 -- General.
 L.DATA_FROM_NEWER_VERSION =
-	"Your professions data comes from a newer version of TimmyUI; settings changes won't be saved until you update."
-L.SAFE_MODE = "The Professions window changed in a way TimmyUI doesn't understand (%s); its recipe list stays off."
+	"Your professions data comes from a newer version of Grey Tools; settings changes won't be saved until you update."
+L.SAFE_MODE = "The Professions window changed in a way Grey Tools doesn't understand (%s); its recipe list stays off."
 L.OPTIONS_IN_COMBAT = "The settings can't open during combat."
 L.SELECT_AFTER_COMBAT = "Recipes can't be selected from the compact recipe list during combat."
 L.OLD_ADDON_IMPORTED =
-	"Craft Forever is now part of TimmyUI (Professions), and your Craft Forever settings were copied over. Remove or disable the Craft Forever addon: until then TimmyUI's Professions part stays off."
+	"Craft Forever is now part of Grey Tools (Professions), and your Craft Forever settings were copied over. Remove or disable the Craft Forever addon: until then Grey Tools' Professions part stays off."
 L.OLD_ADDON_LOADED =
-	"Craft Forever is now part of TimmyUI (Professions). Remove or disable the Craft Forever addon: until then TimmyUI's Professions part stays off."
+	"Craft Forever is now part of Grey Tools (Professions). Remove or disable the Craft Forever addon: until then Grey Tools' Professions part stays off."
 
 -- Recipe list.
 L.SORT_BUTTON = "Sort: %s"

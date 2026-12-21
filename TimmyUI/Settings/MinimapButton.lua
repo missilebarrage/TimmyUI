@@ -1,6 +1,6 @@
--- General > Minimap button: Timmy on the minimap's edge. A click opens the settings window, another
+-- General > Minimap button: a button (Timmy's face) on the minimap's edge. A click opens the settings window, another
 -- closes it; dragging moves the button along the edge (kept in the profile). On until switched off
--- (/timmy > General).
+-- (/grey > General).
 --
 -- It is built as any addon's minimap button: a named button on the Minimap with its picture in
 -- button.icon and the game's gold ring around it. Addons that gather such buttons (EllesmereUI's

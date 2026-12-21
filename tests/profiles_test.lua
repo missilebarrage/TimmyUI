@@ -233,20 +233,23 @@ test("profiles: not in combat", function()
 	eq(ns.Profiles.Current(), "Two")
 	w.printed = {}
 	w:Slash("profile default")
-	eq(w.printed[1], "|cff4fb3ffTimmyUI|r: Profiles switch after combat.")
+	eq(w.printed[1], "|cff4fb3ffGrey Tools|r: Profiles switch after combat.")
 end)
 
-test("profiles: /tui profile lists them and switches", function()
+test("profiles: /grey profile lists them and switches", function()
 	local w, ns = load()
 	ns.Profiles.New("Healer")
 	w.printed = {}
 	w:Slash("profile")
-	eq(w.printed[1], "|cff4fb3ffTimmyUI|r: Profile: Healer. Profiles: Default, Healer. /tui profile <name> switches.")
+	eq(
+		w.printed[1],
+		"|cff4fb3ffGrey Tools|r: Profile: Healer. Profiles: Default, Healer. /grey profile <name> switches."
+	)
 	w:Slash("profile default")
 	eq(ns.Profiles.Current(), "Default", "any case")
-	eq(w.printed[2], '|cff4fb3ffTimmyUI|r: Now using profile "Default".')
+	eq(w.printed[2], '|cff4fb3ffGrey Tools|r: Now using profile "Default".')
 	w:Slash("profile Nope")
-	eq(w.printed[3], '|cff4fb3ffTimmyUI|r: No profile named "Nope".')
+	eq(w.printed[3], '|cff4fb3ffGrey Tools|r: No profile named "Nope".')
 end)
 
 test("profiles: saved ones are checked as TimmyUI loads", function()

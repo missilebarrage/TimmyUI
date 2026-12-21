@@ -5672,7 +5672,7 @@ function World:Slash(text)
 	self.env.SlashCmdList.TIMMYUI(text)
 end
 
--- /timmy
+-- /grey (and /timmy, its old name)
 function World:Timmy(text)
 	self.env.SlashCmdList.TIMMYUISETTINGS(text)
 end

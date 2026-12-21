@@ -8,11 +8,11 @@ local SALT_SHAKER = 15846
 local HOUR = 3600
 local NOW = 1790000000 -- the harness's server clock at the start
 
--- Everything printed, as a player reads it, without "TimmyUI: ".
+-- Everything printed, as a player reads it, without "Grey Tools: ".
 local function Said(world)
 	local out = {}
 	for _, line in ipairs(world.printed) do
-		out[#out + 1] = (Harness.Plain(line):gsub("^TimmyUI: ", ""))
+		out[#out + 1] = (Harness.Plain(line):gsub("^Grey Tools: ", ""))
 	end
 	return out
 end

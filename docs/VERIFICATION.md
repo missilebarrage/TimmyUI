@@ -6,8 +6,8 @@ up by `/reload`).
 
 ## 1. Loads cleanly
 
-- [ ] The AddOns list shows TimmyUI 0.1.0-dev; no Lua error (BugSack) at login.
-- [ ] `/timmy` opens TimmyUI's settings window (section 27); `/tui` does too.
+- [ ] The AddOns list shows Grey Tools 0.1.0-dev; no Lua error (BugSack) at login.
+- [ ] `/grey` opens Grey Tools' settings window (section 27); `/timmy` does too.
 
 ## 2. Combat state
 
@@ -16,10 +16,10 @@ up by `/reload`).
 
 ## 3. Moving
 
-- [ ] Esc > Edit Mode shows the blue TimmyUI frame; drag it, close Edit Mode, and
+- [ ] Esc > Edit Mode shows the blue Grey Tools frame; drag it, close Edit Mode, and
       the feed stays where you left it (also after `/reload`).
-- [ ] `/tui move`, arrow keys while pointing at the frame, right-click to lock.
-- [ ] `/tui move` (and Edit Mode): a thin blue line down the middle of the screen. Drag a frame
+- [ ] `/grey move`, arrow keys while pointing at the frame, right-click to lock.
+- [ ] `/grey move` (and Edit Mode): a thin blue line down the middle of the screen. Drag a frame
       until its centre is near the line: the line turns white; drop it: it snaps onto the line
       (its box says 0 as the first number). Dropped farther away it stays where you let go.
       Locking hides the line.
@@ -33,7 +33,7 @@ Add on the Messages page: Buff gained, spell ID `10060`, message `PI'd!`.
 - [ ] In combat, get Power Infusion: same. **This is the check that matters**: it proves the
       game's aura container shows addon text in combat.
 - [ ] The text fades after the Show for time while PI is still up (the game fades it by the
-      buff's age). `/tui status` says "fade by buff age (alpha)" (or vertex/text/secret: where
+      buff's age). `/grey status` says "fade by buff age (alpha)" (or vertex/text/secret: where
       the start-up probe found the game puts the fade). "fade animation (none)" means the game
       ignored the curve's alpha and the addon fell back to an arrival animation, which the
       game's rebuilds replay: report it.
@@ -41,7 +41,7 @@ Add on the Messages page: Buff gained, spell ID `10060`, message `PI'd!`.
 - [ ] With a long buff up (Might of Stormwind) and its buff-gained message on, enter combat
       and get a Revelation proc: `+Revelation` sits right under `+Combat`, no empty line.
 - [ ] The icon in front of the text fades with it.
-- [ ] Revelation: find its buff ID with `/tui buffs` (or TooltipID) when it procs out of
+- [ ] Revelation: find its buff ID with `/grey buffs` (or TooltipID) when it procs out of
       combat (likely `1248808`), add it, and watch it proc in combat.
 - [ ] No BugSack errors after a fight with these messages on.
 - [ ] Sound: on the PI'd! row, click the speaker and pick a sound (it plays at once; the speaker
@@ -63,22 +63,22 @@ Add: Buff expired, spell IDs `1459, 1460, 1461, 10156, 10157, 23028`, empty mess
       picking one previews it at once (feed, kill feed if on, loot roll panel). Change
       EllesmereUI's font: the next message uses the new one.
 - [ ] The chosen font is also on: flight path labels, the price on a loot roll popup, the
-      Professions recipe list and reagent costs, and the boxes of /tui move. Each keeps its
+      Professions recipe list and reagent costs, and the boxes of /grey move. Each keeps its
       size; the settings window keeps EllesmereUI's Expressway.
-- [ ] Show for / Fade out / Text size / Outline / Icons / Layout change the feed (`/tui test`).
+- [ ] Show for / Fade out / Text size / Outline / Icons / Layout change the feed (`/grey test`).
 - [ ] Changing a buff-gained message during combat applies when combat ends.
 
 ## 7. Kill feed
 
-- [ ] /timmy > PvP: switch on Show kill feed, press Test: two sample
+- [ ] /grey > PvP: switch on Show kill feed, press Test: two sample
       kills in their own frame above the middle; Move shows both feeds' frames.
 - [ ] Kill another player (battleground, world PvP): `[mage icon] Tim ⚔ Name` with the victim's
       class color; a second kill goes right below the first.
 - [ ] Mob kills don't show.
 
-## 8. TimmyUI sections
+## 8. Grey Tools sections
 
-- [ ] /timmy lists Alerts (with a Messages tab), PvP, Flight Path (Labels tab), Waypoints, Quests,
+- [ ] /grey lists Alerts (with a Messages tab), PvP, Flight Path (Labels tab), Waypoints, Quests,
       XP Bar, Dungeons, Buffs (Lists tab), Loot, Professions, Mail, General, Tooltips, Misc,
       Performance; your messages, font and positions are as they were.
 - [ ] Flight Path: at a flight master, every flight point has a label: SW, IF, WF (Sentinel Hill), RR,
@@ -158,7 +158,7 @@ Add: Buff expired, spell IDs `1459, 1460, 1461, 10156, 10157, 23028`, empty mess
 
 - [ ] Loot a bind-on-pickup item: the game asks as usual; click Okay. Chat says "<item> won't
       ask again before binding to you". Loot the same item again (another drop of it): no
-      prompt, it goes straight to your bags. If it still asks, `/tui status` shows why on its
+      prompt, it goes straight to your bags. If it still asks, `/grey status` shows why on its
       "bind confirmations" line.
 - [ ] In a group: roll Need or Greed on a bind-on-pickup item, click Okay on "Looting ... will
       bind it to you" (chat confirms it's remembered); the next roll on the same item doesn't ask.
@@ -169,9 +169,9 @@ Add: Buff expired, spell IDs `1459, 1460, 1461, 10156, 10157, 23028`, empty mess
 ## 13. Professions (formerly Craft Forever)
 
 - [ ] Moving over: with Craft Forever still installed, `/reload`: chat says Craft Forever is now
-      part of TimmyUI and your settings were copied over; only one recipe list shows (Craft
-      Forever's). Remove Craft Forever, `/reload`: TimmyUI's list shows, same settings.
-- [ ] /timmy > Professions has the recipe list, recipe panel and price
+      part of Grey Tools and your settings were copied over; only one recipe list shows (Craft
+      Forever's). Remove Craft Forever, `/reload`: Grey Tools' list shows, same settings.
+- [ ] /grey > Professions has the recipe list, recipe panel and price
       settings; `/cf` opens it.
 - [ ] The full checklist of the list, reagent clicks and the cost panel is in
       [professions/VERIFICATION.md](professions/VERIFICATION.md).
@@ -257,7 +257,7 @@ Add: Buff expired, spell IDs `1459, 1460, 1461, 10156, 10157, 23028`, empty mess
 
 ## 16. Performance
 
-- [ ] /timmy > Performance lists every installed addon: loaded ones by memory,
+- [ ] /grey > Performance lists every installed addon: loaded ones by memory,
       highest first (compare with the memory Blizzard's AddOn List shows when pointing at an
       addon), then those that aren't loaded, grayed, with the reason (Disabled, Out of date).
 - [ ] The total at the top adds up the loaded addons. Colored addon titles show as
@@ -282,7 +282,7 @@ Add: Buff expired, spell IDs `1459, 1460, 1461, 10156, 10157, 23028`, empty mess
 
 ## 18. Tooltip IDs
 
-- [ ] With the TooltipID addon still enabled: chat says TimmyUI leaves tooltip IDs to it, and
+- [ ] With the TooltipID addon still enabled: chat says Grey Tools leaves tooltip IDs to it, and
       tooltips show only TooltipID's lines (no doubles).
 - [ ] With TooltipID disabled: an item in your bags shows "Item ID: ..." at the bottom; a
       spell in the spellbook and a buff on you show "Spell ID: ..."; an NPC in the open world
@@ -304,7 +304,7 @@ Add: Buff expired, spell IDs `1459, 1460, 1461, 10156, 10157, 23028`, empty mess
       buffs with their icons (Boosted Intellect...). At another campfire: just "Sit" again.
 - [ ] Walk away (the buff goes): the button goes. Pull a mob next to a campfire: the button hides
       for the fight and comes back after it (if the buff is still on).
-- [ ] /tui move shows a "Sit button" box to drag (campfire or not); Misc > Reset puts it back.
+- [ ] /grey move shows a "Sit button" box to drag (campfire or not); Misc > Reset puts it back.
 - [ ] Untick Misc > Sit button at campfires: no button by campfires.
 
 ## 20. Dungeon Journal tracker
@@ -314,7 +314,7 @@ for the last run, in or out of a dungeon.
 
 - [ ] The tracker has no gold frame and no dark box: a thin accent line along its top, the book
       icon with a black edge, the dungeon's name in EllesmereUI's accent color, the columns (names
-      in gray, values in white) over a faint line, and the boss portraits, all in TimmyUI's font
+      in gray, values in white) over a faint line, and the boss portraits, all in Grey Tools' font
       with a shadow. It sits like EllesmereUI's quest tracker.
 - [ ] The X top right is EllesmereUI's thin white X, brighter under the mouse; it still closes
       the tracker. While a run is going, the reset arrows after the name are white and dim,
@@ -333,7 +333,7 @@ for the last run, in or out of a dungeon.
 
 ## 21. Waypoints (/way)
 
-TomTom isn't installed any more, so /way is TimmyUI's.
+TomTom isn't installed any more, so /way is Grey Tools'.
 
 - [ ] `/way 50 50 Test` in a zone: chat says "Waypoint: Test (<zone> 50.0, 50.0), N yd away.", a
       placing sound plays, and an arrow shows low under the middle of the screen (where TomTom's
@@ -349,7 +349,7 @@ TomTom isn't installed any more, so /way is TimmyUI's.
       zone; `/way plaguelands 1 1` lists what it could be.
 - [ ] Left-click the arrow: the world map opens on the waypoint's zone. Right-click it: "Waypoint
       removed.". `/way reset all` removes it too. `/way` alone: "You are at: /way #<map> x y"
-      (paste it to a friend), and the usage lines have "TimmyUI:" once.
+      (paste it to a friend), and the usage lines have "Grey Tools:" once.
 - [ ] Shift+click a spot on the world map: "Waypoint: <zone> x, y" and the arrow leads there. On a
       zoomed or maximized map too. Shift+drag a zoomed map: it pans, no waypoint.
 - [ ] Shift+click a Leatrix dungeon entrance or flight point: the waypoint sits on the icon, named
@@ -358,7 +358,7 @@ TomTom isn't installed any more, so /way is TimmyUI's.
       named. An EllesmereUI travel pin: on the pin, unnamed (and EllesmereUI's own link line).
 - [ ] Shift+click a zone on the continent's map: the waypoint is on that zone's map (and the map
       opens it). With chat open for typing, Shift+click links as usual and sets nothing.
-      Ctrl+Shift+click: nothing of TimmyUI's. Shift+click the game's own map pin: it shares as
+      Ctrl+Shift+click: nothing of Grey Tools'. Shift+click the game's own map pin: it shares as
       usual, and the arrow keeps following it.
 - [ ] Near a DungeonJournal route line, Shift+click: the waypoint has no name like "Right click to
       remove route".
@@ -381,7 +381,7 @@ TomTom isn't installed any more, so /way is TimmyUI's.
 - [ ] /reload with a waypoint: it is still there. Log another character: its own (none at
       first); back on the first one, its waypoint is still there.
 - [ ] Waypoint on another continent: no arrow, "In <zone>" under the name. In a dungeon: the same.
-- [ ] /tui move: a "Waypoint arrow" box to drag; Waypoints > Reset puts it back.
+- [ ] /grey move: a "Waypoint arrow" box to drag; Waypoints > Reset puts it back.
 - [ ] Untick Waypoints > Waypoints (/way): arrow and marker go; /way says they are off; clicking a
       TimmyTools cave entrance prints its coordinates (as without TomTom). Tick it: back.
 - [ ] Set a waypoint in a fight (or arrive in one): the chat line comes after the fight.
@@ -482,9 +482,9 @@ enchantType 2 and timeLeft in milliseconds.
       Log out and back in: the session starts again at 0m.
 - [ ] Level up: "This level: 0m", the new level's numbers, and the XP/h keeps counting the XP of
       both levels.
-- [ ] At 60: no bar (and no /played asked). /timmy > XP Bar > Show the XP bar off:
+- [ ] At 60: no bar (and no /played asked). /grey > XP Bar > Show the XP bar off:
       gone; on: back.
-- [ ] /tui move shows an "XP bar" box to drag; XP Bar > Reset puts it back. Clicks go through
+- [ ] /grey move shows an "XP bar" box to drag; XP Bar > Reset puts it back. Clicks go through
       the bar to the world.
 - [ ] XP Bar > Width: drag it to 800, then 300. The bar widens and narrows around its middle; the
       texts above and below stay at its corners, "Level N" at its left end, the percent at its
@@ -492,13 +492,13 @@ enchantType 2 and timeLeft in milliseconds.
 - [ ] With RestedXP's leveling tracker on (it asks /played after each quest), no /played lines
       show in the chat, and "This level" stays right.
 - [ ] With the game's own XP bar showing (EllesmereUI's XP Bar style "Blizz Default", as in the
-      Early Game Mage and Hunter profiles): it's gone while TimmyUI's XP bar is on, and pointing
+      Early Game Mage and Hunter profiles): it's gone while Grey Tools' XP bar is on, and pointing
       at where it was shows no XP text and no rested tooltip. Nothing around it moves.
 - [ ] Quit the game fully, start it again and log in on such a character: the game's XP bar
-      doesn't show over TimmyUI's (at most for a second after the loading screen). (It used to
+      doesn't show over Grey Tools' (at most for a second after the loading screen). (It used to
       stay until Show the XP bar was switched off and on.)
 - [ ] Watch a faction: its reputation bar shows as ever, with its frame (stop watching: it goes).
-- [ ] /timmy > XP Bar > Show the XP bar off: the game's XP bar is back at once; on:
+- [ ] /grey > XP Bar > Show the XP bar off: the game's XP bar is back at once; on:
       gone again. Edit Mode shows the game's XP bar to place; leaving Edit Mode hides it again.
 - [ ] Gain XP and level up with the game's bar out of sight, then watch a faction: the reputation
       bar still comes (the game's bar swaps aren't stuck). No errors in BugSack.
@@ -525,10 +525,10 @@ enchantType 2 and timeLeft in milliseconds.
 
 Restart the game fully first (the window's files are new).
 
-- [ ] `/timmy` opens the window in the middle of the screen, in EllesmereUI's options look: a
-      sidebar with TimmyUI and its version, Setup Wizard and Move Frames, then the groups in
+- [ ] `/grey` opens the window in the middle of the screen, in EllesmereUI's options look: a
+      sidebar with Grey Tools and its version, Setup Wizard and Move Frames, then the groups in
       your EllesmereUI accent colour; the page's name in large text with a line about it; the
-      text in Expressway. `/timmy` again closes it; so do Escape, Close and the X.
+      text in Expressway. `/grey` again closes it; so do Escape, Close and the X.
 - [ ] The sidebar's sections are folded; the one holding the page showing has the accent bar. Click a
       section's name: its pages show under it, its arrow turns down; click again: folded. `/cf` (or a button
       that opens a page) unfolds that page's section. The background is slightly darker than before.
@@ -538,21 +538,21 @@ Restart the game fully first (the window's files are new).
 - [ ] Every page shows your current values (nothing changed by the update: flight labels, the XP
       bar, loot rolls and the rest are as they were). Point at a setting: its help shows above
       it. Flip a toggle, drag a slider, type in a slider's box, pick from a dropdown: each takes
-      effect at once (`/tui test` for the alerts look).
+      effect at once (`/grey test` for the alerts look).
 - [ ] Alerts > Messages, Flight Path > Labels, Buffs > Lists: the tabs show the editors in the new
       look: add a message, pick its sound (it plays), recolour it, move it up and down; type a
       flight label; make a list, add entries, Export and Import one (the dialog sits above the
       window). Performance lists the addons and refreshes.
 - [ ] Drag the window by its sidebar or header; it stays on screen. A long dropdown (General >
       Font) scrolls with the mouse wheel; a click beside it closes it.
-- [ ] Enter combat with it open: it closes, with a chat line; `/timmy` in combat says it opens
+- [ ] Enter combat with it open: it closes, with a chat line; `/grey` in combat says it opens
       after combat.
 - [ ] Reload UI in the footer reloads.
-- [ ] Esc > Options > AddOns > TimmyUI: one line and an Open TimmyUI button, which closes the
+- [ ] Esc > Options > AddOns > Grey Tools: one line and an Open Grey Tools button, which closes the
       game's options and opens the window.
-- [ ] Your install: no setup wizard at login. `/timmy setup`: the wizard, ticked as your
+- [ ] Your install: no setup wizard at login. `/grey setup`: the wizard, ticked as your
       features are; Cancel leaves everything as it is.
-- [ ] `/timmytools` is TimmyTools' command now (`/timmytools debug`); `/timmy` is TimmyUI's.
+- [ ] `/timmytools` is TimmyTools' command now (`/timmytools debug`); `/grey` and `/timmy` are Grey Tools'.
 - [ ] A new install (a test account, or a copy of WTF without TimmyUI.lua): everything is off but the
       minimap button; half a second after the loading screen the wizard shows over a dimmed screen.
       Tick a few features on both pages, Check All and Uncheck All a card, Back and Next; the summary lists
@@ -562,7 +562,7 @@ Restart the game fully first (the window's files are new).
 ## 28. Profiles
 
 - [ ] After the update (a /reload is enough if section 27's restart is done; a full restart if
-      not): every setting, frame position and message is as before. `/timmy`: the sidebar says
+      not): every setting, frame position and message is as before. `/grey`: the sidebar says
       "Profile: Default"; the Profiles row shows "Tim uses Default", "Used by Tim."
 - [ ] New profile: a profile named after the character, in use at once, its name selected in the
       box; type another name and press Enter: renamed. Change a setting and a message: switch back
@@ -573,7 +573,7 @@ Restart the game fully first (the window's files are new).
 - [ ] Log in on another character: it uses the profile for new characters; the first one is in
       its list of other characters with its profile; picking another there takes effect at that
       character's next login.
-- [ ] `/tui profile` names the profile in use and the others; `/tui profile default` switches;
+- [ ] `/grey profile` names the profile in use and the others; `/grey profile default` switches;
       in combat it says profiles switch after combat.
 - [ ] No errors in BugSack.
 
@@ -608,11 +608,11 @@ can't be recovered: Auctionator's public API gives only its last price.
 
 New files and a Bindings.xml: restart the game fully (not just /reload).
 
-- [ ] With Forever Trinket Menu enabled: TimmyUI's trinket bar doesn't show; if "Show the trinket
-      bar" was on, chat says Forever Trinket Menu is enabled. `/timmy` > Trinkets: the toggle is
+- [ ] With Forever Trinket Menu enabled: Grey Tools' trinket bar doesn't show; if "Show the trinket
+      bar" was on, chat says Forever Trinket Menu is enabled. `/grey` > Trinkets: the toggle is
       greyed out and its tooltip says why; the setup wizard doesn't offer it. Then disable Forever
       Trinket Menu in the AddOns list and restart.
-- [ ] `/timmy` > Alerts & Combat > Trinkets: switch on "Show the trinket bar". Two square buttons
+- [ ] `/grey` > Alerts & Combat > Trinkets: switch on "Show the trinket bar". Two square buttons
       with your trinkets show below the middle of the screen, black edges, accent edge on hover.
 - [ ] Spacing: the slider moves the two trinkets apart at once, 0 (touching) to 40 px; type 1: a line one
       screen pixel wide between their black edges (zoom into a screenshot), also after Size changes and
@@ -627,7 +627,7 @@ New files and a Bindings.xml: restart the game fully (not just /reload).
       small icon; it goes on as the fight ends. Again, then right-click the slot: cancelled.
 - [ ] During a cast (Hearthstone, mining): the swap waits and goes on as the cast ends. Dead: it
       waits until you are alive.
-- [ ] Esc > Options > Keybindings: a TimmyUI section with "Use the top trinket" and "Use the
+- [ ] Esc > Options > Keybindings: a Grey Tools section with "Use the top trinket" and "Use the
       bottom trinket". Bind both: the keys show top right on the buttons and use the trinkets, in
       combat too. Unbound, a `/use 13` macro or the trinket itself on an action bar (EllesmereUI's
       included) shows its key there.
@@ -638,11 +638,11 @@ New files and a Bindings.xml: restart the game fully (not just /reload).
 - [ ] Put on a trinket that isn't in the list yourself: a lock shows on the slot and it stays;
       click the lock (or Alt+right-click the slot): the rotation takes over again.
 - [ ] Saved queues: save the Top list, load it into Bottom, delete it (it asks first);
-      `/tui trinkets load <name> bottom` works too. `/tui trinkets pause` / `resume`.
+      `/grey trinkets load <name> bottom` works too. `/grey trinkets pause` / `resume`.
 - [ ] Alerts: when a used trinket is ready, its icon shows in the middle of the screen and fades,
       the button flashes, the picked sound plays; Chat line on: "<trinket> is ready."; Ready soon
       at 30: a fainter icon 30 s before. The Test button shows it.
-- [ ] Shift+drag the bar moves it; `/tui move` shows its box; Lock the bar stops Shift+drag.
+- [ ] Shift+drag the bar moves it; `/grey move` shows its box; Lock the bar stops Shift+drag.
       Show: In combat / Out of combat; opacity out of and in combat (full while pointed at);
       Vertical layout; Size.
 - [ ] A bind-on-equip trinket picked from the list: the game asks before equipping it.
@@ -674,7 +674,7 @@ New files and a Bindings.xml: restart the game fully (not just /reload).
 - [ ] New profile: the copy has the same lists. Reset asks first and says the buff lists go.
 - [ ] No errors in BugSack.
 
-## 37. No help paragraphs in /timmy
+## 37. No help paragraphs in /grey
 
 - [ ] Alerts > Messages, Buffs > Lists, Trinkets > Rotation, Flight Path > Labels, Performance and
       Profiles: no paragraph at the top; the columns, lists and buttons start right under the tabs,
@@ -683,7 +683,7 @@ New files and a Bindings.xml: restart the game fully (not just /reload).
 - [ ] Every page's line under its title fits on one line. Pointing at any setting (and at the
       wizard's cards): its tooltip is a line or two.
 - [ ] Pointing at an empty IDs box (Messages or Lists) says to enter the IDs separated by commas.
-- [ ] `/timmy setup`: the welcome page is its title and one line; Ready lists what you picked.
+- [ ] `/grey setup`: the welcome page is its title and one line; Ready lists what you picked.
 
 ## 38. Cooldowns tab: gold per day
 
@@ -703,7 +703,7 @@ New files and a Bindings.xml: restart the game fully (not just /reload).
 
 A new file: restart the game (a /reload doesn't load it).
 
-- [ ] /timmy > Professions, under Cooldowns: Countdown in chat and Reminder at login, both off.
+- [ ] /grey > Professions, under Cooldowns: Countdown in chat and Reminder at login, both off.
 - [ ] Countdown in chat on, with a cooldown (any character's) ready in a bit over an hour: chat
       says "<cooldown> on <character> ready in 1 hour.", then 30, 10, 5 minutes and 1 minute, then
       "Ready on <character>: <cooldown>." (once, also with Say when cooldowns are ready on).
@@ -741,7 +741,7 @@ A new file: restart the game (a /reload doesn't load it).
 
 ## 41. Potions in buff lists
 
-- [ ] After a /reload, /timmy > Buffs > Lists: each list made from a built-in preset and still named
+- [ ] After a /reload, /grey > Buffs > Lists: each list made from a built-in preset and still named
       after it ("Arcane Mage: Raid") has potions under its entries, a POTIONS table with IDS and ANY
       OF; a list of your own has an empty one. The names line up with the entries' names.
 - [ ] Add potion: a new row at the list's end, ready for IDs. Type "20520, 12662": "Dark Rune, Demonic
@@ -763,7 +763,7 @@ A new file: restart the game (a /reload doesn't load it).
 
 New files: restart the game (a /reload doesn't load them).
 
-- [ ] /timmy > Social > Guild: Search and filters (your pick from Misc is kept). On the guild roster a
+- [ ] /grey > Social > Guild: Search and filters (your pick from Misc is kept). On the guild roster a
       "Search members" box at the top right and a Filters button at the left, where Show Offline Members
       was. Not on the chat, info or other tabs.
 - [ ] Type part of a name: only those members show, as the roster shows them (level, class icon, name
@@ -793,9 +793,9 @@ New files: restart the game (a /reload doesn't load them).
 New files (code and picture): restart the game (a /reload doesn't load them).
 
 - [ ] With EllesmereUI's minimap: without switching anything on, it is in the group of addon buttons, as
-      "TimmyUI", the face filling its box. Its minimap options can ungroup it onto the row.
+      "Grey Tools", the face filling its box. Its minimap options can ungroup it onto the row.
 - [ ] Click it: the settings open; click again: they close. In combat, chat says they can't open.
-- [ ] /timmy > General > Minimap button: off, it's gone from the group; on, it's in it again, at once and
+- [ ] /grey > General > Minimap button: off, it's gone from the group; on, it's in it again, at once and
       never on the map itself.
 - [ ] Without EllesmereUI: a round button in the gold ring, the face centred in it. Drag it around the
       map; it stays there after a /reload, per profile.
@@ -805,7 +805,7 @@ New files (code and picture): restart the game (a /reload doesn't load them).
 
 New files: restart the game (a /reload doesn't load them).
 
-- [ ] /timmy > Social > Guild > Keep a changelog: switch it on. The guild window has a tab with a book right
+- [ ] /grey > Social > Guild > Keep a changelog: switch it on. The guild window has a tab with a book right
       below Info, in the other tabs' look (with EllesmereUI: the icon in a flat box), and the map tab that
       was there is one place further down. Pointing at it says "Changelog".
 - [ ] Click it: the changelog in place of the roster, chat or info, nothing of those showing through or
@@ -819,7 +819,7 @@ New files: restart the game (a /reload doesn't load them).
       a few seconds a window lists them under "While you were away" (as does the tab), with who removed or
       invited them and about when. Close it: at the next login it stays away.
 - [ ] The same while you play: no window; within a minute or so the change is in the changelog with its
-      time. `/tui guild` opens and closes it.
+      time. `/grey guild` opens and closes it.
 - [ ] A /reload right after a change lists it too.
 - [ ] Pointing at a row: class and level, rank, their note, how and when.
 - [ ] Show at login off: no window; the tab has an orange mark, and "2 new" in its tooltip, until you have
@@ -830,11 +830,11 @@ New files: restart the game (a /reload doesn't load them).
 
 ## 45. Buff counter: always there when it should be
 
-- [ ] Buffs > Show the buff counter on, Show it everywhere off. `/tui move`: the box says "Buffs (in
+- [ ] Buffs > Show the buff counter on, Show it everywhere off. `/grey move`: the box says "Buffs (in
       dungeons and raids)"; with Show it everywhere on, just "Buffs".
 - [ ] In a dungeon, with no list picked for dungeons and no class buff on you: the counter shows 0/0
       with a tick. Right-click it: pick a list; the count follows.
-- [ ] `/tui status`: a "buff counter:" line, such as "shown, 3/8, list: ..." or "hidden outside dungeons
+- [ ] `/grey status`: a "buff counter:" line, such as "shown, 3/8, list: ..." or "hidden outside dungeons
       and raids (Show it everywhere is off)".
 - [ ] No errors in BugSack.
 
@@ -861,17 +861,17 @@ and on the master looter tick Loot > **Run the loot council**.
 - [ ] As raid leader, enter a raid instance: a small Loot Council window with the instance's name and the
       Run the loot council switch. Flip it: the settings page agrees. Leave and come back, another raid, a
       /reload: not asked again. Log out and back in: asked again. Raiders aren't asked.
-- [ ] A raider who never opened /timmy (a new install, or one from before 0.1.9) gets the popup with
+- [ ] A raider who never opened /grey (a new install, or one from before 0.1.9) gets the popup with
       nothing turned on.
-- [ ] Solo first: `/tui council test`. The council window with five items (two instances) and made-up raiders: Need first
-      by roll, then Pass, then No answer; gear icons with item levels and "+7"-style differences; notes in
-      full on hover. Right-click a raider: Award; the item's line and the header name them. End session
-      (two clicks) closes it. Nothing appears for anyone else.
+- [ ] Solo first: `/grey council test`. The council window with five items (two instances) and made-up
+      raiders: Need first by roll, then Pass, then No answer; gear icons with item levels and "+7"-style
+      differences; notes in full on hover. Right-click a raider: Award; the item's line and the header name
+      them. End session (two clicks) closes it. Nothing appears for anyone else.
 - [ ] The master looter loots a corpse: each raider's window opens with the items at or above the
       threshold (after the fight, if one is on), the newest first, nothing picked. Opening the corpse again
       adds nothing.
 - [ ] A raider picks Need with a note and clicks Submit: the window closes, and the master looter's council
-      window shows the answer, with a roll and what they wear there. `/tui loot`: Pass, Submit, then Need
+      window shows the answer, with a roll and what they wear there. `/grey loot`: Pass, Submit, then Need
       again: the same roll.
 - [ ] Loot in two instances (or an instance and a world boss's zone): the council window, titled Loot
       Council, has a filter over the items, "All instances (N)". Its menu lists each place with its count;
@@ -883,9 +883,9 @@ and on the master looter tick Loot > **Run the loot council**.
       your answers. Change one there and Submit: the council sees the change. Two bosses down during one
       fight: after it, the first drop shows with Next lit; Submit goes on to the second.
 - [ ] The next corpse: the window shows only its items, nothing picked, no notes. Close it with its X:
-      nothing is sent, and those items don't pop up again (`/tui loot` has them). Type a note while another
+      nothing is sent, and those items don't pop up again (`/grey loot` has them). Type a note while another
       corpse is looted: the note stays on its item.
-- [ ] Council: the raid leader (or the master looter) ticks a member; that member's `/tui council` shows
+- [ ] Council: the raid leader (or the master looter) ticks a member; that member's `/grey council` shows
       the answers. A raider who isn't on it gets their own list and a chat line instead.
 - [ ] The master looter clicks a raider > Award: every window shows the winner; the winner gets a
       chat line and can't change their answer. Clear award: open again.
@@ -897,7 +897,7 @@ and on the master looter tick Loot > **Run the loot council**.
 - [ ] A /reload on the master looter while a raider answers: after it, the answer is there. A /reload on
       a raider: their answers are still picked.
 - [ ] Someone joins the raid after the loot: their window opens with the items.
-- [ ] Loot council popups off on a raider: no window; `/tui loot` still opens it.
+- [ ] Loot council popups off on a raider: no window; `/grey loot` still opens it.
 - [ ] No errors in BugSack.
 
 ## 49. Buff list: Shop at the auction house
@@ -906,7 +906,7 @@ New file: restart the game fully (not just /reload). Needs Auctionator.
 
 - [ ] Open the buff list window away from the auction house: no Shop button.
 - [ ] At the auction house, with the window open (or opened there): a Shop button at its bottom right.
-      Click it: Auctionator's Shopping tab opens and searches a list named "TimmyUI: <your list>" for the
+      Click it: Auctionator's Shopping tab opens and searches a list named "Grey Tools: <your list>" for the
       list's elixirs, flasks, foods (every alternative), oils and potions; class buffs aren't in it.
 - [ ] Close the auction house: the button goes, the window shrinks back.
 - [ ] Another list in use (right-click the counter): Shop searches that one's items.
@@ -916,9 +916,9 @@ New file: restart the game fully (not just /reload). Needs Auctionator.
 
 New files: restart the game fully (not just /reload).
 
-- [ ] `/timmy bis` the first time: your class's lists by spec. Pick one: the window shows every slot with its
+- [ ] `/grey bis` the first time: your class's lists by spec. Pick one: the window shows every slot with its
       item (names may take a moment the first time), where it comes from, and a tick on what you have
-      (green: worn; grey: in your bags or bank). The title bar counts them. `/timmy bis` again: shut.
+      (green: worn; grey: in your bags or bank). The title bar counts them. `/grey bis` again: shut.
 - [ ] The button over the list: another list; back: the first one again.
 - [ ] On a guide's list, click Head: a window beside the list with the list's item and the guide's ranking, each
       with a source, a line saying it can't be changed, and no box, BiS or Alt.
@@ -957,7 +957,7 @@ New files: restart the game fully (not just /reload).
 
 New files: restart the game fully (not just /reload). The master looter and the council member need this version.
 
-- [ ] Alone: `/timmy lc test`, click a raider, Award: the item's line names them, and a chat line only you see
+- [ ] Alone: `/grey lc test`, click a raider, Award: the item's line names them, and a chat line only you see
       says "Raid warning: ... won [...]". Log (the window's button): the item under "Test"; End session: gone.
 - [ ] In a raid, a council member who isn't the master looter points at a raider in the Loot Council window:
       "Click to award." Click, Award: "Asking <master looter>..." for a moment, then every window shows the
@@ -967,7 +967,7 @@ New files: restart the game fully (not just /reload). The master looter and the 
 - [ ] The item to someone else: "Correction: <name> won [item]". Clear award: no message.
 - [ ] Award during a boss fight: the raid warning comes after the fight.
 - [ ] Announce winners off: no raid warning for your awards.
-- [ ] Log, or `/timmy lc log`: tonight's session on top under its day and instance, with item, boss, winner and
+- [ ] Log, or `/grey lc log`: tonight's session on top under its day and instance, with item, boss, winner and
       Need or OS. Type a raider's name, then an instance after it: only those items. Point at a row: the item,
       the roll, who awarded it.
 - [ ] End session, /reload, log out and in, another character: the log is still there.
@@ -988,4 +988,18 @@ A /reload is enough (no new files). Needs a raid with two people with this versi
 - [ ] The leader without Run the loot council and an assistant with it: the leader's warning names the
       assistant; Turn on makes them master looter.
 - [ ] Master loot warning off on the Loot page: no warning. A dungeon, or out in the world: none.
+- [ ] No errors in BugSack.
+
+## 54. The new name: Grey Tools
+
+A /reload is enough for everything but the AddOns list, which shows the new name after a game restart.
+
+- [ ] `/grey` opens the settings window, titled Grey Tools; again: shut. Everything is as you left it: your
+      profile, the frames' places, buff lists, BiS lists and `/grey lc log`.
+- [ ] `/timmy` and your macros with it still work; `/tui` is no command any more. Chat lines start with
+      "Grey Tools:".
+- [ ] Your trinket keys still work; Esc > Options > Keybindings lists them under Grey Tools.
+- [ ] The minimap button's tooltip and Esc > Options > AddOns say Grey Tools.
+- [ ] In a raid with someone still on TimmyUI 0.1.19 or older: loot council items, answers and awards go both
+      ways.
 - [ ] No errors in BugSack.

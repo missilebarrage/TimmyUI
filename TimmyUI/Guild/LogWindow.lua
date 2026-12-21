@@ -1,6 +1,6 @@
 -- The guild changelog in a window of its own, in the popover look: the same list as on the guild window's
 -- tab (Guild/LogList.lua). It opens by itself at login when someone joined or left meanwhile (an option),
--- and with /timmy > Guild and /tui guild, which can't open the guild window: opened by an addon, its
+-- and with /grey > Guild and /grey guild, which can't open the guild window: opened by an addon, its
 -- roster couldn't change ranks or notes. Drag it by any empty part; its X or Escape closes it.
 local _, ns = ...
 local L = ns.L

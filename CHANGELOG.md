@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.20] - 2026-12-21
+
+- **TimmyUI is now called Grey Tools.** `/grey` opens the settings and takes every command (`/grey lc`,
+  `/grey loot`, `/grey bis`, `/grey setup`...); `/timmy` still works. Nothing is lost by updating: settings,
+  profiles, lists, the loot council's log and key bindings stay, and the loot council works between raiders on
+  either name. In the AddOns folder it is still called TimmyUI.
+- `/tui` is gone: use `/grey` with the same words, in your macros too (`/grey trinkets pause`).
+
 ## [0.1.19] - 2026-12-18
 
 - Loot council: in a raid instance where the loot council runs, the raid leader and the assistants get a

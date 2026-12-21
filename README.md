@@ -1,28 +1,31 @@
-# TimmyUI
+# Grey Tools
 
 Useful UI elements, quality of life and helper features for WoW Forever, in one addon. No
-libraries, no dependencies, works with any UI. Settings: `/timmy`, in a window of its own.
+libraries, no dependencies, works with any UI. Settings: `/grey`, in a window of its own.
 
-After updating TimmyUI while the game is running, restart the game: a `/reload` doesn't load files an
+Grey Tools was called TimmyUI until version 0.1.19. Its folder and saved settings keep that name, so updating
+loses nothing; `/timmy` still works, and a raid's loot council works across both names.
+
+After updating Grey Tools while the game is running, restart the game: a `/reload` doesn't load files an
 update adds (chat says so when that happened).
 
 ## Works on its own
 
-TimmyUI needs nothing but the game. These addons are optional; when one is installed, TimmyUI
+Grey Tools needs nothing but the game. These addons are optional; when one is installed, Grey Tools
 makes use of it:
 
-- **EllesmereUI**: the settings window and TimmyUI's panels take its accent colour and Expressway
-  font, its font and alert sounds join TimmyUI's lists, and the minimap button joins its group of
+- **EllesmereUI**: the settings window and Grey Tools' panels take its accent colour and Expressway
+  font, its font and alert sounds join Grey Tools' lists, and the minimap button joins its group of
   addon buttons.
-- **SharedMedia** packs (LibSharedMedia-3.0): their fonts and sounds join TimmyUI's lists.
+- **SharedMedia** packs (LibSharedMedia-3.0): their fonts and sounds join Grey Tools' lists.
 - **Auctionator**: prices on loot roll popups and in the loot history, the buff list's Shop button,
   and the Professions part's profits and Prices tab.
 - **DungeonJournal**: the Modern Dungeon Tracker style.
-- **Forever Trinket Menu**: while it is enabled, TimmyUI's own trinket bar stays off.
+- **Forever Trinket Menu**: while it is enabled, Grey Tools' own trinket bar stays off.
 
 ## Settings
 
-`/timmy` opens TimmyUI's settings window, in a clean, flat look modeled on EllesmereUI's options (square
+`/grey` opens Grey Tools' settings window, in a clean, flat look modeled on EllesmereUI's options (square
 corners, thin borders; with EllesmereUI loaded, its accent colour and Expressway font). The sidebar
 lists the pages by section (Alerts & Combat, Travel, Questing, Dungeons & Raids, Social, Economy,
 Interface) under three shortcuts, **Setup Wizard**, **Move Frames** and **Profiles**. Sections start
@@ -34,7 +37,7 @@ off) and its frame, if it has one, to its usual spot; your lists, messages, labe
 Pages with an editor have tabs: Alerts (**Messages**), Flight Path (**Labels**), Buffs (**Lists**).
 Every change applies at once; **Reload UI** is there for the rare one that needs it. The window won't
 open in combat and closes when a fight starts; Escape closes it and you can drag it by its empty parts.
-Esc > Options > AddOns > TimmyUI has a button that opens it.
+Esc > Options > AddOns > Grey Tools has a button that opens it.
 
 **Profiles** (the sidebar's Profiles row): your settings saved by name. A profile holds every
 setting in the window, the frame positions, the alert messages, the buff lists and the
@@ -43,7 +46,7 @@ at once; **New profile** copies the one in use under this character's name (rena
 box), **Copy from...** fills it from another, **Reset** puts it back to the defaults and
 **Delete** removes it (each asks first). **New characters use** sets the profile of a character
 that hasn't picked one, and the list of your other characters (once they have logged in) sets
-theirs. `/tui profile` names yours; `/tui profile <name>` switches. Flight path labels, remembered binds,
+theirs. `/grey profile` names yours; `/grey profile <name>` switches. Flight path labels, remembered binds,
 waypoints and saved prices belong to the whole account. Settings from before
 profiles are the **Default** profile, used by every character until you pick another.
 
@@ -51,12 +54,12 @@ Every feature starts **off** on a new install, but for the minimap button. Half 
 of combat) the **setup wizard** lists them on cards by group: tick the ones you want (point at
 one to read what it does; Check All and Uncheck All per card) and click **Finish**: they switch
 on at once, no reload. Nothing changes before Finish; **Skip setup** leaves everything as it is.
-`/timmy setup` (or Setup Wizard in the window) brings it back, ticked as things are, to switch
+`/grey setup` (or Setup Wizard in the window) brings it back, ticked as things are, to switch
 features on or off. An install from before keeps its settings and gets no wizard.
 
 ## General
 
-**Font**: one font for all of TimmyUI's text: the alerts and kill feeds, the loot roll panel,
+**Font**: one font for all of Grey Tools' text: the alerts and kill feeds, the loot roll panel,
 flight path labels, the price on loot roll popups, the Professions recipe list and costs, and
 the boxes shown while moving frames. Each keeps its own text size; the settings window uses this
 font too, or Expressway when an addon such as EllesmereUI shares it. Pick the game's standard
@@ -64,7 +67,7 @@ font or another of the game's fonts, any font other addons share through SharedM
 EllesmereUI loaded) **EllesmereUI font**, which follows the font chosen there. Picking one shows
 samples straight away.
 
-**Minimap button** (on): Timmy on the edge of the minimap. Click to open the settings, again to
+**Minimap button** (on): a button on the edge of the minimap. Click to open the settings, again to
 close them; drag to move the button along the edge (round or square), kept in your profile. With
 EllesmereUI's minimap it is in the group of addon buttons like any other, as soon as it is switched
 on; EllesmereUI's minimap options can put it on the row instead.
@@ -92,7 +95,7 @@ A movable feed of alerts near your character:
   your last failed cast. Add it on **Alerts > Messages** with
   When = Range; no IDs needed. The game doesn't tell addons the distance to an enemy, only yes
   or no to "within N yards?" for items, your spells and the follow and duel distances. So while
-  you have a target, TimmyUI reads those answers ten times a second and combines them with your
+  you have a target, Grey Tools reads those answers ten times a second and combines them with your
   own position as you move (the method of the Distance to Target addon): in the open world
   that's about half a yard off once you've moved a few steps (less sure before that). In
   dungeons and raids the game hides your position, so there it's a 5-yard step such as
@@ -115,17 +118,17 @@ killing blows count.
 ## Trinkets
 
 **Trinket bar** (off until switched on; **Trinkets** page, in the Alerts & Combat group): the core
-of the Forever Trinket Menu addon, in TimmyUI's flat look. It stays off while Forever
+of the Forever Trinket Menu addon, in Grey Tools' flat look. It stays off while Forever
 Trinket Menu is enabled (the two would fight over your trinkets): disable that addon to use it.
 
 - **The bar**: your two trinkets, top then bottom. Click one, or press its key (Esc > Options >
-  Keybindings > TimmyUI), to use it; the right button never uses it. Each shows its cooldown
-  with TimmyUI's numbers, the key that uses it (its own, or that of an action bar button with
+  Keybindings > Grey Tools), to use it; the right button never uses it. Each shows its cooldown
+  with Grey Tools' numbers, the key that uses it (its own, or that of an action bar button with
   the trinket or a `/use 13` / `/use 14` macro: the game's bars, EllesmereUI's, Bartender4's,
   Dominos' and ElvUI's) and a flash when it is ready. Horizontal or vertical, size, opacity out
   of combat and in combat (full while you point at it), the space between the two (0 to 40 pixels
   of your screen, exactly, whatever the bar's size and the UI scale), a background, always or only
-  in or out of combat. Shift+drag moves it (unless locked); so do `/tui move` and Edit Mode.
+  in or out of combat. Shift+drag moves it (unless locked); so do `/grey move` and Edit Mode.
 - **The list**: point at a slot (or only with Shift held, or right-click it) for a list of your
   trinkets, the slot's first, then by name (or each keeping its place). Click one to put it on;
   with classic clicks, left-click puts it in the top slot and right-click in the bottom one.
@@ -145,7 +148,7 @@ Trinket Menu is enabled (the two would fight over your trinkets): disable that a
   its buff or totem lasts (at most 3 minutes) and for its delay; the other slot takes the swap
   when that keeps a ready trinket usable. In combat the swap waits for the end of the fight.
   Each character has its own lists; **saved queues** (up to 10) are shared by all of them.
-  Alt+right-click a slot starts or stops its rotation; `/tui trinkets pause|resume [top|bottom]`
+  Alt+right-click a slot starts or stops its rotation; `/grey trinkets pause|resume [top|bottom]`
   for macros.
 - **Ready alerts**: a ready trinket's icon in the middle of the screen, a sound (from the same
   list as your messages'), its button flashing, and a chat line if you like; "Ready soon" warns
@@ -210,17 +213,17 @@ as arriving.
 
 The arrow also leads to the game's own map pin (Ctrl+click on the world map, a [Map Pin] link), also
 one placed before you logged in, and to waypoints that addons set through TomTom's waypoint call,
-such as Questie's "Set TomTom Target" and TimmyTools' cave entrances: TimmyUI answers that call
+such as Questie's "Set TomTom Target" and TimmyTools' cave entrances: Grey Tools answers that call
 while TomTom isn't loaded and waypoints are on (off, those addons do what they do without TomTom).
 On the game's pin the map shows the game's own pin; removing the arrow (or arriving) leaves that pin
 on the map, and Ctrl+clicking it removes it. With TomTom loaded, /way stays TomTom's and this part
-of TimmyUI stays off. Move the arrow with `/tui move` or
+of Grey Tools stays off. Move the arrow with `/grey move` or
 in Edit Mode; Waypoints > Reset puts it back.
 
 ## Misc
 
 **Mute Lua errors** (off): keeps Lua errors, Lua warnings and "AddOn blocked" messages off the
-screen without logging them. It starts when TimmyUI loads, so errors of addons that load
+screen without logging them. It starts when Grey Tools loads, so errors of addons that load
 earlier still show; if BugGrabber is enabled it still collects them.
 
 **Sit button at campfires** (off): while you have the **Campfire Nearby** buff, stand still and
@@ -228,7 +231,7 @@ aren't in combat, a **Sit** button shows; clicking it is the same as typing `/si
 sit, the button is disabled and counts down the minute until the camp's benefits arrive.
 Pointing at it says "Sit" and, once you have sat at that campfire, lists the buffs it gives (the
 game doesn't tell addons which camp features are near a fire before that). It hides while you
-move, during combat and when you walk away. Move it with `/tui move` or in Edit Mode; Misc >
+move, during combat and when you walk away. Move it with `/grey move` or in Edit Mode; Misc >
 Reset puts it back under the middle of the screen.
 
 **Daily reset countdown** (off): chat lines before the daily reset: an hour before it, then 30,
@@ -254,7 +257,7 @@ menu. In combat they show but can't be clicked, and during boss fights, when the
 names from addons, the roster is the game's own. The game's list is never changed, so promoting,
 notes and removing work as before.
 
-**Keep a changelog** (off): who joined your guild and who left it, also while you were offline. TimmyUI
+**Keep a changelog** (off): who joined your guild and who left it, also while you were offline. Grey Tools
 saves the guild's members and compares them with the roster at every login and `/reload`, and while
 you play. The first time only saves them: the changelog starts there.
 
@@ -264,7 +267,7 @@ you play. The first time only saves them: the changelog starts there.
   knows. Pointing at a row tells the rest, such as their note.
 - The full changelog, by day, is on a tab of its own on the guild window, **Changelog**, below Info. It
   has the window's mark for news while there's something you haven't seen. **View** on the settings page
-  and `/tui guild` show the same in the changelog's own window (an addon that opens the guild window
+  and `/grey guild` show the same in the changelog's own window (an addon that opens the guild window
   would keep its roster from changing ranks and notes).
 
 Each guild has its own changelog (the last 2000 changes), shared by your characters in it. A member who
@@ -278,7 +281,7 @@ on an item, `Spell ID: 10060` on a spell or a buff (the ID the Alerts messages w
 446` on a creature, and quest, currency, achievement, mount and object IDs, plus any other kind of
 tooltip the game gives an ID ("Macro ID"). Each kind has its own switch. NPC IDs don't show in
 dungeons and raids, where the game hides them from addons. While the TooltipID addon is loaded,
-TimmyUI leaves tooltip IDs to it.
+Grey Tools leaves tooltip IDs to it.
 
 ## Quests
 
@@ -320,12 +323,12 @@ Level-up in: 11m (23.6K XP/h)                Quests done: 12.3% · Rested: 0.0%
 It hides at the level cap and with XP gains switched off, and the mouse goes through it. **Width**
 (300 to 1200 pixels, 400 by default) sets how wide it is: the texts above and below keep to its
 corners, the ones on it to its ends and middle (at the narrowest, long ones can run into each
-other). Move it with `/tui move` or in Edit Mode; XP Bar > Reset puts it back.
+other). Move it with `/grey move` or in Edit Mode; XP Bar > Reset puts it back.
 
 While it's on, the game's own XP bar is out of sight: see-through, and the mouse goes through it
 (no XP text or rested tooltip from a bar you can't see). It keeps its place, so nothing around it
 moves, and it shows in Edit Mode so you can still place it. The game's reputation bar isn't
-touched. Switch TimmyUI's XP bar off and the game's is back. EllesmereUI's own XP bar (Action
+touched. Switch Grey Tools' XP bar off and the game's is back. EllesmereUI's own XP bar (Action
 Bars > XP Bar, with its style set to EllesmereUI) is left alone: set its Visibility to Never if
 you use it.
 
@@ -342,7 +345,7 @@ Anyone still inside has to leave and come back in." instead.
 Tracker (the small window with a run's time, XP or reputation, loot and boss portraits) in a
 modern look that matches EllesmereUI's quest tracker. The gold frame goes and the background is
 see-through (**Tracker background** sets how dark it is, 0-100%); a thin line in the accent
-color runs along the top. The texts use TimmyUI's font, the dungeon's name and Rares take the
+color runs along the top. The texts use Grey Tools' font, the dungeon's name and Rares take the
 accent color (EllesmereUI's own while it is loaded, followed live), the close and reset buttons
 become plain white glyphs that brighten under the mouse, and a killed boss gets a small green
 tick in its corner instead of the red X. The rows that open under a portrait (a boss's loot, a
@@ -357,7 +360,7 @@ buffs you could have are on you, such as 6/8, with the icon of the first one mis
 tick once they are all up; then the counter turns half see-through). With nothing to count it
 still shows (0/0): right-click it to pick a list. **Show it everywhere** (off) shows it outside
 instances too, such as while you get ready in town; in Move mode its box says where it shows.
-`/tui status` says why it is hidden, if it is. What counts:
+`/grey status` says why it is hidden, if it is. What counts:
 
 - **Class buffs** someone in your group can give you: a mage's Arcane Intellect, a priest's
   Fortitude and Divine Spirit, a druid's Mark of the Wild. Their group versions count too
@@ -370,7 +373,7 @@ instances too, such as while you get ready in town; in Move mode its box says wh
   Light or Sanctuary.
 - **Your list's entries**: items (an elixir or flask counts once its buff is on you; food
   counts with any Well Fed), weapon enhancements and other buffs by spell ID (Mage Armor, a
-  world buff). `/tui buffs` lists your buffs with their spell IDs. A weapon entry counts the
+  world buff). `/grey buffs` lists your buffs with their spell IDs. A weapon entry counts the
   enchant its items put on that weapon: in Forever an oil or stone and an imbue (a poison,
   Spellstone, Firestone or mage scroll) sit side by side, so a Wizard Oil and a Spellstone on
   one hand are two entries. An entry counts only the items that fit the weapon in that hand (a
@@ -469,7 +472,7 @@ rolls come from the game's own loot history.
 **History button** (on): a dice above the panel's rows, half see-through until you point at it,
 with or without rolls showing: at the top of a panel that grows down (the rows start under it),
 on top of the newest row of one that grows up. While no rolls show, it marks where the panel is.
-Click it for a popover in TimmyUI's flat look with this instance's loot rolls.
+Click it for a popover in Grey Tools' flat look with this instance's loot rolls.
 On top, **Gold earned**: everyone who rolled, the most first, with how many items they won and
 what those are worth (the auction price from Auctionator, or what a vendor pays for items that
 can't be traded); point at a name for each item and its worth. The circling arrow right of its
@@ -495,21 +498,21 @@ Random-suffix gear ("of the Monkey") gets the price of its own suffix.
 you" (when you loot it yourself, or roll Need or Greed on it in a group), that item doesn't ask
 again: later loots and rolls of the same item are confirmed for you (on all your characters),
 and chat says when an item is remembered. Disenchant rolls always ask. Cancel, and it keeps asking.
-**Forget all** makes every item ask again; `/tui status` shows what happened to the last prompt.
+**Forget all** makes every item ask again; `/grey status` shows what happened to the last prompt.
 
 ### Loot Council
 
 For raids under master loot where the master looter (usually the raid leader) collects the items and
-hands them out later by trade. Everyone in the raid needs TimmyUI. Raiders have nothing to turn on: their
+hands them out later by trade. Everyone in the raid needs Grey Tools. Raiders have nothing to turn on: their
 popups are on from the start, installs from before the loot council included. Only the master looter turns
 on **Run the loot council**.
 
-**Run the loot council** (off): as master looter, the items you loot at or above the master loot
-threshold (epic, unless you set another) go to the raid's TimmyUIs, named after the boss killed last.
-Opening the same corpse again adds nothing. One session holds the whole run, until you end it (or 12
-hours pass); it stays yours to award and end if you switch to group loot for trash or after the last boss.
-The first time in a play session that you are in a raid instance as its raid leader (or its master
-looter), a small window asks, with the same switch: a reminder to turn it on.
+**Run the loot council** (off): as master looter, the items you loot at or above the master loot threshold
+(epic, unless you set another) go to the raid's copies of Grey Tools, named after the boss killed last.
+Opening the same corpse again adds nothing. One session holds the whole run, until you end it (or 12 hours
+pass); it stays yours to award and end if you switch to group loot for trash or after the last boss. The first
+time in a play session that you are in a raid instance as its raid leader (or its master looter), a small
+window asks, with the same switch: a reminder to turn it on.
 
 **Master loot warning** (on): in a raid instance where the loot council runs, the raid leader and the
 assistants get a warning while master loot is off: as they come in, as the loot method changes, as they're
@@ -517,27 +520,27 @@ made leader or assistant, and at the end of a fight once 5 minutes have passed s
 during a fight). The leader's has **Turn on**: master loot, with whoever runs the loot council as master
 looter (if the game refuses, the Loot Method menu on your portrait does it). An assistant's says who can turn
 it on: only the leader can. When everyone is an assistant, only the leader is warned. The loot council runs
-where your TimmyUI runs it, or a raid member's says it does (they need this version), or the master looter of
-the session you follow is in the raid (an older TimmyUI says nothing) and hasn't said they stopped.
+where your Grey Tools runs it, or a raid member's says it does (they need this version), or the master looter
+of the session you follow is in the raid (an older version says nothing) and hasn't said they stopped.
 
 **Loot council popups** (on): your side as a raider. It only does anything when your raid's master looter
-runs a TimmyUI loot council. A window opens with a drop (one corpse's items) you haven't seen yet (after
+runs a Grey Tools loot council. A window opens with a drop (one corpse's items) you haven't seen yet (after
 the fight during one): each item with its slot, item level and boss, what you wear there (item level, and
 the drop's against it), **Need**, **OS** (off-spec) and **Pass**, and a note (100 letters), nothing picked.
 The **Back** and **Next** arrows go through the session's drops ("2 / 5 · Lucifron"): your answers to the
 earlier ones, to change until an item is awarded (then its winner shows instead). **Submit** sends your
 picks and notes, every page's, then shows the next drop you haven't seen (Next lights up while there is
-one), or closes the window; its X closes it without sending them. `/tui loot` opens it too.
+one), or closes the window; its X closes it without sending them. `/grey loot` opens it too.
 
-The council's window, **Loot Council** (`/timmy lc` or `/tui council`, or **Open**), for the council and the
-master looter: the items on the left (boss, how many Need and OS, the winner and, for whoever holds the
-item, what is left of its trade time), under a filter by where they dropped (each instance, or out in the
-world the zone, with how many items; Other for those added from bags), and the picked item's raiders on the
-right: Need first, highest roll first, then OS the same way, then Pass, then those who haven't answered.
-Each shows their answer, roll, what they wear there (both rings or trinkets for one) with the item level
-difference, and their note (in full on hover). The roll (1-100) is made by the master looter's TimmyUI for a
-raider's first Need or OS on an item, kept if they change their answer, for ties; only the council sees it.
-TimmyUI 0.1.10 and older has no OS: it shows an OS answer as no answer.
+The council's window, **Loot Council** (`/grey lc`, or **Open**), for the council and the master looter: the
+items on the left (boss, how many Need and OS, the winner and, for whoever holds the item, what is left of its
+trade time), under a filter by where they dropped (each instance, or out in the world the zone, with how many
+items; Other for those added from bags), and the picked item's raiders on the right: Need first, highest roll
+first, then OS the same way, then Pass, then those who haven't answered. Each shows their answer, roll, what
+they wear there (both rings or trinkets for one) with the item level difference, and their note (in full on
+hover). The roll (1-100) is made by the master looter's Grey Tools for a raider's first Need or OS on an item,
+kept if they change their answer, for ties; only the council sees it. Version 0.1.10 and older has no OS: it
+shows an OS answer as no answer.
 
 - The master looter or a council member clicks a raider to **Award** (or **Clear award**) the item.
   Everyone's window shows the winner, the winner gets a chat line, and a raid warning says who it is: "Wren
@@ -545,9 +548,9 @@ TimmyUI 0.1.10 and older has no OS: it shows an OS answer as no answer.
   warning is sent by whoever awarded the item, or by the master looter when only they may send one; when
   neither is the raid's leader or an assistant, it's a line in raid chat. In a boss fight it waits until the
   fight is over. **Announce winners** (on) switches it off for the items you award.
-- A council member's pick goes through the master looter's TimmyUI, so the master looter needs a version that
-  knows it: if it doesn't answer, the council member is told, and nothing is awarded.
-- **Log** (also `/timmy lc log`): who won what in every session you were in, the latest first, each under its
+- A council member's pick goes through the master looter's Grey Tools, so the master looter needs a version
+  that knows it: if it doesn't answer, the council member is told, and nothing is awarded.
+- **Log** (also `/grey lc log`): who won what in every session you were in, the latest first, each under its
   day and instances: the item, its boss, the winner, and what they had answered if you were on the council. The
   box on top searches raiders, items, bosses and instances ("wren hyjal": what Wren won in Hyjal Summit).
   Point at a row for the winner's roll and who awarded it; Shift-click links the item. The log is kept for good,
@@ -564,12 +567,12 @@ Answers travel over the game's hidden addon channel; another addon could read th
 through a boss fight (the game holds addon messages then). After a /reload the session is still there, and
 the items, winners and recent answers you missed come again, also after a disconnect. Someone who joins late
 gets every item so far, one after the other (the game allows about a message a second).
-`/tui council test` shows a sample session with made-up raiders, only on your screen: its raid warnings are
+`/grey council test` shows a sample session with made-up raiders, only on your screen: its raid warnings are
 chat lines only you see, and its awards are in the log's window until you end it, never saved.
 
 ### BiS Tracker
 
-`/timmy bis` (or Loot > **Open list**) opens your best in slot list: a row per slot with the item, where it
+`/grey bis` (or Loot > **Open list**) opens your best in slot list: a row per slot with the item, where it
 comes from and a tick once you have it (green: you wear it; grey: in your bags or bank), and how many of
 them you have in the title bar. Each character has their own.
 
@@ -648,7 +651,7 @@ below is off until switched on there (or in the setup wizard).
   (leaving the tab does too). Shift-click and right-click on a row do what they did. Any other tab goes back, as does opening a profession, and the window opens on its own
   pages each time. **Prices tab** on the Professions page switches it on or off.
 
-Prices: reagents cost the cheaper of the vendor and auction price (TimmyUI knows which reagents
+Prices: reagents cost the cheaper of the vendor and auction price (Grey Tools knows which reagents
 vendors sell without stock limits, so thread, dyes and the like are priced from the first
 launch); what you craft sells for the better of the vendor price and the auction price after the
 5% cut (soulbound items only at the vendor); enchantments make no item, so their profit is minus
@@ -685,7 +688,7 @@ once it has logged in since; until then it shows ?). Point at a cooldown for its
 price and profit. It keeps counting down while it shows. **Cooldowns tab** on the Professions page
 switches it on or off.
 
-Coming from the Craft Forever addon: with both installed, TimmyUI copies Craft Forever's settings
+Coming from the Craft Forever addon: with both installed, Grey Tools copies Craft Forever's settings
 once and keeps its Professions part off until Craft Forever is removed or disabled.
 
 ## Performance
@@ -698,7 +701,7 @@ you click Refresh; never while it is closed.
 
 ## Moving things
 
-Blizzard's Edit Mode or `/tui move` shows a blue frame over the alerts feed, the kill feed, the
+Blizzard's Edit Mode or `/grey move` shows a blue frame over the alerts feed, the kill feed, the
 loot roll panel, the buff counter, the Sit button, the waypoint arrow, the XP bar and the trinket bar, and a thin blue line down the middle of
 the screen. Drag a frame, nudge it with the arrow keys while pointing at it (Shift: 10 pixels),
 right-click to lock. Drop a frame with its centre near the line (within 16 pixels) and it snaps
@@ -707,21 +710,25 @@ with Shift + drag.
 
 ## Commands
 
-`/timmy`: the settings window (opens or closes it); `/timmy setup`: the setup wizard;
-`/tui profile [name]`: your profile, or switch to another. `/tui` (also
-`/timmyui`, `/stf`) opens the settings too, and `/cf` their Professions page. `/tui test`, `/tui move`, `/tui reset`, `/tui buffs`
-(your buffs with spell IDs), `/tui add gained|expired <spell IDs> [message]`, `/tui list`,
-`/tui remove <number>`, `/tui status`; `/tui add ready <spell IDs> [message]` adds a spell-ready
-message, `/tui add item <item IDs> [message]` an item-ready one. `/way` sets a waypoint (Waypoints).
-`/tui guild` opens or closes the guild changelog. `/timmy lc` (or `/tui council`): the Loot Council window;
-`/timmy lc log`: who won what; `/timmy lc test`: a sample session; `/tui loot`: your own loot council items.
-`/timmy bis`: your best in slot list (the BiS Tracker).
-`/tui trinkets` opens the Trinkets page; `/tui trinkets pause|resume [top|bottom]` pauses or resumes
-the trinket rotation (until a reload), `/tui trinkets load <queue> top|bottom` loads a saved queue,
-`/tui trinkets test` shows a ready alert.
+`/grey`: the settings window (opens or closes it); `/grey setup`: the setup wizard;
+`/grey profile [name]`: your profile, or switch to another. `/cf` opens the settings' Professions page.
+`/grey test`, `/grey move`, `/grey reset`, `/grey buffs` (your buffs with spell IDs),
+`/grey add gained|expired <spell IDs> [message]`, `/grey list`, `/grey remove <number>`, `/grey status`;
+`/grey add ready <spell IDs> [message]` adds a spell-ready message, `/grey add item <item IDs> [message]` an
+item-ready one. `/way` sets a waypoint (Waypoints). `/grey guild` opens or closes the guild changelog.
+`/grey lc`: the Loot Council window; `/grey lc log`: who won what; `/grey lc test`: a sample session;
+`/grey loot`: your own loot council items. `/grey bis`: your best in slot list (the BiS Tracker).
+`/grey trinkets` opens the Trinkets page; `/grey trinkets pause|resume [top|bottom]` pauses or resumes
+the trinket rotation (until a reload), `/grey trinkets load <queue> top|bottom` loads a saved queue,
+`/grey trinkets test` shows a ready alert.
+
+`/greytools` is the same as `/grey`. Commands of the addon's earlier names that still work: `/timmy`,
+`/timmyui` and `/stf`.
 
 ## Development
 
+- The folder `TimmyUI/`, the saved data (`TimmyUIDB`), the loot council's message channel and the names of
+  frames and key bindings keep the addon's earlier name on purpose: `tests/name_test.lua` says why.
 - `./scripts/test.sh`: offline tests against fake game clients, then luacheck.
 - `./scripts/install.sh`: copies `TimmyUI/` into the AddOns folder(s) listed in
   `.tools/addons-path`. A new addon folder needs a full game restart; later changes need only

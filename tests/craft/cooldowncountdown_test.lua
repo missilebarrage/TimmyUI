@@ -4,11 +4,11 @@
 local HOUR, MINUTE = 3600, 60
 local NOW = 1790000000 -- the harness's server clock at the start
 
--- What was printed since the last call, as a player reads it, without "TimmyUI: ".
+-- What was printed since the last call, as a player reads it, without "Grey Tools: ".
 local function Said(world)
 	local out = {}
 	for _, line in ipairs(world.printed) do
-		out[#out + 1] = (Harness.Plain(line):gsub("^TimmyUI: ", ""))
+		out[#out + 1] = (Harness.Plain(line):gsub("^Grey Tools: ", ""))
 	end
 	world.printed = {}
 	return out

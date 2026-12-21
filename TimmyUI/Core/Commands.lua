@@ -1,5 +1,6 @@
--- /timmy: the settings window (and /timmy setup, the setup wizard). /tui and /timmyui (and /stf,
--- from when this was StatusText Forever): the settings, and the commands below.
+-- /grey (and /greytools): the settings window, opened or closed; with words, the commands below (/grey setup:
+-- the setup wizard). Commands of the addon's earlier names that still work: /timmy, as /grey; /timmyui and
+-- /stf (from StatusText Forever), which open the settings or run a command.
 local _, ns = ...
 local L = ns.L
 
@@ -45,7 +46,7 @@ local function ListBuffs()
 	end
 end
 
--- How buff-gained rows fade, for /stf status.
+-- How buff-gained rows fade, for /grey status.
 function Commands.FadeText()
 	local mode, channel, took = ns.Gains.FadeInfo()
 	local text = mode == "age" and L.FADE_AGE or L.FADE_ANIMATION
@@ -84,7 +85,7 @@ local function ParseAdd(rest)
 	return event, spells, text
 end
 
--- /tui profile: the profile in use and the others; /tui profile <name>: switch to it.
+-- /grey profile: the profile in use and the others; /grey profile <name>: switch to it.
 function Commands.Profile(rest)
 	local Profiles = ns.Profiles
 	local wanted = Profiles.CleanName(rest)
@@ -220,8 +221,8 @@ function Commands.Run(input)
 	end
 end
 
--- /timmy alone opens or closes the settings window; with words, the same as /tui.
-function Commands.RunTimmy(input)
+-- /grey alone opens or closes the settings window; with words, the commands above.
+function Commands.RunGrey(input)
 	local words = (input or ""):gsub("^%s+", ""):gsub("%s+$", "")
 	if words == "" then
 		ns.Options.Toggle()
@@ -231,10 +232,11 @@ function Commands.RunTimmy(input)
 end
 
 function Commands.Init()
-	SLASH_TIMMYUI1 = "/tui"
-	SLASH_TIMMYUI2 = "/timmyui"
-	SLASH_TIMMYUI3 = "/stf"
+	SLASH_TIMMYUI1 = "/timmyui"
+	SLASH_TIMMYUI2 = "/stf"
 	SlashCmdList.TIMMYUI = Commands.Run
-	SLASH_TIMMYUISETTINGS1 = "/timmy"
-	SlashCmdList.TIMMYUISETTINGS = Commands.RunTimmy
+	SLASH_TIMMYUISETTINGS1 = "/grey"
+	SLASH_TIMMYUISETTINGS2 = "/greytools"
+	SLASH_TIMMYUISETTINGS3 = "/timmy"
+	SlashCmdList.TIMMYUISETTINGS = Commands.RunGrey
 end

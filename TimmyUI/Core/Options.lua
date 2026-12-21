@@ -1,5 +1,5 @@
--- TimmyUI's settings have a window of their own (/timmy, Settings/Window.lua). Esc > Options >
--- AddOns > TimmyUI keeps a small page: a line about that, and a button that opens it.
+-- Grey Tools' settings have a window of their own (/grey, Settings/Window.lua). Esc > Options >
+-- AddOns > Grey Tools keeps a small page: a line about that, and a button that opens it.
 local _, ns = ...
 local L = ns.L
 

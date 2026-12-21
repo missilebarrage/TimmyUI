@@ -416,11 +416,11 @@ test("waypoints: TomTom's way of clearing works too", function()
 	end
 end)
 
-test("waypoints: the usage has TimmyUI's name once", function()
+test("waypoints: the usage has the addon's name once", function()
 	local w = load()
 	Way(w, "help")
 	for _, line in ipairs(w.printed) do
-		local _, count = line:gsub("TimmyUI", "")
+		local _, count = line:gsub("Grey Tools", "")
 		ok(count <= 1, line)
 	end
 	ok(Said(w, "/way clear"))

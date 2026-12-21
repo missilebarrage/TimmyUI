@@ -261,7 +261,7 @@ test("minimap button: an addon that gathers buttons keeps it where it wants", fu
 		end
 		return lines
 	end
-	same(Lines(), { "TimmyUI", "Click to open the settings.", "Drag to move." })
+	same(Lines(), { "Grey Tools", "Click to open the settings.", "Drag to move." })
 	local group = w:CreateFrame("Frame", nil, w.UIParent)
 	button:SetParent(group)
 	button:ClearAllPoints()
@@ -272,7 +272,7 @@ test("minimap button: an addon that gathers buttons keeps it where it wants", fu
 	w:Hover(nil)
 	w.tooltip = {}
 	w:Hover(button)
-	same(Lines(), { "TimmyUI", "Click to open the settings." })
+	same(Lines(), { "Grey Tools", "Click to open the settings." })
 	button:Press("LeftButton")
 	ok(ns.Window.IsShown(), "it still opens the settings")
 	-- Such addons listen to Show and Hide.

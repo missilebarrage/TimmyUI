@@ -4,7 +4,7 @@ local EYE = World.ItemLink(7686, "Ironspine's Eye")
 local RIBCAGE = World.ItemLink(7688, "Ironspine's Ribcage")
 local STONE = World.ItemLink(12843, "Corruptor's Scourgestone")
 
--- The line /tui status printed about bind confirmations.
+-- The line /grey status printed about bind confirmations.
 local function StatusLine(w)
 	for i = #w.printed, 1, -1 do
 		if w.printed[i]:find("bind confirmations:", 1, true) then
@@ -94,9 +94,9 @@ test("bind memory: when the game refuses to confirm for an addon, the prompt sta
 	local prompt = w:LootBind(1, STONE)
 	same(w.confirmed, {})
 	ok(prompt.shown, "the prompt stays")
-	ok(w.printed[#w.printed]:find("didn't let TimmyUI confirm", 1, true), "you are told")
+	ok(w.printed[#w.printed]:find("didn't let Grey Tools confirm", 1, true), "you are told")
 	w:Slash("status")
-	ok(StatusLine(w):find("confirming failed", 1, true), "/tui status tells")
+	ok(StatusLine(w):find("confirming failed", 1, true), "/grey status tells")
 	w:Answer(prompt, true)
 	same(w.confirmed, { 1 }, "your own Okay still loots it")
 	w:CloseLoot()
@@ -131,7 +131,7 @@ test("bind memory: other prompts and slots without an item are left alone", func
 	eq(#w.errors, 0)
 end)
 
-test("bind memory: the Loot page has the switch and Forget all; /tui status reports", function()
+test("bind memory: the Loot page has the switch and Forget all; /grey status reports", function()
 	local w, ns = load(nil, { bindItems = { [7686] = "Ironspine's Eye", [7688] = "Ironspine's Ribcage" } })
 	w:Slash("status")
 	ok(StatusLine(w):find("2 items remembered; last prompt: none yet", 1, true), StatusLine(w))

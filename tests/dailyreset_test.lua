@@ -1,11 +1,11 @@
 -- Misc > Daily reset countdown: chat lines 1 hour, 30, 10, 5 and 1 minute before the daily
 -- reset, and when it happens.
 
--- TimmyUI's chat lines so far, without the "TimmyUI: " in front.
+-- The addon's chat lines so far, without the "Grey Tools: " in front.
 local function Said(w)
 	local out = {}
 	for _, line in ipairs(w.printed) do
-		local text = line:match("^|cff%x+TimmyUI|r: (.*)$")
+		local text = line:match("^|cff%x+Grey Tools|r: (.*)$")
 		if text then
 			out[#out + 1] = text
 		end

@@ -107,7 +107,7 @@ end
 
 local function General()
 	local font = Dropdown("font", L.OPTION_FONT, L.OPTION_FONT_TOOLTIP, ns.Fonts.Choices)
-	-- Picking a font shows it straight away, in everything /tui test shows.
+	-- Picking a font shows it straight away, in everything /grey test shows.
 	font.set = function(value)
 		local before = ns.Get("font")
 		ns.Set("font", value)

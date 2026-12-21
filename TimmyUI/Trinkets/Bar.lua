@@ -2,7 +2,7 @@
 -- Bindings > TimmyUI) uses the trinket; the right button never does. Pointing at a button opens
 -- its list (Trinkets/List.lua); right-click cancels the slot's waiting swap, else opens or closes
 -- the list; Alt+right-click starts or stops the slot's rotation (or lets go of a trinket it holds).
--- Shift+drag moves the bar (unless locked), as do /tui move and Edit Mode.
+-- Shift+drag moves the bar (unless locked), as do /grey move and Edit Mode.
 --
 -- Each button shows the trinket's cooldown with its own numbers, the swap waiting for the slot
 -- (the incoming trinket's icon, bottom right), the rotation running (arrows, bottom left), a lock

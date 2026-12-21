@@ -20,7 +20,7 @@ def table(headers, rows):
 
 def write(model, checks, output, inputs_label):
     previous = json.loads(SUMMARY.read_text(encoding="utf-8")) if SUMMARY.exists() else {}
-    lines = ["# TimmyUI professions data report", "", f"Inputs: {inputs_label}.", ""]
+    lines = ["# Grey Tools professions data report", "", f"Inputs: {inputs_label}.", ""]
     names = ", ".join(model.profession_name(profession) for profession in model.professions)
     lines += [f"Professions: {names}.", ""]
 

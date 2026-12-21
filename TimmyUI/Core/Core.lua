@@ -1,5 +1,10 @@
 -- Shared pieces: saved settings and messages, events, and the checks for what the game lets
 -- an addon read about auras right now.
+--
+-- The name: people see Grey Tools (L.TITLE). It was TimmyUI until 0.1.19, and what the game and other players'
+-- copies know it by keeps that name, so that updating loses nobody anything: the folder and the saved data
+-- (TimmyUIDB), the loot council's messages (TimmyUILC), shared buff lists (!TUIB1!), the key bindings
+-- (Bindings.xml) and the frames' names (macros, other addons' anchors).
 local ADDON, ns = ...
 local L = ns.L
 

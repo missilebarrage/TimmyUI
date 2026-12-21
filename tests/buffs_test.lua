@@ -546,7 +546,7 @@ test("buffs: a buff the game always keeps from addons doesn't hide the counter",
 	)
 end)
 
-test("buffs: /tui status says why the counter shows or not", function()
+test("buffs: /grey status says why the counter shows or not", function()
 	local w, ns = load({ knownSpells = { 1459 } })
 	local function Status()
 		w.printed = {}
@@ -1382,7 +1382,7 @@ test("buffs: with the auction house open, Shop searches Auctionator for the whol
 	w.printed = {}
 	shown.shop:Click()
 	eq(#w.auctionSearches, 1)
-	eq(w.auctionSearches[1].caller, "TimmyUI: Arcane Raid", "the list's name in Auctionator")
+	eq(w.auctionSearches[1].caller, "Grey Tools: Arcane Raid", "the list's name in Auctionator")
 	same(Terms(w.auctionSearches[1]), {
 		"Greater Arcane Elixir",
 		"Baked Salmon",
@@ -1422,7 +1422,7 @@ test(
 		w.printed = {}
 		ns.BuffList.Shown().shop:Click()
 		same(Terms(w.auctionSearches[1]), { "Greater Arcane Elixir" })
-		eq(w.printed[1], "|cff4fb3ffTimmyUI|r: " .. ns.L.BUFFS_SHOP_LOADING:format(1))
+		eq(w.printed[1], "|cff4fb3ffGrey Tools|r: " .. ns.L.BUFFS_SHOP_LOADING:format(1))
 		ok((" " .. table.concat(w.itemRequests, " ") .. " "):find(" 20748 ", 1, true), "its name asked for")
 		w.itemCache[20748] = true
 		ns.BuffList.Shown().shop:Click()
@@ -1433,7 +1433,7 @@ test(
 		end
 		w.printed = {}
 		ns.BuffList.Shown().shop:Click()
-		eq(w.printed[1], "|cff4fb3ffTimmyUI|r: " .. ns.L.BUFFS_SHOP_FAILED)
+		eq(w.printed[1], "|cff4fb3ffGrey Tools|r: " .. ns.L.BUFFS_SHOP_FAILED)
 		-- A list with nothing to buy.
 		ns.BuffPresets.Use(
 			ns.BuffPresets.Add({ name = "Buffs only", entries = { { kind = "spell", ids = { 1459 } } } })
@@ -1441,7 +1441,7 @@ test(
 		Settle(w)
 		w.printed = {}
 		ns.BuffList.Shown().shop:Click()
-		eq(w.printed[1], "|cff4fb3ffTimmyUI|r: " .. ns.L.BUFFS_SHOP_EMPTY)
+		eq(w.printed[1], "|cff4fb3ffGrey Tools|r: " .. ns.L.BUFFS_SHOP_EMPTY)
 		-- No list in use: no Shop.
 		ns.BuffPresets.Use(nil)
 		Settle(w)

@@ -6,6 +6,8 @@ timmyUI.Craft = ns
 
 -- The addon's name, which Auctionator's API asks for.
 ns.NAME = addonName
+--- The name people see: in chat, on Auctionator's shopping lists.
+ns.ADDON_TITLE = "Grey Tools"
 ns.TITLE = "Professions"
 --- Saved-variables schema (TimmyUIDB.craft.schema).
 ns.SCHEMA = 2
@@ -84,5 +86,5 @@ function ns.Print(...)
 	for i = 1, select("#", ...) do
 		parts[i] = tostring((select(i, ...)))
 	end
-	print("|cff4fb3ffTimmyUI|r: " .. table.concat(parts, " "))
+	print("|cff4fb3ff" .. ns.ADDON_TITLE .. "|r: " .. table.concat(parts, " "))
 end

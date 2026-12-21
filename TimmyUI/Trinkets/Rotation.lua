@@ -8,7 +8,7 @@
 -- - Held: a trinket that isn't in the slot's list (one you put on yourself, say), or one marked
 --   "Keep until used", stays on until you use it (one without a "Use:", until you take it off).
 --   With "Hold only what I put on", only a trinket you put on yourself is held, whatever the list
---   says. Alt+right-click on the slot, the lock on it, or /tui trinkets resume lets it go.
+--   says. Alt+right-click on the slot, the lock on it, or /grey trinkets resume lets it go.
 -- - Waiting for the effect: a trinket you used stays on while its buff (or its totem) lasts, at
 --   most 3 minutes, and at least for the delay (the general one, or the trinket's own if longer).
 --   While the game hides auras (in combat) the buff counts as still there.

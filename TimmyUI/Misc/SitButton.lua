@@ -1,6 +1,6 @@
 -- Misc > Sit button at campfires: while you have the "Campfire Nearby" buff, stand still and
 -- aren't in combat, a Sit button shows; clicking it is the same as typing /sit. Off until
--- switched on (/timmy > Misc); move it with /tui move or in Edit Mode.
+-- switched on (/grey > Misc); move it with /grey move or in Edit Mode.
 --
 -- Sitting by a campfire gives "Welcoming Campfire" for a minute; when it ends, "Camp Benefits"
 -- and a buff from each camp feature placed near the fire (Mana Well, Incense Candle...). While

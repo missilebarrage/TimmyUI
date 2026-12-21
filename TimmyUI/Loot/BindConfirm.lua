@@ -55,7 +55,7 @@ local KINDS = {
 local asked = { loot = {}, roll = {} } -- [kind][slot or roll] = { id, name, link } it asks about
 local handled = { loot = {}, roll = {} } -- [kind][slot or roll] = GetTime() it was confirmed for you
 local refused = false -- the game refused to confirm for the addon: prompts stay for this session
-local last -- what happened to the last prompt (for /tui status)
+local last -- what happened to the last prompt (for /grey status)
 
 local function Secret(value)
 	return issecretvalue ~= nil and issecretvalue(value)
@@ -169,7 +169,7 @@ function BindConfirm.Forget()
 	return count
 end
 
--- What happened to the last prompt, for /tui status.
+-- What happened to the last prompt, for /grey status.
 function BindConfirm.Status()
 	if not last then
 		return L.BIND_STATUS_NONE

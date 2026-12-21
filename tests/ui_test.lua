@@ -185,7 +185,7 @@ test("/stf buffs lists buffs with IDs, but not in combat", function()
 	w.printed = {}
 	w:Slash("buffs")
 	same(w.printed, {
-		"|cff4fb3ffTimmyUI|r: Your buffs (spell ID - name):",
+		"|cff4fb3ffGrey Tools|r: Your buffs (spell ID - name):",
 		"  10060 - Power Infusion",
 		"  1459 - Arcane Intellect",
 	})
@@ -247,12 +247,12 @@ test("/stf and /timmy open the settings; unknown words print help", function()
 	ok(#w.printed >= 5, "help lines")
 	w.printed = {}
 	w:Timmy("what")
-	ok(#w.printed >= 5, "/timmy knows /tui's words")
+	ok(#w.printed >= 5, "/timmy takes the commands too")
 	w:EnterCombat()
 	w.printed = {}
 	w:Slash("")
 	ok(not ns.Window.IsShown(), "not in combat")
-	eq(w.printed[1], "|cff4fb3ffTimmyUI|r: The settings open after combat.")
+	eq(w.printed[1], "|cff4fb3ffGrey Tools|r: The settings open after combat.")
 end)
 
 ------------------------------------------------------------------------------

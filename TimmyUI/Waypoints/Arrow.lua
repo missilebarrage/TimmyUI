@@ -2,7 +2,7 @@
 -- was), it points to the waypoint as you move and turn: green when you face it, yellow when it
 -- is to the side, red when it is behind you. The waypoint's name and distance are under it, or
 -- the zone it is in when no direction can be given (another continent, an instance).
--- Left-click: the world map at the waypoint; right-click: drop the waypoint. Move it with /tui
+-- Left-click: the world map at the waypoint; right-click: drop the waypoint. Move it with /grey
 -- move or in Edit Mode.
 local _, ns = ...
 local L = ns.L

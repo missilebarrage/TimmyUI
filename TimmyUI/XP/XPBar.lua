@@ -19,7 +19,7 @@
 --
 -- Hidden at the level cap and with XP gains switched off. While it's on, the game's own XP bar is
 -- out of sight (its reputation bar isn't touched). Off until
--- switched on (/timmy > XP Bar); move it with /tui move or in Edit Mode.
+-- switched on (/grey > XP Bar); move it with /grey move or in Edit Mode.
 local _, ns = ...
 local L = ns.L
 local Feed = ns.Feed

@@ -551,7 +551,7 @@ test("rotation: pause and resume (for macros), per slot or both", function()
 	ok(not R.Paused(13))
 	eq(w.equipped[13], HERO)
 	w:Slash("trinkets pause sideways")
-	ok(Said(w, "Usage: /tui trinkets"))
+	ok(Said(w, "Usage: /grey trinkets"))
 end)
 
 test("rotation: Alt+right-click starts a slot's rotation (the other slot stays off) and stops it", function()

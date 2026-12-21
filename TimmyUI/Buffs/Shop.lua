@@ -77,7 +77,7 @@ function Shop.Search()
 		end
 		return false
 	end
-	local ok = pcall(api.MultiSearchAdvanced, "TimmyUI: " .. preset.name, terms)
+	local ok = pcall(api.MultiSearchAdvanced, L.TITLE .. ": " .. preset.name, terms)
 	if not ok then
 		ns.Print(L.BUFFS_SHOP_FAILED)
 	end

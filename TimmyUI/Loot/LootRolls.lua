@@ -745,7 +745,7 @@ local function Sample(spec)
 	return sample
 end
 
--- Two sample rolls (the second one open), for the Test button and /tui test.
+-- Two sample rolls (the second one open), for the Test button and /grey test.
 function LootRolls.Test()
 	if not ns.db.lootRolls then
 		return

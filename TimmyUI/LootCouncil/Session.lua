@@ -1084,7 +1084,7 @@ function Handlers.Q(member, id)
 end
 
 ------------------------------------------------------------------------------
--- A test session (/tui council test): made-up raiders, nothing sent
+-- A test session (/grey council test): made-up raiders, nothing sent
 
 local TEST_ITEMS = { -- item, boss, place, the first item of its corpse
 	{ 16800, "Lucifron", "Molten Core", 1 }, -- Arcanist Boots

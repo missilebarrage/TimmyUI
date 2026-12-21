@@ -226,11 +226,11 @@ function Trinkets.Init()
 end
 
 ------------------------------------------------------------------------------
--- /tui trinkets
+-- /grey trinkets
 
 local SLOT_WORDS = { top = 13, ["1"] = 13, ["13"] = 13, bottom = 14, ["2"] = 14, ["14"] = 14 }
 
---- /tui trinkets [pause|resume [top|bottom] | load <queue> top|bottom | test].
+--- /grey trinkets [pause|resume [top|bottom] | load <queue> top|bottom | test].
 function Trinkets.Command(rest)
 	local word, arg = (rest or ""):match("^(%S*)%s*(.-)%s*$")
 	word = (word or ""):lower()

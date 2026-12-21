@@ -1,4 +1,5 @@
 # CurseForge / BigWigs packager configuration.
+# The folder keeps the addon's earlier name: another one would start everyone's settings over.
 package-as: TimmyUI
 
 # The addon lives in TimmyUI/ inside the repository; this moves its contents to the

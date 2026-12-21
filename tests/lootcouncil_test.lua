@@ -15,7 +15,7 @@ local CLIENTS = {
 local ML, COUNCIL, RAIDER = CLIENTS[1].guid, CLIENTS[2].guid, CLIENTS[3].guid
 local BOOTS, CHOKER, BAND, BELT, RARE = 16800, 17109, 19140, 16802, 16682
 local CORPSE = "Creature-0-4372-409-12-12118-000001"
-local PREFIX = "|cff4fb3ffTimmyUI|r: "
+local PREFIX = "|cff4fb3ffGrey Tools|r: "
 
 local checked -- the clients a test made (buses and worlds), for their addon errors
 
@@ -383,7 +383,7 @@ councilTest("answers: Need or Pass with a note and gear; the council sees them a
 	eq(wren.gear[2].text, "61 " .. council.ns.LootAnswer.Difference(71, 61))
 	-- The master looter sees the same, with the same roll.
 	eq(Raider(Board(ml, 1), "Wren").roll, Raider(Board(council, 1), "Wren").roll)
-	-- Wren keeps only her own answers; /tui council shows her own items.
+	-- Wren keeps only her own answers; /grey council shows her own items.
 	eq(next(Session(raider).items[1].answers), nil)
 	eq(Session(raider).mine[1].note, "Big upgrade, 2nd set piece")
 	raider.printed = {}
@@ -1848,7 +1848,7 @@ councilTest("saved: a session older than 12 hours is gone at login, a test sessi
 	eq(ns.LootSession.Current(), nil, "a test isn't kept")
 end)
 
-councilTest("/tui council test: a sample session only on your screen", function()
+councilTest("/grey council test: a sample session only on your screen", function()
 	local w, ns = Solo()
 	local L = ns.L
 	w.printed = {}
@@ -1887,7 +1887,7 @@ councilTest("/tui council test: a sample session only on your screen", function(
 	eq(Board(w).empty, L.LC_NO_SESSION)
 end)
 
-councilTest("/tui council test: not while a real session is on", function()
+councilTest("/grey council test: not while a real session is on", function()
 	local raid, ml, council = Raid(2)
 	Loot(raid, ml, { BOOTS })
 	council.printed = {}
@@ -2459,7 +2459,7 @@ councilTest("new drops pop up on their own, nothing picked; Submit sends the pic
 	ok(not shown.submit:IsEnabled())
 end)
 
-councilTest("closing without Submit sends nothing; those items don't pop up again, /tui loot has them", function()
+councilTest("closing without Submit sends nothing; those items don't pop up again, /grey loot has them", function()
 	local raid, ml, _, raider = Raid()
 	Loot(raid, ml, { BOOTS })
 	local row = Row(raider, 1)
@@ -2476,7 +2476,7 @@ councilTest("closing without Submit sends nothing; those items don't pop up agai
 	shown.frame:Hide()
 	raider.env.SlashCmdList.TIMMYUI("loot")
 	shown = raider.ns.LootAnswer.Shown()
-	eq(shown.rows[1].index, 2, "/tui loot: the newest drop")
+	eq(shown.rows[1].index, 2, "/grey loot: the newest drop")
 	ok(shown.back:IsEnabled() and not shown.forward:IsEnabled())
 	shown.back:Click()
 	shown = raider.ns.LootAnswer.Shown()
@@ -2505,7 +2505,7 @@ councilTest("a note being typed stays with its item when another drop comes in",
 	eq(Session(ml).items[2].answers[RAIDER], nil, "no pick, nothing sent")
 end)
 
-councilTest("/tui loot shows your answers; Submit sends only what changed", function()
+councilTest("/grey loot shows your answers; Submit sends only what changed", function()
 	local raid, ml, _, raider = Raid()
 	Loot(raid, ml, { BOOTS, CHOKER })
 	Answer(raider, 1, "need", "boots")
@@ -2651,8 +2651,8 @@ councilTest("/timmy lc opens and closes the Loot Council window; /timmy lc test,
 	ml.env.SlashCmdList.TIMMYUISETTINGS(" LC ")
 	ok(not ml.ns.LootBoard.IsShown(), "closed again")
 	ml.env.SlashCmdList.TIMMYUI("lc")
-	ok(ml.ns.LootBoard.IsShown(), "/tui lc too")
-	-- A raider off the council: their own items, as with /tui council.
+	ok(ml.ns.LootBoard.IsShown(), "/grey lc too")
+	-- A raider off the council: their own items, as with /grey council.
 	raider.printed = {}
 	raider.env.SlashCmdList.TIMMYUISETTINGS("lc")
 	ok(not raider.ns.LootBoard.IsShown())

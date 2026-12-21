@@ -2,7 +2,7 @@
 
 local function Addons()
 	return {
-		{ name = "TimmyUI", title = "TimmyUI", loaded = true, kb = 1500 },
+		{ name = "TimmyUI", title = "Grey Tools", loaded = true, kb = 1500 },
 		{
 			name = "BigBars",
 			title = "|cff33ff99Big|r Bars |TInterface\\Icons\\Spell_Nature_Lightning:0|t",
@@ -47,7 +47,7 @@ test("performance: every installed addon, loaded ones by memory, highest first",
 	Page(w)
 	same(Shown(ns), {
 		"Big Bars = 46.9 MB",
-		"TimmyUI = 1.5 MB",
+		"Grey Tools = 1.5 MB",
 		"Tiny Tweak = 12 KB",
 		"Archive = Disabled",
 		"Mystery = Not loaded",
@@ -90,7 +90,7 @@ test("performance: Refresh counts at once", function()
 	w.addons[1].kb = 99999
 	Button(page, "Refresh"):Click()
 	eq(w.memoryScans, 2)
-	eq(Shown(ns)[1], "TimmyUI = 97.7 MB")
+	eq(Shown(ns)[1], "Grey Tools = 97.7 MB")
 	w:Advance(14.9)
 	eq(w.memoryScans, 2, "the next count is 15 seconds after Refresh")
 	w:Advance(0.2)

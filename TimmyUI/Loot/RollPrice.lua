@@ -218,7 +218,7 @@ local function UpdateAll()
 	end
 end
 
--- The text of `popup`'s price (for tests and /tui status), or nil while none shows.
+-- The text of `popup`'s price (for tests and /grey status), or nil while none shows.
 function RollPrice.Text(popup)
 	local label = labels[popup]
 	return label and label:IsShown() and label:GetText() or nil

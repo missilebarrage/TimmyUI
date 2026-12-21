@@ -45,7 +45,7 @@ function Module.Install(world, env)
 					end,
 					-- Like Auctionator: refuses unless the auction house is open.
 					MultiSearchAdvanced = function(callerID, terms)
-						Caller(callerID)
+						assert(callerID == "Grey Tools", "the name people see on Auctionator's list")
 						if not (env.AuctionHouseFrame and env.AuctionHouseFrame:IsShown()) then
 							error("Auction house is not open")
 						end

@@ -12,8 +12,9 @@ files["TimmyUI/**/*.lua"] = {
 		"TimmyUIDB",
 		"SLASH_TIMMYUI1",
 		"SLASH_TIMMYUI2",
-		"SLASH_TIMMYUI3",
 		"SLASH_TIMMYUISETTINGS1",
+		"SLASH_TIMMYUISETTINGS2",
+		"SLASH_TIMMYUISETTINGS3",
 		"SlashCmdList",
 		-- Waypoints: /way, and TomTom's waypoint call while TomTom isn't loaded.
 		"SLASH_TIMMYUIWAY1",

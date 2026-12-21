@@ -203,7 +203,7 @@ local function Search()
 	if not (api and AuctionHouseOpen()) or #terms == 0 then
 		return
 	end
-	local ok, problem = pcall(api.MultiSearchAdvanced, ns.NAME, terms)
+	local ok, problem = pcall(api.MultiSearchAdvanced, ns.ADDON_TITLE, terms)
 	if not ok then
 		ns.Print(L.SEARCH_FAILED:format(tostring(problem)))
 	end

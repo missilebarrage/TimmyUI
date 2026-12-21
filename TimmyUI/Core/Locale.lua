@@ -4,7 +4,7 @@ local _, ns = ...
 local L = {}
 ns.L = L
 
-L.TITLE = "TimmyUI"
+L.TITLE = "Grey Tools"
 
 -- Sections (option pages)
 L.SECTION_GENERAL = "General"
@@ -37,9 +37,9 @@ L.DEFAULTS_TITLE = "%s: back to its defaults?"
 L.DEFAULTS_TEXT = "Every setting in this section goes back to its default."
 L.DEFAULTS_TEXT_POSITION = "Every setting in this section goes back to its default, and its frame to its usual spot."
 L.BUTTON_CLOSE = "Close"
-L.OPTIONS_STUB = "TimmyUI's settings have a window of their own. Open it here, or type /timmy anytime."
-L.BUTTON_OPEN_SETTINGS = "Open TimmyUI"
-L.OPTIONS_CLOSED_FOR_COMBAT = "The settings closed for combat. /timmy opens them again afterwards."
+L.OPTIONS_STUB = "Grey Tools' settings have a window of their own. Open it here, or type /grey anytime."
+L.BUTTON_OPEN_SETTINGS = "Open Grey Tools"
+L.OPTIONS_CLOSED_FOR_COMBAT = "The settings closed for combat. /grey opens them again afterwards."
 L.GROUP_ALERTS = "Alerts & Combat"
 L.GROUP_TRAVEL = "Travel"
 L.GROUP_QUESTING = "Questing"
@@ -57,7 +57,7 @@ L.HEADER_RESETS = "Instance Resets"
 L.HEADER_BUFF_COUNTER = "Buff Counter"
 L.HEADER_ERRORS = "Errors"
 L.HEADER_TOOLTIP_IDS = "Tooltip IDs"
-L.PAGE_GENERAL = "Settings for all of TimmyUI."
+L.PAGE_GENERAL = "Settings for all of Grey Tools."
 L.PAGE_ALERTS = "Your messages in the middle of the screen."
 L.PAGE_PVP = "A feed of your killing blows on other players."
 L.PAGE_FLIGHT_PATH = "Labels on the flight master's map, and where you fly said in party chat."
@@ -121,14 +121,14 @@ L.PROFILES_RESET_TEXT =
 L.PROFILES_DELETE_TITLE = 'Delete "%s"?'
 L.PROFILES_DELETE_TEXT = 'Characters that use it go to "%s". This can\'t be undone.'
 L.PROFILE_NEW = "Profile"
-L.PROFILE_LIST = "Profile: %s. Profiles: %s. /tui profile <name> switches."
+L.PROFILE_LIST = "Profile: %s. Profiles: %s. /grey profile <name> switches."
 L.PROFILE_SWITCHED = 'Now using profile "%s".'
 L.PROFILE_MISSING = 'No profile named "%s".'
 L.PROFILE_COMBAT = "Profiles switch after combat."
 
 -- The setup wizard (Settings/Wizard.lua)
 L.WIZARD_STEP = "STEP %d OF %d"
-L.WIZARD_WELCOME_TITLE = "Welcome to TimmyUI"
+L.WIZARD_WELCOME_TITLE = "Welcome to Grey Tools"
 L.WIZARD_WELCOME_SUBTITLE = "Pick the features you want. The rest stays off."
 L.WIZARD_PICK_TITLE = "Pick your features"
 L.WIZARD_PICK_SUBTITLE_1 = "Alerts, travel, questing and the interface."
@@ -136,7 +136,7 @@ L.WIZARD_PICK_SUBTITLE_2 = "Dungeons, raids, loot, your guild and professions."
 L.WIZARD_DONE_TITLE = "Ready"
 L.WIZARD_DONE_SUBTITLE = "Click Finish to switch on what you picked."
 L.WIZARD_DONE_SOME = "On after Finish: %s."
-L.WIZARD_DONE_NONE = "Nothing picked: TimmyUI stays out of your way until you switch something on in /timmy."
+L.WIZARD_DONE_NONE = "Nothing picked: Grey Tools stays out of your way until you switch something on in /grey."
 L.WIZARD_COUNT = "%d / %d"
 L.WIZARD_CHECK_ALL = "Check All"
 L.WIZARD_UNCHECK_ALL = "Uncheck All"
@@ -145,10 +145,10 @@ L.WIZARD_NEXT = "Next"
 L.WIZARD_FINISH = "Finish"
 L.WIZARD_SKIP = "Skip setup"
 L.WIZARD_CANCEL = "Cancel"
-L.WIZARD_FOOTNOTE = "You can change all of this later in /timmy."
-L.WIZARD_FINISHED = "%d features on. /timmy opens the settings."
-L.WIZARD_FINISHED_NONE = "Setup done: everything is off. /timmy opens the settings."
-L.WIZARD_SKIPPED = "Setup skipped. /timmy setup brings it back; /timmy opens the settings."
+L.WIZARD_FOOTNOTE = "You can change all of this later in /grey."
+L.WIZARD_FINISHED = "%d features on. /grey opens the settings."
+L.WIZARD_FINISHED_NONE = "Setup done: everything is off. /grey opens the settings."
+L.WIZARD_SKIPPED = "Setup skipped. /grey setup brings it back; /grey opens the settings."
 L.WIZARD_COMBAT_TOOLTIP = "+Combat and -Combat on screen as fights start and end."
 -- Each feature: its name and a line about it.
 L.WIZARD_FEATURES = {
@@ -167,7 +167,7 @@ L.WIZARD_FEATURES = {
 	dailyReset = { "Daily reset countdown", "Chat lines in the hour before the daily reset." },
 	guildSearch = { "Roster search and filters", "Guild members by name, class, online or offline." },
 	guildLog = { "Guild changelog", "Who joined or left your guild, also while you were offline." },
-	minimapButton = { "Minimap button", "Timmy on the minimap: a click opens the settings." },
+	minimapButton = { "Minimap button", "A button on the minimap that opens the settings." },
 	announceReset = { "Reset announcements", "Instance resets told to your group." },
 	djTracker = { "Dungeon Tracker style", "DungeonJournal's tracker in a modern, see-through look." },
 	buffs = { "Buff counter", "The buffs you have of those you could, in dungeons." },
@@ -280,8 +280,8 @@ L.DAILY_RESET_UNKNOWN = "The game doesn't say when the daily reset is."
 -- General > Minimap button
 L.MINIMAP_BUTTON_HEADER = "Minimap"
 L.OPTION_MINIMAP_BUTTON = "Minimap button"
-L.OPTION_MINIMAP_BUTTON_TOOLTIP = "Timmy on the minimap: click to open these settings, drag to move."
-L.MINIMAP_BUTTON_TITLE = "TimmyUI"
+L.OPTION_MINIMAP_BUTTON_TOOLTIP = "A button on the minimap: click to open these settings, drag to move."
+L.MINIMAP_BUTTON_TITLE = L.TITLE
 L.MINIMAP_BUTTON_CLICK = "Click to open the settings."
 L.MINIMAP_BUTTON_DRAG = "Drag to move."
 
@@ -310,7 +310,7 @@ L.OPTION_GUILD_LOG_LOGIN = "Show at login"
 L.OPTION_GUILD_LOG_LOGIN_TOOLTIP = "Opens it at login when someone joined or left while you were away."
 L.OPTION_GUILD_LOG_VIEW = "Full changelog"
 L.BUTTON_GUILD_LOG_VIEW = "View"
-L.OPTION_GUILD_LOG_VIEW_TOOLTIP = "Everyone who joined or left since you switched it on. Also: /tui guild."
+L.OPTION_GUILD_LOG_VIEW_TOOLTIP = "Everyone who joined or left since you switched it on. Also: /grey guild."
 L.GUILD_LOG_TAB = "Changelog"
 L.GUILD_LOG_TAB_NEW = "%d new"
 L.GUILD_LOG_SINCE = "Since %s" -- December 7
@@ -328,7 +328,7 @@ L.GUILD_LOG_LEVEL = "Level %d %s" -- 60 Mage
 L.GUILD_LOG_NOTE = "Note: %s"
 L.GUILD_LOG_BETWEEN = "Between %s and %s"
 L.GUILD_LOG_NO_GUILD = "You're not in a guild."
-L.GUILD_LOG_OFF = "The changelog is off: switch it on in /timmy > Guild."
+L.GUILD_LOG_OFF = "The changelog is off: switch it on in /grey > Guild."
 L.GUILD_LOG_WAITING = "Waiting for the guild roster..."
 L.GUILD_LOG_EMPTY = "No one has joined or left since %s." -- December 7
 
@@ -362,7 +362,7 @@ L.TIP_MOUNT = "Mount ID"
 L.TIP_OBJECT = "Object ID"
 L.TIP_OTHER = "%s ID"
 L.TIP_OTHER_ADDON =
-	"The TooltipID addon is loaded, so TimmyUI leaves tooltip IDs to it. Disable TooltipID to use TimmyUI's (/timmy > Tooltips)."
+	"The TooltipID addon is loaded, so Grey Tools leaves tooltip IDs to it. Disable TooltipID to use Grey Tools' own (/grey > Tooltips)."
 
 -- Quests
 L.OPTION_QUEST_ACCEPT = "Auto accept quests"
@@ -380,7 +380,7 @@ L.OPTION_MAIL_SKIP_PLAYERS = "Open All skips mail from players"
 L.OPTION_MAIL_SKIP_PLAYERS_TOOLTIP =
 	"Open All takes only the game's mail (auction house, NPCs). Player mail stays for you."
 L.MAIL_HINT_TITLE = "Open All"
-L.MAIL_HINT = "Mail from players is left for you to open yourself (/timmy > Mail)."
+L.MAIL_HINT = "Mail from players is left for you to open yourself (/grey > Mail)."
 L.MAIL_LEFT = "Open All left %d mail from players unopened, for you to open yourself."
 
 -- Waypoints
@@ -415,8 +415,8 @@ L.WAY_NO_ZONE = 'No zone called "%s".'
 L.WAY_WHICH_ZONE = '"%s" could be: %s. Type more of the name.'
 L.WAY_NO_MAP = "No map #%d."
 L.WAY_NO_PLAYER_MAP = "Your zone is unknown here: name the zone (/way Elwynn Forest 42.5 61.3)."
-L.WAY_OFF = "Waypoints are off (/timmy > Waypoints)."
-L.WAY_OTHER_ADDON = "The TomTom addon is loaded, so /way is TomTom's; TimmyUI's waypoints stay off."
+L.WAY_OFF = "Waypoints are off (/grey > Waypoints)."
+L.WAY_OTHER_ADDON = "The TomTom addon is loaded, so /way is TomTom's; Grey Tools' waypoints stay off."
 L.WAY_YARDS = "%s yd"
 L.WAY_ELSEWHERE = "In %s"
 L.WAY_ARROW_HINT = "Left-click: the world map. Right-click: remove the waypoint."
@@ -521,7 +521,7 @@ L.BUFF_FULL = "You have 50 lists: remove one first."
 -- Export and import
 L.BUFF_EXPORT_TITLE = "Export list"
 L.BUFF_IMPORT_TITLE = "Import list"
-L.BUFF_EXPORT_HELP = "Copy this text (Ctrl+C) and share it. Anyone with TimmyUI can import it."
+L.BUFF_EXPORT_HELP = "Copy this text (Ctrl+C) and share it. Anyone with Grey Tools can import it."
 L.BUFF_IMPORT_HELP = "Paste a list's export text here (Ctrl+V)."
 L.BUFF_CLOSE = "Close"
 L.BUFF_CANCEL = "Cancel"
@@ -530,9 +530,9 @@ L.BUFF_IMPORTED = 'Imported buff list "%s".'
 L.BUFF_IMPORT_REASONS = {
 	EMPTY = "",
 	TOO_LONG = "That text is too long to be a list.",
-	NOT_OURS = "That isn't a TimmyUI buff list.",
+	NOT_OURS = "That isn't a Grey Tools buff list.",
 	BROKEN = "That list text is damaged. Copy it again.",
-	NEWER = "That list was made by a newer TimmyUI. Update TimmyUI first.",
+	NEWER = "That list was made by a newer Grey Tools. Update Grey Tools first.",
 	FULL = "You have 50 lists: remove one first.",
 	UNSUPPORTED = "This game client can't read list text.",
 }
@@ -569,9 +569,9 @@ L.OPTION_FORGET_BINDS = "Remembered items"
 L.BUTTON_FORGET_BINDS = "Forget all"
 L.OPTION_FORGET_BINDS_TOOLTIP = "Every item asks again before it binds to you."
 L.BINDS_FORGOTTEN = "Forgot %d remembered items: they ask again before binding."
-L.BIND_REMEMBERED = "%s won't ask again before binding to you (/timmy > Loot > Forget all undoes this)."
+L.BIND_REMEMBERED = "%s won't ask again before binding to you (/grey > Loot > Forget all undoes this)."
 L.BIND_FAILED =
-	"The game didn't let TimmyUI confirm the loot for you (%s). Click Okay yourself; until your next /reload every item asks."
+	"The game didn't let Grey Tools confirm the loot for you (%s). Click Okay yourself; until your next /reload every item asks."
 L.STATUS_BUFFS = "buff counter: %s"
 L.BUFFS_STATUS_OFF = "off"
 L.BUFFS_STATUS_OUTSIDE = "hidden outside dungeons and raids (Show it everywhere is off)"
@@ -605,10 +605,10 @@ L.SAMPLE_LOOT_ITEM_2 = "Cape of the Brotherhood"
 
 -- Loot council
 L.RESTART_NEEDED =
-	"TimmyUI was updated while the game ran: restart the game (a /reload isn't enough) to load all of it."
+	"Grey Tools was updated while the game ran: restart the game (a /reload isn't enough) to load all of it."
 L.LOOT_COUNCIL = "Loot Council"
 L.OPTION_LC_POPUPS = "Loot council popups"
-L.OPTION_LC_POPUPS_TOOLTIP = "Need, OS or Pass on items when your raid's master looter runs a TimmyUI loot council."
+L.OPTION_LC_POPUPS_TOOLTIP = "Need, OS or Pass on items when your raid's master looter runs a Grey Tools loot council."
 L.OPTION_LC_RUN = "Run the loot council"
 L.OPTION_LC_RUN_TOOLTIP = "As master looter, items you loot at or above the threshold go to the council."
 L.OPTION_LC_ANNOUNCE = "Announce winners"
@@ -621,7 +621,7 @@ L.BUTTON_LC_COUNCIL = "Pick"
 L.OPTION_LC_COUNCIL_TOOLTIP = "Who sees the answers and awards items. The raid leader or master looter picks them."
 L.OPTION_LC_OPEN = "Windows"
 L.BUTTON_LC_OPEN = "Open"
-L.OPTION_LC_OPEN_TOOLTIP = "The Loot Council window, or your own items (/timmy lc, /tui loot)."
+L.OPTION_LC_OPEN_TOOLTIP = "The Loot Council window, or your own items (/grey lc, /grey loot)."
 L.BUTTON_LC_TEST = "Test session"
 L.LC_TEST_TOOLTIP = "A sample session with made-up raiders, only on your screen."
 L.WIZARD_LC_RUN_TOOLTIP = "Master loot raids: raiders answer Need, OS or Pass, the council sees it all."
@@ -655,7 +655,7 @@ L.LC_ANNOUNCE = "%s won %s"
 L.LC_CORRECTION = "Correction: %s"
 L.LC_TEST_SAYS = "Raid warning: %s"
 L.LC_ASKING = "Asking %s..."
-L.LC_NO_REPLY = "No answer from %s's TimmyUI yet, so the item isn't awarded. It may need an update."
+L.LC_NO_REPLY = "No answer from %s's Grey Tools yet, so the item isn't awarded. It may need an update."
 L.LC_TRADE_PLACED = "Put in the trade: %s. Click Trade to give them."
 L.LC_COUNCIL = "Council"
 L.LC_COUNCIL_TIP = "Pick who sees the answers and awards items."
@@ -706,13 +706,13 @@ L.LC_PUT_BACK = "Put back"
 L.LC_HOURS = "%dh %dm"
 L.LC_MINUTES = "%dm"
 L.LC_NOT_COUNCIL = "Only the loot council sees everyone's answers. Here are yours."
-L.LC_TEST_STARTED = "Test session, only on your screen. /tui loot shows a raider's window."
+L.LC_TEST_STARTED = "Test session, only on your screen. /grey loot shows a raider's window."
 L.LC_TEST_BUSY = "A loot council session is on: no test until it ends."
 -- The BiS Tracker
 L.BIS_TITLE = "BiS Tracker"
 L.OPTION_BIS_OPEN = "Your best in slot list"
 L.BUTTON_BIS_OPEN = "Open list"
-L.OPTION_BIS_OPEN_TOOLTIP = "Every slot's best item and where it comes from (/timmy bis)."
+L.OPTION_BIS_OPEN_TOOLTIP = "Every slot's best item and where it comes from (/grey bis)."
 L.BIS_PICK = "Pick a list to start from"
 L.BIS_LIST_NAME = "%s: %s"
 L.BIS_CHOOSER_TIP = "Another list: one of the guides', or one of yours."
@@ -809,7 +809,7 @@ L.RANGE_OVER = "%d+ yd"
 
 -- General options
 L.OPTION_FONT = "Font"
-L.OPTION_FONT_TOOLTIP = "The font for all of TimmyUI's text. SharedMedia fonts are listed too."
+L.OPTION_FONT_TOOLTIP = "The font for all of Grey Tools' text. SharedMedia fonts are listed too."
 L.FONT_DEFAULT = "Game default"
 L.FONT_ELLESMERE = "EllesmereUI font"
 L.FONT_ELLESMERE_NAMED = "EllesmereUI font (%s)"
@@ -845,7 +845,7 @@ L.OPTION_TEST_TOOLTIP = "Shows a sample of every enabled message where it would 
 L.KILL_FEED = "Kill Feed"
 L.KILL_FEED_ENABLE = "Show kill feed"
 L.KILL_FEED_ENABLE_TOOLTIP = "Your killing blows on other players, your pet's included, in a feed of their own."
-L.MOVE_FRAMES_TOOLTIP = "Shows TimmyUI's frames so you can drag them. Right-click one when you're done."
+L.MOVE_FRAMES_TOOLTIP = "Shows Grey Tools' frames so you can drag them. Right-click one when you're done."
 L.KILL_FEED_RESET_TOOLTIP = "Puts the kill feed back above the middle of the screen."
 L.KILL_FEED_TEST_TOOLTIP = "Shows two sample kills in the kill feed."
 L.KILL_FEED_POSITION_RESET = "Kill feed position reset."
@@ -893,28 +893,29 @@ L.SAMPLE_GAINED = "+Power Infusion"
 L.SAMPLE_EXPIRED = "-Arcane Intellect"
 
 -- Chat
-L.UNLOCKED = "Drag the blue frames to move them. Right-click one or type /tui lock when done."
+L.UNLOCKED = "Drag the blue frames to move them. Right-click one or type /grey lock when done."
 L.LOCKED = "Frames locked."
 L.POSITION_RESET = "Feed position reset."
 L.HELP = {
-	"/timmy - open or close the settings",
-	"/timmy setup - pick the features you want",
-	"/tui profile [name] - your profile, or switch to another",
-	"/tui move - unlock the frames to move them (/tui lock locks them)",
-	"/tui test - show samples in the feeds and the loot roll panel (those that are on)",
-	"/tui guild - who joined and left your guild (its changelog)",
-	"/timmy lc - the Loot Council window (also /tui council), /tui loot - your own items: Need, OS or Pass",
-	"/timmy lc log - who won what in every loot council session",
-	"/timmy lc test - a sample loot council session, only you see it",
-	"/timmy bis - your best in slot list, and where its items come from",
-	"/tui buffs - list your current buffs with their spell IDs",
-	"/tui add gained|expired|ready <spell IDs> [message] - add a buff or spell-ready message",
-	"/tui add item <item IDs> [message] - add an item-ready message",
-	"/tui list - list your messages, /tui remove <number> - delete one",
-	"/tui reset - move the feed back to its default spot",
-	"/tui status - what the game lets the addon do right now",
-	"/tui trinkets pause|resume [top|bottom] - pause or resume the trinket rotation (for macros)",
-	"/tui trinkets load <queue> top|bottom - load a saved trinket queue, /tui trinkets test - a ready alert",
+	"/grey - open or close the settings",
+	"/grey setup - pick the features you want",
+	"/grey profile [name] - your profile, or switch to another",
+	"/grey move - unlock the frames to move them (/grey lock locks them)",
+	"/grey test - show samples in the feeds and the loot roll panel (those that are on)",
+	"/grey guild - who joined and left your guild (its changelog)",
+	"/grey lc - the Loot Council window, /grey loot - your own items: Need, OS or Pass",
+	"/grey lc log - who won what in every loot council session",
+	"/grey lc test - a sample loot council session, only you see it",
+	"/grey bis - your best in slot list, and where its items come from",
+	"/grey buffs - list your current buffs with their spell IDs",
+	"/grey add gained|expired|ready <spell IDs> [message] - add a buff or spell-ready message",
+	"/grey add item <item IDs> [message] - add an item-ready message",
+	"/grey list - list your messages, /grey remove <number> - delete one",
+	"/grey reset - move the feed back to its default spot",
+	"/grey status - what the game lets the addon do right now",
+	"/grey trinkets pause|resume [top|bottom] - pause or resume the trinket rotation (for macros)",
+	"/grey trinkets load <queue> top|bottom - load a saved trinket queue, /grey trinkets test - a ready alert",
+	"The old command, /timmy, still works.",
 }
 L.BUFFS_HEADER = "Your buffs (spell ID - name):"
 L.BUFFS_NONE = "You have no buffs."
@@ -924,8 +925,8 @@ L.LIST_ROW = "%d. %s%s: %s%s"
 L.LIST_DISABLED = " (off)"
 L.ADDED = "Added message %d: %s"
 L.REMOVED = "Removed message %d."
-L.BAD_INDEX = "No message number %s. Type /tui list to see them."
-L.ADD_USAGE = "Usage: /tui add gained|expired|ready <spell IDs> [message], or /tui add item <item IDs> [message]"
+L.BAD_INDEX = "No message number %s. Type /grey list to see them."
+L.ADD_USAGE = "Usage: /grey add gained|expired|ready <spell IDs> [message], or /grey add item <item IDs> [message]"
 L.STATUS =
 	"version %s; aura display %s; fade %s; aura data hidden now %s; buff-gained rows %d; changes waiting for combat to end %s; font %s"
 L.FADE_AGE = "by buff age"
@@ -934,7 +935,7 @@ L.FADE_REFUSED = "refused by the game"
 L.YES = "yes"
 L.NO = "no"
 L.OPTIONS_IN_COMBAT = "The settings open after combat."
-L.MOVE_NOTHING = "Nothing to move: the frames that move belong to features that are off. Switch one on in /timmy first."
+L.MOVE_NOTHING = "Nothing to move: the frames that move belong to features that are off. Switch one on in /grey first."
 
 -- Trinkets (Trinkets/*.lua): Forever Trinket Menu's core
 L.TRINKET_TOP = "Top trinket"
@@ -947,10 +948,10 @@ L.TRINKET_MOVER = "Trinket bar"
 L.TRINKET_BIND_TOP = "Use the top trinket"
 L.TRINKET_BIND_BOTTOM = "Use the bottom trinket"
 L.TRINKET_STANDALONE =
-	"Forever Trinket Menu is enabled, so TimmyUI's trinket bar stays off: the two would fight over your trinkets. To use TimmyUI's, disable Forever Trinket Menu in the AddOns list and reload."
+	"Forever Trinket Menu is enabled, so Grey Tools' trinket bar stays off: the two would fight over your trinkets. To use Grey Tools' bar, disable Forever Trinket Menu in the AddOns list and reload."
 L.TRINKET_STANDALONE_SHORT = "Off while Forever Trinket Menu is enabled. Disable it in the AddOns list to use this."
 L.TRINKET_USAGE =
-	"Usage: /tui trinkets [pause|resume [top|bottom]], /tui trinkets load <queue> top|bottom, /tui trinkets test"
+	"Usage: /grey trinkets [pause|resume [top|bottom]], /grey trinkets load <queue> top|bottom, /grey trinkets test"
 -- Swaps
 L.TRINKET_WAIT_COMBAT = "%s goes on after combat. Right-click the slot to cancel."
 L.TRINKET_WAIT_ALIVE = "%s goes on once you're alive again."
@@ -966,7 +967,7 @@ L.TRINKET_BIND_SKIP = "%s would bind to you, so it isn't put on by itself. Put i
 L.TRINKET_ROTATION_SWAP = "Rotation: %s goes in the %s slot."
 L.TRINKET_ROTATION_BIND = "Rotation: %s would bind to you, so it stays in your bags. Put it on once yourself."
 L.TRINKET_ROTATION_OFF_HINT =
-	"The rotation isn't running there: Alt+right-click the slot on the bar, or switch it on in /timmy > Trinkets > Rotation."
+	"The rotation isn't running there: Alt+right-click the slot on the bar, or switch it on in /grey > Trinkets > Rotation."
 L.TRINKET_QUEUE_ADDED = "%s is number %d in the %s rotation."
 L.TRINKET_QUEUE_REMOVED = "%s left the %s rotation."
 L.TRINKET_SLOT_ON = "The %s rotation is on."
@@ -1031,15 +1032,15 @@ L.OPTION_TRINKET_BACKGROUND_TOOLTIP = "A dark panel behind the two buttons."
 L.OPTION_TRINKET_NUMBERS = "Cooldown numbers"
 L.OPTION_TRINKET_NUMBERS_TOOLTIP = "The time left on each trinket, written on it."
 L.OPTION_TRINKET_KEYS = "Show keys"
-L.OPTION_TRINKET_KEYS_TOOLTIP = "Each trinket's key on its button (Key Bindings > TimmyUI)."
+L.OPTION_TRINKET_KEYS_TOOLTIP = "Each trinket's key on its button (Key Bindings > Grey Tools)."
 L.OPTION_TRINKET_LOCKED = "Lock the bar"
 L.OPTION_TRINKET_LOCKED_TOOLTIP = "Shift+drag no longer moves the bar. Move frames still does."
 L.TRINKET_RESET_TOOLTIP = "Puts the trinket bar back below the middle of the screen."
 L.TRINKET_POSITION_RESET = "Trinket bar position reset."
 L.OPTION_TRINKET_BINDINGS = "Keys"
 L.BUTTON_TRINKET_BINDINGS = "Key Bindings"
-L.OPTION_TRINKET_BINDINGS_TOOLTIP = "Opens the game's key bindings: the TimmyUI section has a key for each trinket."
-L.TRINKET_BINDINGS_WHERE = "Bind your trinket keys in Esc > Options > Keybindings > TimmyUI."
+L.OPTION_TRINKET_BINDINGS_TOOLTIP = "Opens the game's key bindings: the Grey Tools section has a key for each trinket."
+L.TRINKET_BINDINGS_WHERE = "Bind your trinket keys in Esc > Options > Keybindings > Grey Tools."
 L.OPTION_TRINKET_OPEN = "Open the list"
 L.OPTION_TRINKET_OPEN_TOOLTIP = "When a slot's list opens: on hover, on hover with Shift, or on right-click."
 L.TRINKET_OPEN_HOVER = "On hover"

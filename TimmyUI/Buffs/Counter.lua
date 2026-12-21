@@ -152,7 +152,7 @@ function Buffs.ResetPosition()
 	Feed.ResetFramePosition(anchor, "buffsX", "buffsY")
 end
 
---- Why it shows or not, for /tui status: "shown (3/8, Arcane Dungeon)", "outside dungeons and raids"...
+--- Why it shows or not, for /grey status: "shown (3/8, Arcane Dungeon)", "outside dungeons and raids"...
 function Buffs.Status()
 	local text
 	if not ns.db.buffs then

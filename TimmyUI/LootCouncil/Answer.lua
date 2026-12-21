@@ -3,7 +3,7 @@
 -- Next go through the session's drops: your answers to earlier ones, to change until an item is awarded (then
 -- its winner shows instead). Submit sends your picks and notes, every page's, then shows the next drop you
 -- haven't seen, or closes the window; its X or Escape closes it without sending them. It opens by itself at
--- the first drop you haven't seen (after the fight during one), with "Loot council popups" on; /tui loot
+-- the first drop you haven't seen (after the fight during one), with "Loot council popups" on; /grey loot
 -- opens it too. In the popover look; drag it by any empty part.
 local _, ns = ...
 local L = ns.L
@@ -495,7 +495,7 @@ function Answer.IsShown()
 	return popover ~= nil and popover.frame:IsShown()
 end
 
---- /tui loot: the window, or shut if open.
+--- /grey loot: the window, or shut if open.
 function Answer.Toggle()
 	if Answer.IsShown() then
 		popover.frame:Hide()

@@ -71,7 +71,7 @@ test("cooldown ready: switched off, or a spell the game doesn't know, says nothi
 	same(ns.Cooldowns.Cooling(), { EVOCATION }, "unknown IDs aren't watched")
 end)
 
-test("cooldown ready: on the Messages page and with /tui add ready", function()
+test("cooldown ready: on the Messages page and with /grey add ready", function()
 	local w, ns = load()
 	w:Slash("add ready 12051 Evo up!")
 	local rule = ns.Rules()[#ns.Rules()]
@@ -213,7 +213,7 @@ test("item ready: the editor: item names and icon, unknown IDs in red", function
 	same(w:FeedTexts(), {}, "no message has it now")
 end)
 
-test("item ready: /tui add item, the event list, colour and the test preview", function()
+test("item ready: /grey add item, the event list, colour and the test preview", function()
 	local w, ns = load()
 	w:Slash("add item 13446 Pot up!")
 	local rule = ns.Rules()[#ns.Rules()]

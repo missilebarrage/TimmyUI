@@ -1,4 +1,4 @@
--- Move mode (/tui move, or Blizzard's Edit Mode): a line down the middle of the screen, and
+-- Move mode (/grey move, or Blizzard's Edit Mode): a line down the middle of the screen, and
 -- frames dropped near it snap onto it.
 
 -- The mover box over `frame`.
@@ -27,7 +27,7 @@ test("move mode: a line down the middle of the screen while the boxes show", fun
 	local middle = ns.Mover.MiddleLine()
 	ok(not middle:IsShown(), "not before")
 	ns.Mover.Unlock()
-	ok(middle:IsShown(), "with /tui move")
+	ok(middle:IsShown(), "with /grey move")
 	local top, bottom = middle.line.points[1], middle.line.points[2]
 	same({ top[1], top[3], top[4] }, { "TOP", "TOP", 0 })
 	same({ bottom[1], bottom[3], bottom[4] }, { "BOTTOM", "BOTTOM", 0 })

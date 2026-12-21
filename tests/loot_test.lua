@@ -324,7 +324,7 @@ test("loot rolls: switched off, nothing shows and the panel empties", function()
 	eq(#ns.LootRolls.Shown(), 1, "back on with the next update")
 end)
 
-test("loot rolls: Test and /tui test show two samples, the second open, that leave like real ones", function()
+test("loot rolls: Test and /grey test show two samples, the second open, that leave like real ones", function()
 	local w, ns = load()
 	PageButton(w, "loot", "Test"):Click()
 	local shown = ns.LootRolls.Shown()

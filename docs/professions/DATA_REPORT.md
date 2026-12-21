@@ -1,4 +1,4 @@
-# TimmyUI professions data report
+# Grey Tools professions data report
 
 Inputs: DB2 1.60.1.70374, AllTheThings 75ce2eee, cMaNGOS ec4f5961.
 

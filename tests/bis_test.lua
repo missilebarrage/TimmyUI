@@ -9,7 +9,7 @@ local RAID, PRE = "mage-arcane:raid", "mage-arcane:pre"
 local HYJAL = { name = "Hyjal Summit", type = "raid", map = 2981 }
 local BARROW = { name = "The Barrow Deeps", type = "raid", map = 3052 }
 local ONYXIA = { name = "Onyxia's Lair", type = "raid", map = 249 }
-local PREFIX = "|cff4fb3ffTimmyUI|r: "
+local PREFIX = "|cff4fb3ffGrey Tools|r: "
 
 local function Shown(w)
 	return w.ns.BisWindow.Shown()

@@ -544,7 +544,7 @@ test("buff presets: an export string imports as the same preset under a free nam
 		entries = { { kind = "item", ids = { 13454 } }, { kind = "weapon", slot = "off", ids = { 20749 } } },
 	})
 	local text = P.Export(id)
-	ok(text:find("^!TUIB1!"), "marked as a TimmyUI buff preset")
+	ok(text:find("^!TUIB1!"), "marked as one of the addon's buff lists")
 	local copy = P.Get(P.Import(text))
 	eq(copy.name, "Arcane Raid (2)")
 	same({ next(copy.party) }, { "thorns", true })

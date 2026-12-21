@@ -664,7 +664,7 @@ function Board.Hide()
 	end
 end
 
---- /tui council: the council's window (shut if open); a raider off the council gets their own list.
+--- /grey council: the council's window (shut if open); a raider off the council gets their own list.
 function Board.Open()
 	if Board.IsShown() then
 		Board.Hide()
@@ -676,7 +676,7 @@ function Board.Open()
 	end
 end
 
---- /tui council test: a session of made-up raiders, only on your screen.
+--- /grey council test: a session of made-up raiders, only on your screen.
 function Board.Test()
 	if Session.Test() then
 		ns.Print(L.LC_TEST_STARTED)
