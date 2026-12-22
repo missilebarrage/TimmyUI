@@ -67,10 +67,17 @@ font or another of the game's fonts, any font other addons share through SharedM
 EllesmereUI loaded) **EllesmereUI font**, which follows the font chosen there. Picking one shows
 samples straight away.
 
-**Minimap button** (on): a button on the edge of the minimap. Click to open the settings, again to
+**Minimap button** (on): a button with the GREY logo on the edge of the minimap. Click to open the settings, again to
 close them; drag to move the button along the edge (round or square), kept in your profile. With
 EllesmereUI's minimap it is in the group of addon buttons like any other, as soon as it is switched
 on; EllesmereUI's minimap options can put it on the row instead.
+
+**Newer version warning** (on): a chat line when there is a newer release of Grey Tools: "Grey Tools 0.1.22 is
+out; you have 0.1.21. Update it on CurseForge." Grey Tools can't look online, so it learns this from others who
+have it: each copy tells your guild its version when you log in, and your group when you join one, over the
+game's hidden addon channel; one that is newer answers someone older. The line names the newest version heard,
+once for each newer version in a play session. Test and development builds never count as newer. Your version
+is told to others even with the warning off.
 
 ## Alerts
 
@@ -526,21 +533,24 @@ of the session you follow is in the raid (an older version says nothing) and has
 **Loot council popups** (on): your side as a raider. It only does anything when your raid's master looter
 runs a Grey Tools loot council. A window opens with a drop (one corpse's items) you haven't seen yet (after
 the fight during one): each item with its slot, item level and boss, what you wear there (item level, and
-the drop's against it), **Need**, **OS** (off-spec) and **Pass**, and a note (100 letters), nothing picked.
+the drop's against it), **BiS** (best in slot for your main spec), **Upgrade** (better than what you wear
+there, for your main spec), **OS** (off-spec) and **Pass**, and a note (100 letters), nothing picked.
 The **Back** and **Next** arrows go through the session's drops ("2 / 5 · Lucifron"): your answers to the
 earlier ones, to change until an item is awarded (then its winner shows instead). **Submit** sends your
 picks and notes, every page's, then shows the next drop you haven't seen (Next lights up while there is
 one), or closes the window; its X closes it without sending them. `/grey loot` opens it too.
 
 The council's window, **Loot Council** (`/grey lc`, or **Open**), for the council and the master looter: the
-items on the left (boss, how many Need and OS, the winner and, for whoever holds the item, what is left of its
-trade time), under a filter by where they dropped (each instance, or out in the world the zone, with how many
-items; Other for those added from bags), and the picked item's raiders on the right: Need first, highest roll
-first, then OS the same way, then Pass, then those who haven't answered. Each shows their answer, roll, what
-they wear there (both rings or trinkets for one) with the item level difference, and their note (in full on
-hover). The roll (1-100) is made by the master looter's Grey Tools for a raider's first Need or OS on an item,
-kept if they change their answer, for ties; only the council sees it. Version 0.1.10 and older has no OS: it
-shows an OS answer as no answer.
+items on the left (boss, how many answered BiS, Upgrade and OS, or once it is awarded its winner, and, for
+whoever holds the item, what is left of its trade time), under a filter by where they dropped (each instance, or
+out in the world the zone, with how many items; Other for those added from bags), and the picked item's raiders
+on the right: BiS first, highest roll first, then Upgrade, then OS, each the same way, then Pass, then those who
+haven't answered. Each shows their answer, roll, what they wear there (both rings or trinkets for one) with the
+item level difference, and their note (in full on hover). The roll (1-100) is made by the master looter's Grey
+Tools for a raider's first BiS, Upgrade or OS on an item, kept if they change their answer, for ties; only the
+council sees it. Versions 0.1.20 and older answer **Need** where this has BiS and Upgrade: their Need shows as
+Need, after Upgrade, and to them a BiS or an Upgrade is a Need. Version 0.1.10 and older has no OS: it shows an
+OS answer as no answer.
 
 - The master looter or a council member clicks a raider to **Award** (or **Clear award**) the item.
   Everyone's window shows the winner, the winner gets a chat line, and a raid warning says who it is: "Wren

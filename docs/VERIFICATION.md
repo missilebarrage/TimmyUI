@@ -793,11 +793,11 @@ New files: restart the game (a /reload doesn't load them).
 New files (code and picture): restart the game (a /reload doesn't load them).
 
 - [ ] With EllesmereUI's minimap: without switching anything on, it is in the group of addon buttons, as
-      "Grey Tools", the face filling its box. Its minimap options can ungroup it onto the row.
+      "Grey Tools", the GREY logo filling its box. Its minimap options can ungroup it onto the row.
 - [ ] Click it: the settings open; click again: they close. In combat, chat says they can't open.
 - [ ] /grey > General > Minimap button: off, it's gone from the group; on, it's in it again, at once and
       never on the map itself.
-- [ ] Without EllesmereUI: a round button in the gold ring, the face centred in it. Drag it around the
+- [ ] Without EllesmereUI: a round button in the gold ring, the GREY logo centred in it. Drag it around the
       map; it stays there after a /reload, per profile.
 - [ ] No errors in BugSack.
 
@@ -864,9 +864,9 @@ and on the master looter tick Loot > **Run the loot council**.
 - [ ] A raider who never opened /grey (a new install, or one from before 0.1.9) gets the popup with
       nothing turned on.
 - [ ] Solo first: `/grey council test`. The council window with five items (two instances) and made-up
-      raiders: Need first by roll, then Pass, then No answer; gear icons with item levels and "+7"-style
-      differences; notes in full on hover. Right-click a raider: Award; the item's line and the header name
-      them. End session (two clicks) closes it. Nothing appears for anyone else.
+      raiders: BiS first by roll, then Upgrade, OS and Pass, then No answer; gear icons with item levels and
+      "+7"-style differences; notes in full on hover. Right-click a raider: Award; the item's line and the
+      header name them. End session (two clicks) closes it. Nothing appears for anyone else.
 - [ ] The master looter loots a corpse: each raider's window opens with the items at or above the
       threshold (after the fight, if one is on), the newest first, nothing picked. Opening the corpse again
       adds nothing.
@@ -968,8 +968,8 @@ New files: restart the game fully (not just /reload). The master looter and the 
 - [ ] Award during a boss fight: the raid warning comes after the fight.
 - [ ] Announce winners off: no raid warning for your awards.
 - [ ] Log, or `/grey lc log`: tonight's session on top under its day and instance, with item, boss, winner and
-      Need or OS. Type a raider's name, then an instance after it: only those items. Point at a row: the item,
-      the roll, who awarded it.
+      BiS, Upgrade or OS. Type a raider's name, then an instance after it: only those items. Point at a row:
+      the item, the roll, who awarded it.
 - [ ] End session, /reload, log out and in, another character: the log is still there.
 - [ ] The master looter trades an item to its winner: the council's windows say "(traded)" too.
 - [ ] No errors in BugSack.
@@ -1003,3 +1003,37 @@ A /reload is enough for everything but the AddOns list, which shows the new name
 - [ ] In a raid with someone still on TimmyUI 0.1.19 or older: loot council items, answers and awards go both
       ways.
 - [ ] No errors in BugSack.
+
+## 55. Loot council: BiS and Upgrade
+
+A /reload is enough. The master looter and the raiders need this version.
+
+- [ ] A raider's window: BiS, Upgrade, OS and Pass over the note, none cut off; pointing at BiS, Upgrade or OS
+      says what it means. Pick one, then another: only the last one lit. Submit.
+- [ ] The Loot Council window: BiS first, then Upgrade, then OS, each with a roll, then Pass and No answer; the
+      answer in purple for BiS, green for Upgrade. The item's line: "2 BiS  ·  1 Upgrade  ·  1 OS".
+- [ ] Award it: the item's line shows the winner instead of the counts. Log: BiS or Upgrade on its line.
+- [ ] Someone still on 0.1.20 or older answers Need: it shows as Need, after the Upgrades. Their window shows
+      your BiS or Upgrade as Need.
+- [ ] `/grey lc test`: the made-up raiders answer all four.
+- [ ] No errors in BugSack.
+
+## 56. Newer version warning
+
+New file: restart the game fully. Needs two people with Grey Tools at least (guild or group).
+
+- [ ] General: an Updates header with "Newer version warning", on.
+- [ ] Both on this version: no chat line about versions, at login or later.
+- [ ] Once a newer release is out: whoever updated logs in; anyone online in the guild with an older one gets
+      "Grey Tools <new> is out; you have <old>. Update it on CurseForge." once, about 10 seconds later. Someone
+      with the old one who logs in later gets it too (an updated guildmate answers).
+- [ ] The same in a group without a guild: joining the group is enough.
+- [ ] Your own development build (0.1.x-dev) never makes anyone see the line.
+- [ ] No errors in BugSack.
+
+## 57. The GREY logo
+
+New file (a picture): restart the game.
+
+- [ ] The minimap button shows the yellow GREY logo on black, inside its ring (or in EllesmereUI's group).
+- [ ] Esc > AddOns (the AddOns list): Grey Tools has the same logo as its icon.

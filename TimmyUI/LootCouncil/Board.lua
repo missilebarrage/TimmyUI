@@ -19,7 +19,7 @@ local Answer = ns.LootAnswer
 local Board = {}
 ns.LootBoard = Board
 
-local LEFT, RIGHT, GAP = 290, 600, 18 -- the panes' widths, and the gap between them
+local LEFT, RIGHT, GAP = 320, 600, 18 -- the panes' widths, and the gap between them
 local ITEM_ROW, ITEM_ICON = 44, 30
 local VIEW = 9 * ITEM_ROW -- both panes' height
 local FILTER = 30 -- the filter over the items
@@ -29,9 +29,11 @@ local CONFIRM = 3 -- seconds End session waits for its second click
 local SOON = 30 * 60 -- a trade time under this shows in red
 local TICK = 30 -- seconds between updates of the trade times while the window is open
 local COLUMNS = { name = 6, answer = 146, roll = 204, gear = 250, note = 414 }
-local ORDER = { need = 1, os = 2, pass = 3 }
+local ORDER = { bis = 1, upgrade = 2, need = 3, os = 4, pass = 5 } -- no answer: last
 local LOOKS = { -- an answer's word and colour
-	need = { L.LC_NEED, 0.4, 0.86, 0.4, 1 },
+	bis = { L.LC_BIS, 0.78, 0.47, 1, 1 },
+	upgrade = { L.LC_UPGRADE, 0.4, 0.86, 0.4, 1 },
+	need = { L.LC_NEED, 0.4, 0.86, 0.4, 1 }, -- from versions 0.1.20 and older
 	os = { L.LC_OS, 1, 0.78, 0.3, 1 },
 	pass = { L.LC_PASS, 1, 1, 1, Popover.DIM },
 }
@@ -54,14 +56,21 @@ local function Duration(seconds)
 	return L.LC_MINUTES:format(math.max(1, math.floor(seconds / 60)))
 end
 
--- How many answered Need, and OS.
-local function Wants(item)
-	local need, os = 0, 0
+-- How many want `item`, by answer: "2 BiS  ·  1 Upgrade  ·  1 OS" (those with none left out).
+local COUNTS = {
+	{ "bis", "LC_BIS_COUNT" },
+	{ "upgrade", "LC_UPGRADE_COUNT" },
+	{ "need", "LC_NEED_COUNT" },
+	{ "os", "LC_OS_COUNT" },
+}
+local function Wants(item, parts)
+	local counts = {}
 	for _, answer in pairs(item.answers) do
-		need = need + (answer.answer == "need" and 1 or 0)
-		os = os + (answer.answer == "os" and 1 or 0)
+		counts[answer.answer] = (counts[answer.answer] or 0) + 1
 	end
-	return need, os
+	for _, count in ipairs(COUNTS) do
+		parts[#parts + 1] = counts[count[1]] and L[count[2]]:format(counts[count[1]]) or nil
+	end
 end
 
 local function Winner(item)
@@ -82,7 +91,7 @@ local function Raiders(session, item)
 		end
 	end
 	table.sort(list, function(a, b)
-		local first, second = ORDER[a.answer and a.answer.answer] or 4, ORDER[b.answer and b.answer.answer] or 4
+		local first, second = ORDER[a.answer and a.answer.answer] or 6, ORDER[b.answer and b.answer.answer] or 6
 		if first ~= second then
 			return first < second
 		end
@@ -301,11 +310,13 @@ local function FillItemRow(row, index, item, times, y)
 	if item.removed then
 		parts[1] = L.LC_REMOVED
 	else
-		local need, os = Wants(item)
 		parts[#parts + 1] = item.from
-		parts[#parts + 1] = L.LC_NEED_COUNT:format(need)
-		parts[#parts + 1] = os > 0 and L.LC_OS_COUNT:format(os) or nil
-		parts[#parts + 1] = item.award and Winner(item) or nil
+		-- Once awarded, the winner in the room the counts took.
+		if item.award then
+			parts[#parts + 1] = Winner(item)
+		else
+			Wants(item, parts)
+		end
 	end
 	row.detail:SetText(table.concat(parts, "  ·  "))
 	local left = not (item.removed or item.traded) and times[Session.ItemID(item.link) or 0] or nil
@@ -364,7 +375,7 @@ local function NewRaiderRow()
 		end
 		if item then
 			local hint = item.award == self.guid and L.LC_CLICK_CLEAR or L.LC_CLICK_AWARD
-			GameTooltip:AddLine(hint, LOOKS.need[2], LOOKS.need[3], LOOKS.need[4])
+			GameTooltip:AddLine(hint, LOOKS.upgrade[2], LOOKS.upgrade[3], LOOKS.upgrade[4])
 		end
 		GameTooltip:Show()
 	end)

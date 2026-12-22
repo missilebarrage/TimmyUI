@@ -120,6 +120,10 @@ local function General()
 		items[#items + 1] = Header(L.MINIMAP_BUTTON_HEADER)
 		items[#items + 1] = Toggle("minimapButton", L.OPTION_MINIMAP_BUTTON, L.OPTION_MINIMAP_BUTTON_TOOLTIP)
 	end
+	if ns.Version then -- as the minimap button's
+		items[#items + 1] = Header(L.VERSION_HEADER)
+		items[#items + 1] = Toggle("versionWarning", L.OPTION_VERSION_WARNING, L.OPTION_VERSION_WARNING_TOOLTIP)
+	end
 	return items
 end
 

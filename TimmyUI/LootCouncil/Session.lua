@@ -1,10 +1,11 @@
 -- Loot council: the session of a raid run, the same on every TimmyUI of the raid (each keeps its copy in
 -- saved data, so a /reload keeps it). The master looter's TimmyUI runs it:
 --   items   what dropped (Loot.lua adds them as the master looter opens a corpse), announced to the raid;
---   answers each raider's Need, OS (off-spec) or Pass with a note and what they wear there, sent to the raid;
+--   answers each raider's BiS, Upgrade, OS (off-spec) or Pass with a note and what they wear there, sent to
+--           the raid;
 --           the council and the master looter keep them, everyone else only their own;
---   rolls   the master looter's TimmyUI rolls 1-100 for a raider's first Need or OS on an item (a changed
---           answer keeps it), for ties; the council sees them;
+--   rolls   the master looter's TimmyUI rolls 1-100 for a raider's first BiS, Upgrade or OS on an item (a
+--           changed answer keeps it), for ties; the council sees them;
 --   awards  who gets an item, for everyone to see, as the master looter or a council member decided: a
 --           council member's pick goes to the master looter's TimmyUI, which gives the item, so that two
 --           picks at once end up the same for all. Whoever decided tells the raid in a raid warning (who
@@ -27,8 +28,8 @@
 -- (GUID), awardName, awardClass, awardBy (the GUID of who decided), source (the corpse's GUID, the master
 -- looter's), traded, answers = { [GUID] = answer } } },
 -- mine = { [index] = { answer, note, gear, at } }, seen (the items your window had shown when it last
--- closed: those after it are new) } }. An answer: { answer ("need", "os" or "pass"), note, gear (item strings),
--- roll, at, name, class }.
+-- closed: those after it are new) } }. An answer: { answer ("bis", "upgrade", "os" or "pass"; "need" from
+-- versions 0.1.20 and older), note, gear (item strings), roll, at, name, class }.
 local _, ns = ...
 local L = ns.L
 local Comm = ns.LootComm
@@ -47,9 +48,23 @@ local COUNCIL_BATCH = 2 -- seconds a council change waits, for the next ticks to
 local REPLY = 8 -- seconds a council member's pick waits for the master looter's word
 local GAP = 3 -- seconds an item that never came is waited for, before asking for it
 Session.MAX_NOTE = 100
-local ANSWERS = { N = "need", O = "os", P = "pass" } -- as sent (TimmyUI 0.1.10 and older knows N and P only)
-local CODES = { need = "N", os = "O", pass = "P" }
-Session.ROLLED = { need = true, os = true } -- the answers that get a roll
+-- Answers as sent: N (a need), O (off-spec) or P (pass); with N, which need in a field of its own after the
+-- note: B (best in slot) or U (an upgrade). Versions 0.1.20 and older take both for a Need and send their Need
+-- without it ("need"); 0.1.10 and older know N and P only.
+local ANSWERS = { N = "need", O = "os", P = "pass" }
+local NEEDS = { B = "bis", U = "upgrade" }
+local CODES = { bis = "N", upgrade = "N", need = "N", os = "O", pass = "P" }
+local KINDS = { bis = "B", upgrade = "U" }
+Session.ROLLED = { bis = true, upgrade = true, need = true, os = true } -- the answers that get a roll
+
+-- The answer sent as `code` and `kind`, or nil.
+local function Decode(code, kind)
+	local answer = ANSWERS[code or ""]
+	if answer == "need" then
+		return NEEDS[kind or ""] or "need"
+	end
+	return answer
+end
 
 -- Where an item is worn (its equip location): the slots to compare it with.
 local SLOTS = {
@@ -611,13 +626,18 @@ local function QueueRoll(index, guid, roll)
 	end
 end
 
--- Keeps `answer` of the raid member `member` on item `index`; the master looter rolls for a first Need.
+-- Keeps `answer` of the raid member `member` on item `index`; the master looter rolls for a first BiS,
+-- Upgrade or OS.
 local function Keep(session, index, member, answer, note, gear, roll)
 	local item = session.items[index]
 	if not (item and CODES[answer]) then
 		return
 	end
 	local old = item.answers[member.guid] or {}
+	-- A Need that doesn't say which (an older master looter's relay) leaves the BiS or Upgrade it stands for.
+	if answer == "need" and KINDS[old.answer] then
+		answer = old.answer
+	end
 	item.answers[member.guid] = {
 		answer = answer,
 		note = note ~= "" and note or nil,
@@ -648,7 +668,7 @@ local function SendAnswer(session, index, mine)
 	local gear = { mine.gear[1] or "", mine.gear[2] or "" }
 	local note = mine.note or ""
 	local function Length()
-		return Comm.Length("R", session.id, index, CODES[mine.answer], gear[1], gear[2], note)
+		return Comm.Length("R", session.id, index, CODES[mine.answer], gear[1], gear[2], note, KINDS[mine.answer])
 	end
 	while Length() > Comm.MAX and note ~= "" do
 		note = ns.Truncate(note, #note - 10)
@@ -659,7 +679,7 @@ local function SendAnswer(session, index, mine)
 	if Length() > Comm.MAX then
 		gear[1] = ""
 	end
-	Send("R", session.id, index, CODES[mine.answer], gear[1], gear[2], note)
+	Send("R", session.id, index, CODES[mine.answer], gear[1], gear[2], note, KINDS[mine.answer])
 end
 
 --- Your window closed having shown the items up to `upTo` (every item so far, without it): those after it
@@ -671,7 +691,8 @@ function Session.MarkSeen(upTo)
 	end
 end
 
---- Answers item `index`: "need", "os" or "pass", with note `note`. Until it is awarded.
+--- Answers item `index`: "bis", "upgrade", "os" or "pass" ("need": as versions 0.1.20 and older do), with
+--- note `note`. Until it is awarded.
 function Session.Answer(index, answer, note)
 	local session = Session.Current()
 	local item = session and session.items[index]
@@ -986,10 +1007,10 @@ function Handlers.E(member, id)
 	end
 end
 
-function Handlers.R(member, id, index, code, gear1, gear2, note)
+function Handlers.R(member, id, index, code, gear1, gear2, note, kind)
 	local session = Session.Current()
 	index = tonumber(index)
-	if not (session and session.id == id and index and ANSWERS[code or ""]) then
+	if not (session and session.id == id and index and Decode(code, kind)) then
 		return
 	end
 	if Session.IsCouncil() then
@@ -997,15 +1018,15 @@ function Handlers.R(member, id, index, code, gear1, gear2, note)
 		for _, worn in ipairs({ gear1, gear2 }) do
 			gear[#gear + 1] = worn ~= "" and worn or nil
 		end
-		Keep(session, index, member, ANSWERS[code], CleanNote(note), gear)
+		Keep(session, index, member, Decode(code, kind), CleanNote(note), gear)
 	end
 end
 
 -- Answers the master looter relays (a Sync), with their rolls.
-function Handlers.W(member, id, index, guid, code, roll, gear1, gear2, note)
+function Handlers.W(member, id, index, guid, code, roll, gear1, gear2, note, kind)
 	local session = From(member, id)
 	index = tonumber(index)
-	if not (session and index and Session.IsCouncil() and ANSWERS[code or ""] and session.items[index]) then
+	if not (session and index and Session.IsCouncil() and Decode(code, kind) and session.items[index]) then
 		return
 	end
 	local raider = Comm.Member(guid) or { guid = guid, name = "?" }
@@ -1013,7 +1034,7 @@ function Handlers.W(member, id, index, guid, code, roll, gear1, gear2, note)
 	for _, worn in ipairs({ gear1, gear2 }) do
 		gear[#gear + 1] = worn ~= "" and worn or nil
 	end
-	Keep(session, index, raider, ANSWERS[code], CleanNote(note), gear, tonumber(roll))
+	Keep(session, index, raider, Decode(code, kind), CleanNote(note), gear, tonumber(roll))
 end
 
 function Handlers.L(member, id, index, list)
@@ -1076,7 +1097,8 @@ function Handlers.Q(member, id)
 				if session == Session.Current() and not (item.award or item.removed) then
 					local gear, roll = answer.gear or {}, answer.roll or ""
 					local code, note = CODES[answer.answer], answer.note or ""
-					Send("W", session.id, index, guid, code, roll, gear[1] or "", gear[2] or "", note)
+					local kind = KINDS[answer.answer]
+					Send("W", session.id, index, guid, code, roll, gear[1] or "", gear[2] or "", note, kind)
 				end
 			end)
 		end
@@ -1127,7 +1149,7 @@ function Session.Test()
 		for number, raider in ipairs(TEST_RAIDERS) do
 			if (number + index) % 4 ~= 0 then
 				local guid = "Test-" .. number
-				local answer = ({ [0] = "need", "os", "pass" })[(number + index) % 3]
+				local answer = ({ [0] = "bis", "upgrade", "os", "pass", "upgrade" })[(number + index) % 5]
 				local wants = answer ~= "pass"
 				session.items[index].answers[guid] = {
 					answer = answer,

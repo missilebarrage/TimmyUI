@@ -176,7 +176,7 @@ L.WIZARD_FEATURES = {
 	rememberBinds = { "Remember bind confirmations", "An item asks once before binding to you." },
 	lootCouncilRun = {
 		"Run a loot council",
-		"As master looter: raiders answer Need, OS or Pass; the council sees all.",
+		"As master looter: raiders answer BiS, Upgrade, OS or Pass; the council sees all.",
 	},
 	listOverlay = { "Recipe list with profits", "A compact recipe list with each craft's profit." },
 	showCosts = { "Reagent costs", "What a recipe's reagents cost, on the recipe." },
@@ -282,6 +282,10 @@ L.MINIMAP_BUTTON_HEADER = "Minimap"
 L.OPTION_MINIMAP_BUTTON = "Minimap button"
 L.OPTION_MINIMAP_BUTTON_TOOLTIP = "A button on the minimap: click to open these settings, drag to move."
 L.MINIMAP_BUTTON_TITLE = L.TITLE
+L.VERSION_HEADER = "Updates"
+L.OPTION_VERSION_WARNING = "Newer version warning"
+L.OPTION_VERSION_WARNING_TOOLTIP = "A chat line when someone in your guild or group has a newer Grey Tools."
+L.VERSION_NEWER = "Grey Tools %s is out; you have %s. Update it on CurseForge."
 L.MINIMAP_BUTTON_CLICK = "Click to open the settings."
 L.MINIMAP_BUTTON_DRAG = "Drag to move."
 
@@ -608,7 +612,8 @@ L.RESTART_NEEDED =
 	"Grey Tools was updated while the game ran: restart the game (a /reload isn't enough) to load all of it."
 L.LOOT_COUNCIL = "Loot Council"
 L.OPTION_LC_POPUPS = "Loot council popups"
-L.OPTION_LC_POPUPS_TOOLTIP = "Need, OS or Pass on items when your raid's master looter runs a Grey Tools loot council."
+L.OPTION_LC_POPUPS_TOOLTIP =
+	"BiS, Upgrade, OS or Pass on items when your raid's master looter runs a Grey Tools loot council."
 L.OPTION_LC_RUN = "Run the loot council"
 L.OPTION_LC_RUN_TOOLTIP = "As master looter, items you loot at or above the threshold go to the council."
 L.OPTION_LC_ANNOUNCE = "Announce winners"
@@ -624,10 +629,14 @@ L.BUTTON_LC_OPEN = "Open"
 L.OPTION_LC_OPEN_TOOLTIP = "The Loot Council window, or your own items (/grey lc, /grey loot)."
 L.BUTTON_LC_TEST = "Test session"
 L.LC_TEST_TOOLTIP = "A sample session with made-up raiders, only on your screen."
-L.WIZARD_LC_RUN_TOOLTIP = "Master loot raids: raiders answer Need, OS or Pass, the council sees it all."
+L.WIZARD_LC_RUN_TOOLTIP = "Master loot raids: raiders answer BiS, Upgrade, OS or Pass; the council sees it all."
 L.LC_TITLE = "Loot council"
 L.LC_BOARD_TITLE = "Loot Council"
-L.LC_NEED = "Need"
+L.LC_BIS = "BiS"
+L.LC_BIS_TIP = "Best in slot for your main spec."
+L.LC_UPGRADE = "Upgrade"
+L.LC_UPGRADE_TIP = "Better than what you wear there, for your main spec."
+L.LC_NEED = "Need" -- the answer of versions 0.1.20 and older
 L.LC_OS = "OS"
 L.LC_OS_TIP = "Off-spec: you'd use it, but not for your main spec."
 L.LC_PASS = "Pass"
@@ -672,6 +681,8 @@ L.LC_END_TIP = "Ends the session for the whole raid."
 L.LC_SYNC = "Sync"
 L.LC_SYNC_TIP = "Asks the master looter for every answer."
 L.LC_SYNCING = "Asked the master looter for the answers."
+L.LC_BIS_COUNT = "%d BiS"
+L.LC_UPGRADE_COUNT = "%d Upgrade"
 L.LC_NEED_COUNT = "%d Need"
 L.LC_ALL_PLACES = "All instances"
 L.LC_OTHER_PLACE = "Other"
@@ -903,7 +914,7 @@ L.HELP = {
 	"/grey move - unlock the frames to move them (/grey lock locks them)",
 	"/grey test - show samples in the feeds and the loot roll panel (those that are on)",
 	"/grey guild - who joined and left your guild (its changelog)",
-	"/grey lc - the Loot Council window, /grey loot - your own items: Need, OS or Pass",
+	"/grey lc - the Loot Council window, /grey loot - your own items: BiS, Upgrade, OS or Pass",
 	"/grey lc log - who won what in every loot council session",
 	"/grey lc test - a sample loot council session, only you see it",
 	"/grey bis - your best in slot list, and where its items come from",

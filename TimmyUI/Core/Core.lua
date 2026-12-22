@@ -147,6 +147,8 @@ ns.DEFAULTS = {
 	lootCouncilRun = false,
 	lootCouncilAnnounce = true,
 	lootCouncilMasterWarn = true,
+	-- A chat line when someone in your guild or group has a newer release (Core/Version.lua).
+	versionWarning = true,
 	-- Waypoints (/way): the arrow low under the middle of the screen (where TomTom's was).
 	waypoints = false,
 	wayShiftClick = true,
@@ -248,6 +250,7 @@ local BOOLEANS = {
 	lootCouncilRun = true,
 	lootCouncilAnnounce = true,
 	lootCouncilMasterWarn = true,
+	versionWarning = true,
 	announceFlights = true,
 	rememberBinds = true,
 	mailSkipPlayers = true,

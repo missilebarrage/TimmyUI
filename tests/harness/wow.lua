@@ -2093,7 +2093,7 @@ function World.new(options)
 	env.C_AddOns = {
 		GetAddOnMetadata = function(name, field)
 			assert(name == ADDON and field == "Version")
-			return "0.1.0-test"
+			return w.options.version or "0.1.0-test"
 		end,
 	}
 	env.C_Timer = {
@@ -6748,6 +6748,10 @@ function World:BuildLootCouncil()
 			return w.addonResult
 		elseif w.addonLockdown then
 			return ADDON_RESULT.AddOnMessageLockdown
+		elseif channel == "GUILD" then
+			if not (env.IsInGuild and env.IsInGuild()) then
+				return ADDON_RESULT.NotInGuild
+			end
 		elseif w.group == "none" then
 			return ADDON_RESULT.NotInGroup
 		elseif channel ~= (w.group == "raid" and "RAID" or "PARTY") then
@@ -6869,10 +6873,10 @@ end
 local Bus = {}
 Bus.__index = Bus
 
---- Puts test clients `worlds` in a group of `kind` ("raid" unless "party") with `others` ({ name,
---- class, surname } ...: members without the addon; one GUID each on every client). Each sees the
---- rest as its members. Returns the bus: { worlds, others (with their GUIDs), pending, kind }.
---- Link clients before they load the addon to have them in the group from the start (a /reload).
+--- Puts test clients `worlds` in a group of `kind` ("raid" unless "party"; "none": in no group, as guildmates
+--- with options.guild) with `others` ({ name, class, surname } ...: members without the addon; one GUID each on
+--- every client). Each sees the rest as its members. Returns the bus: { worlds, others (with their GUIDs),
+--- pending, kind }. Link clients before they load the addon to have them in the group from the start (a /reload).
 function World.LinkClients(worlds, kind, others)
 	local bus = setmetatable({ worlds = worlds, pending = {}, others = {}, kind = kind or "raid" }, Bus)
 	for _, other in ipairs(others or {}) do
@@ -6913,7 +6917,7 @@ function Bus:Relink()
 		for _, member in ipairs(members) do
 			w.players[member.guid] = { name = member.name, class = member.class }
 		end
-		w:SetGroup(self.kind, members)
+		w:SetGroup(self.kind, self.kind ~= "none" and members or {})
 	end
 end
 
@@ -6969,7 +6973,10 @@ function Bus:Flush()
 		local message = table.remove(self.pending, 1)
 		local sender = message.from.playerName .. "-Forever12"
 		for _, w in ipairs(self.worlds) do
-			if w.group ~= "none" and w.addonPrefixes[message.prefix] then
+			-- A guild's messages reach those in one (options.guild: the bus's clients share it), a group's its members.
+			local reached = message.channel == "GUILD" and w.guild ~= nil and w.guild.clubId ~= nil
+				or message.channel ~= "GUILD" and w.group ~= "none"
+			if reached and w.addonPrefixes[message.prefix] then
 				w:Fire(
 					"CHAT_MSG_ADDON",
 					message.prefix,

@@ -183,7 +183,7 @@ local function Row(w, index)
 	return nil
 end
 
--- `w` answers item `index` "need", "os" or "pass", with `note`, in its window, and submits.
+-- `w` answers item `index` "bis", "upgrade", "os" or "pass", with `note`, in its window, and submits.
 local function Answer(w, index, answer, note)
 	local row = assert(Row(w, index), "no row for item " .. index)
 	row.note:SetText(note or "")
@@ -341,18 +341,18 @@ councilTest("answers: Need or Pass with a note and gear; the council sees them a
 	ok(council.ns.LootSession.IsCouncil(), "Brenna is on the council")
 	ok(not raider.ns.LootSession.IsCouncil())
 	Board(council, 1)
-	Answer(raider, 1, "need", "Big upgrade, 2nd set piece")
-	ok(Row(raider, 1).need, "Need picked at once")
-	Answer(raider, 3, "need")
+	Answer(raider, 1, "upgrade", "Big upgrade, 2nd set piece")
+	ok(Row(raider, 1).upgrade, "Need picked at once")
+	Answer(raider, 3, "upgrade")
 	raid:Advance(3)
-	eq(Raider(council.ns.LootBoard.Shown(), "Wren").answer, "Need", "the open window keeps up")
+	eq(Raider(council.ns.LootBoard.Shown(), "Wren").answer, "Upgrade", "the open window keeps up")
 	Answer(raider, 1, "pass")
 	raid:Advance(1)
 	eq(Raider(council.ns.LootBoard.Shown(), "Wren").answer, "Pass", "a Pass too (it has no roll)")
-	Answer(raider, 1, "need", "Big upgrade, 2nd set piece")
+	Answer(raider, 1, "upgrade", "Big upgrade, 2nd set piece")
 	raid:Advance(3)
 	local row = Row(raider, 1)
-	ok(row.need and not row.pass, "Need picked")
+	ok(row.upgrade and not row.pass, "Need picked")
 	eq(row.gear[1].text, "59 " .. raider.ns.LootAnswer.Difference(66, 59), "what Wren wears there")
 	-- The council's board.
 	local shown = Board(council, 1)
@@ -360,7 +360,7 @@ councilTest("answers: Need or Pass with a note and gear; the council sees them a
 	local wren = Raider(shown, "Wren")
 	eq(wren.guid, RAIDER)
 	eq(wren.name, Colored(council, "Wren", "MAGE"))
-	eq(wren.answer, "Need")
+	eq(wren.answer, "Upgrade")
 	eq(wren.note, "Big upgrade, 2nd set piece")
 	ok(tonumber(wren.roll) ~= nil, "a roll for ties")
 	eq(#wren.gear, 1)
@@ -412,16 +412,16 @@ councilTest("rolls: the master looter's, one per raider and item; a changed answ
 	local raid, ml, council, raider = Raid()
 	Tick(ml, COUNCIL)
 	Loot(raid, ml, { BOOTS })
-	Answer(raider, 1, "need")
-	Answer(council, 1, "need", "me too")
-	Answer(ml, 1, "need")
+	Answer(raider, 1, "upgrade")
+	Answer(council, 1, "upgrade", "me too")
+	Answer(ml, 1, "upgrade")
 	raid:Advance(3)
 	local shown = Board(council, 1)
 	local first = Raider(shown, "Wren").roll
 	-- Needs, high rolls first.
 	local rolls = {}
 	for index = 1, 3 do
-		eq(shown.raiders[index].answer, "Need")
+		eq(shown.raiders[index].answer, "Upgrade")
 		rolls[index] = tonumber(shown.raiders[index].roll)
 	end
 	ok(rolls[1] >= rolls[2] and rolls[2] >= rolls[3], "by roll")
@@ -431,7 +431,7 @@ councilTest("rolls: the master looter's, one per raider and item; a changed answ
 	eq(Raider(shown, "Wren").answer, "Pass")
 	eq(Raider(shown, "Wren").roll, "", "no roll for a Pass")
 	eq(shown.raiders[3].answer, "Pass", "a Pass after the Needs")
-	Answer(raider, 1, "need")
+	Answer(raider, 1, "upgrade")
 	raid:Advance(3)
 	eq(Raider(Board(council, 1), "Wren").roll, first, "the same roll as before")
 	eq(Raider(Board(ml, 1), "Wren").roll, first)
@@ -441,7 +441,7 @@ councilTest("awards: the master looter's right-click; the raid sees the winner, 
 	local raid, ml, council, raider = Raid()
 	Tick(ml, COUNCIL)
 	Loot(raid, ml, { BOOTS, CHOKER })
-	Answer(raider, 1, "need")
+	Answer(raider, 1, "upgrade")
 	raid:Advance(3)
 	raider.printed, council.printed = {}, {}
 	Award(ml, 1, RAIDER)
@@ -485,7 +485,7 @@ councilTest("a council member awards with a click on a raider: everyone sees the
 	local raid, ml, council, raider = Raid()
 	Tick(ml, COUNCIL)
 	Loot(raid, ml, { BOOTS, CHOKER })
-	Answer(raider, 1, "need", "2nd piece")
+	Answer(raider, 1, "upgrade", "2nd piece")
 	raid:Advance(3)
 	raider.printed, council.printed, ml.printed = {}, {}, {}
 	local L = council.ns.L
@@ -551,7 +551,7 @@ councilTest("the raid warning: once for each award, from who decided it, or from
 	local raid, ml, council, raider = Raid()
 	Tick(ml, COUNCIL)
 	Loot(raid, ml, { BOOTS, CHOKER, BAND })
-	Answer(raider, 1, "need")
+	Answer(raider, 1, "upgrade")
 	raid:Advance(3)
 	local function Link(index)
 		return Session(ml).items[index].link
@@ -1037,7 +1037,7 @@ councilTest("a winner who has left the raid keeps their name for those who hear 
 	local raid, ml, council, raider = Raid()
 	Tick(ml, COUNCIL)
 	Loot(raid, ml, { BOOTS, CHOKER })
-	Answer(raider, 1, "need")
+	Answer(raider, 1, "upgrade")
 	raid:Advance(3)
 	local late, saved = Reload(raid, 2, true)
 	Award(ml, 1, RAIDER)
@@ -1046,7 +1046,7 @@ councilTest("a winner who has left the raid keeps their name for those who hear 
 	raid:Relink()
 	late:Load(ROOT, saved)
 	raid:Advance(8)
-	same(Logged(late), { BOOTS .. " Wren need" })
+	same(Logged(late), { BOOTS .. " Wren upgrade" })
 	eq(Session(late).items[1].awardClass, "MAGE")
 	-- One without TimmyUI wins and leaves while Wren's is gone: she had the item, and gets the name.
 	local second, secondML = Raid(3, { { name = "Thandor", class = "DRUID" } })
@@ -1197,7 +1197,7 @@ councilTest("a session that ends with rolls still to send: none of them reach th
 	Tick(ml, COUNCIL)
 	Loot(raid, ml, { BOOTS })
 	raid:Advance(3)
-	Answer(raider, 1, "need")
+	Answer(raider, 1, "upgrade")
 	raid:Advance(0.2)
 	ml.ns.LootSession.End()
 	Loot(raid, ml, { CHOKER }, "Creature-0-4372-409-12-11982-000081")
@@ -1205,7 +1205,7 @@ councilTest("a session that ends with rolls still to send: none of them reach th
 	eq(Count(ml, "L"), 0)
 	eq(next(Session(council).items[1].answers), nil)
 	-- Ended with none after it: nothing either, and no error.
-	Answer(raider, 1, "need")
+	Answer(raider, 1, "upgrade")
 	raid:Advance(0.2)
 	ml.ns.LootSession.End()
 	raid:Advance(5)
@@ -1247,7 +1247,7 @@ councilTest("the log's window: sessions under their day and instances; search; t
 	ml:Fire("ENCOUNTER_END", 663, "Lucifron", 9, 40, 1)
 	raid:Advance(1)
 	Loot(raid, ml, { BOOTS, CHOKER })
-	Answer(raider, 1, "need")
+	Answer(raider, 1, "upgrade")
 	raid:Advance(3)
 	Award(council, 1, RAIDER)
 	raid:Advance(1)
@@ -1287,7 +1287,7 @@ councilTest("the log's window: sessions under their day and instances; search; t
 	local wren, brenna = Colored(council, "Wren", "MAGE"), Colored(council, "Brenna", "PRIEST")
 	same(Rows(), {
 		"Arcanist Belt | Onyxia's Lair | " .. brenna .. " | ",
-		"Arcanist Boots | Lucifron | " .. wren .. " | Need",
+		"Arcanist Boots | Lucifron | " .. wren .. " | Upgrade",
 		"Choker of Enlightenment | Lucifron | " .. brenna .. " | ",
 		"Cauterizing Band | Onyxia's Lair | " .. wren .. " | ",
 	})
@@ -1313,11 +1313,11 @@ councilTest("the log's window: sessions under their day and instances; search; t
 	council:Hover(row)
 	local entry = council.ns.LootLog.Sessions()[2].items[1]
 	same(council.tooltip[2], { "SetHyperlink", entry.link })
-	same({ council.tooltip[4][2], council.tooltip[4][3] }, { wren, "Need, rolled " .. entry.roll })
+	same({ council.tooltip[4][2], council.tooltip[4][3] }, { wren, "Upgrade, rolled " .. entry.roll })
 	local at = os.date("%A, %B ", entry.at) .. tonumber(os.date("%d", entry.at)) .. ", " .. council.ns.Clock(entry.at)
 	same({ council.tooltip[5][2], council.tooltip[5][3] }, { L.LC_LOG_BY:format("Brenna"), at })
 	eq(council.tooltip[6][1], "Show")
-	same({ row.answer:GetTextColor() }, { 0.4, 0.86, 0.4, 1 }, "Need in green")
+	same({ row.answer:GetTextColor() }, { 0.4, 0.86, 0.4, 1 }, "Upgrade in green")
 	eq(row.icon:GetTexture(), council.ns.ItemIcon(BOOTS))
 	row:Click("LeftButton")
 	eq(council.linked, nil, "a plain click does nothing")
@@ -1516,9 +1516,9 @@ councilTest("the council: the raid leader or the master looter picks it; it goes
 	Loot(raid, ml, { BOOTS })
 	ok(council.ns.LootSession.IsCouncil(), "Brenna sees the answers")
 	ok(not raider.ns.LootSession.IsCouncil(), "the leader picks it without being on it")
-	Answer(raider, 1, "need")
+	Answer(raider, 1, "upgrade")
 	raid:Advance(3)
-	eq(Session(council).items[1].answers[RAIDER].answer, "need")
+	eq(Session(council).items[1].answers[RAIDER].answer, "upgrade")
 	-- Off again, during the session.
 	Tick(raider, COUNCIL)
 	raid:Advance(3)
@@ -1551,7 +1551,7 @@ councilTest("a boss fight: messages wait through its lockdown, then go", functio
 	local raid, ml, _, raider = Raid()
 	Loot(raid, ml, { BOOTS })
 	raider.addonLockdown = true
-	Answer(raider, 1, "need", "now")
+	Answer(raider, 1, "upgrade", "now")
 	raid:Advance(5)
 	eq(Session(ml).items[1].answers[RAIDER], nil, "held")
 	eq(raider.ns.LootComm.Pending(), 1)
@@ -1589,7 +1589,7 @@ councilTest("a /reload: the session stays, and what was missed meanwhile comes a
 	local raid, ml, _, raider = Raid()
 	Tick(ml, COUNCIL)
 	Loot(raid, ml, { BOOTS, CHOKER })
-	Answer(raider, 1, "need", "first")
+	Answer(raider, 1, "upgrade", "first")
 	raid:Advance(3)
 	local roll = Session(ml).items[1].answers[RAIDER].roll
 	-- Corin reloads; Wren answers meanwhile.
@@ -1598,7 +1598,7 @@ councilTest("a /reload: the session stays, and what was missed meanwhile comes a
 	options.reload = true
 	local again = World.new(options)
 	raid:Join(again, 1)
-	Answer(raider, 2, "need", "while you were away")
+	Answer(raider, 2, "upgrade", "while you were away")
 	raid:Advance(2)
 	again:Load(ROOT, saved)
 	raid:Advance(6)
@@ -1619,14 +1619,14 @@ councilTest("a /reload: the session stays, and what was missed meanwhile comes a
 	raid:Advance(5)
 	wren.ns.LootAnswer.Show()
 	ok(not wren.ns.LootAnswer.Shown().forward:IsEnabled(), "the newest drop: nothing new after a /reload")
-	ok(Row(wren, 1).need, "her Need after a /reload")
+	ok(Row(wren, 1).upgrade, "her Need after a /reload")
 	eq(Row(wren, 2).note:GetText(), "while you were away")
 end)
 
 councilTest("Sync: a council member gets every answer on items not awarded yet", function()
 	local raid, ml, council, raider = Raid()
 	Loot(raid, ml, { BAND, CHOKER })
-	Answer(raider, 1, "need", "boots please")
+	Answer(raider, 1, "upgrade", "boots please")
 	Answer(raider, 2, "pass")
 	raid:Advance(3)
 	Award(ml, 2, RAIDER)
@@ -1641,6 +1641,7 @@ councilTest("Sync: a council member gets every answer on items not awarded yet",
 	eq(council.printed[1], PREFIX .. council.ns.L.LC_SYNCING)
 	raid:Advance(3)
 	local answer = Session(council).items[1].answers[RAIDER]
+	eq(answer.answer, "upgrade", "which need, relayed too")
 	eq(answer.note, "boots please")
 	eq(answer.roll, Session(ml).items[1].answers[RAIDER].roll)
 	eq(answer.name, "Wren")
@@ -1776,10 +1777,10 @@ councilTest("End session: two clicks end it for the whole raid", function()
 	eq(#Session(raider).items, 1)
 end)
 
-councilTest("the board: Need by roll, then Pass, then those who haven't answered (TimmyUI or not)", function()
+councilTest("the board: Upgrade by roll, then Pass, then those who haven't answered (TimmyUI or not)", function()
 	local raid, ml, council, raider = Raid(3, { { name = "Thandor", surname = "Ashby", class = "DRUID" } })
 	Loot(raid, ml, { BOOTS })
-	Answer(raider, 1, "need")
+	Answer(raider, 1, "upgrade")
 	Answer(council, 1, "pass", "not for me")
 	raid:Advance(3)
 	local shown = Board(ml, 1)
@@ -1787,7 +1788,7 @@ councilTest("the board: Need by roll, then Pass, then those who haven't answered
 	for _, row in ipairs(shown.raiders) do
 		order[#order + 1] = row.answer
 	end
-	same(order, { "Need", "Pass", "No answer", "No answer" })
+	same(order, { "Upgrade", "Pass", "No answer", "No answer" })
 	eq(shown.raiders[1].guid, RAIDER)
 	eq(shown.raiders[2].note, "not for me")
 	eq(Raider(shown, "Thandor").answer, "No answer")
@@ -1860,17 +1861,17 @@ councilTest("/grey council test: a sample session only on your screen", function
 	eq(shown.subtitle, L.LC_TEST)
 	eq(shown.filter.text, "All instances (5)", "two instances to filter by")
 	eq(#shown.raiders, 5, "the made-up raiders, answered or not")
-	eq(shown.raiders[1].answer, "Need")
+	eq(shown.raiders[1].answer, "BiS", "BiS first")
 	local answers = {}
 	for _, raider in ipairs(Board(w, 2).raiders) do
 		answers[raider.answer] = true
 	end
-	ok(answers.Need and answers.OS and answers.Pass, "Need, OS and Pass among them")
+	ok(answers.BiS and answers.Upgrade and answers.OS and answers.Pass, "BiS, Upgrade, OS and Pass among them")
 	Board(w, 1)
 	ok(shown.buttons.finish and not shown.buttons.sync and not shown.buttons.add)
 	-- Answering it yourself.
 	w.env.SlashCmdList.TIMMYUI("loot")
-	Answer(w, 1, "need", "mine")
+	Answer(w, 1, "upgrade", "mine")
 	w:Advance(1)
 	ok(Raider(Board(w, 1), "Tim"), "your own answer on the board")
 	-- Awarding a made-up raider (one who didn't answer).
@@ -1954,7 +1955,7 @@ end)
 councilTest("the session stays its master looter's when the loot method changes", function()
 	local raid, ml, council = Raid(2)
 	Loot(raid, ml, { BOOTS, CHOKER })
-	Answer(council, 1, "need")
+	Answer(council, 1, "upgrade")
 	raid:Advance(3)
 	raid:SetMasterLoot(nil) -- group loot for the trash, or after the last boss
 	raid:Advance(1)
@@ -1969,7 +1970,7 @@ councilTest("the session stays its master looter's when the loot method changes"
 	raid:Join(wren)
 	raid:Advance(4)
 	eq(#Session(wren).items, 2)
-	Answer(wren, 2, "need")
+	Answer(wren, 2, "upgrade")
 	raid:Advance(3)
 	ok(Session(ml).items[2].answers[RAIDER].roll, "rolled by Corin")
 	-- Master loot to Brenna: her corpse starts her own session; Corin's is no longer followed.
@@ -2004,7 +2005,7 @@ councilTest("a party works too: master loot, answers, rolls and awards", functio
 	Loot(party, ml, { BOOTS })
 	eq(#Session(raider).items, 1)
 	eq(ml.addonSent[#ml.addonSent].channel, "PARTY")
-	Answer(raider, 1, "need")
+	Answer(raider, 1, "upgrade")
 	party:Advance(3)
 	local roll = Session(ml).items[1].answers[RAIDER].roll
 	ok(roll ~= nil)
@@ -2170,7 +2171,7 @@ councilTest("a /reload keeps all of it: winners, removed and traded items, the c
 	ml:Fire("ENCOUNTER_END", 663, "Lucifron", 9, 40, 1)
 	Loot(raid, ml, { BOOTS, CHOKER, BAND })
 	ml:AddBagItem(BOOTS, 7200)
-	Answer(raider, 1, "need", "boots")
+	Answer(raider, 1, "upgrade", "boots")
 	raid:Advance(3)
 	Award(ml, 1, RAIDER)
 	Award(ml, 2, COUNCIL)
@@ -2319,9 +2320,9 @@ councilTest("rolls: later answers get theirs too, and a crowd's rolls all reach 
 	local raid, ml, council, raider = Raid(3, others)
 	Tick(ml, COUNCIL)
 	Loot(raid, ml, { BOOTS, CHOKER })
-	Answer(raider, 1, "need")
+	Answer(raider, 1, "upgrade")
 	raid:Advance(3)
-	Answer(raider, 2, "need")
+	Answer(raider, 2, "upgrade")
 	raid:Advance(3)
 	ok(Session(council).items[2].answers[RAIDER].roll, "a second batch")
 	-- Twelve more Needs on the boots (as if they all ran TimmyUI).
@@ -2346,7 +2347,7 @@ councilTest("a council member's /reload: answers given meanwhile come again, wit
 	Loot(raid, ml, { BOOTS, CHOKER })
 	Answer(ml, 2, "pass")
 	local brenna, saved = Reload(raid, 2, true)
-	Answer(raider, 1, "need", "meanwhile")
+	Answer(raider, 1, "upgrade", "meanwhile")
 	raid:Advance(3)
 	brenna:Load(ROOT, saved)
 	raid:Advance(6)
@@ -2359,8 +2360,8 @@ end)
 councilTest("after a /reload only recent answers on open items go again", function()
 	local raid, ml, _, raider = Raid()
 	Loot(raid, ml, { BOOTS, CHOKER, BAND })
-	Answer(raider, 1, "need")
-	Answer(raider, 2, "need")
+	Answer(raider, 1, "upgrade")
+	Answer(raider, 2, "upgrade")
 	raid:Advance(3)
 	Award(ml, 2, RAIDER)
 	raid:Advance(6 * 60, 1)
@@ -2419,7 +2420,7 @@ councilTest("Forever names: first name and surname on every window", function()
 	eq(Session(raider).mlName, "Corin Pell")
 	eq(Session(ml).mlName, "Corin Pell")
 	eq(raider.ns.LootAnswer.Shown().subtitle, "Corin Pell")
-	Answer(raider, 1, "need")
+	Answer(raider, 1, "upgrade")
 	raid:Advance(3)
 	eq(Raider(Board(council, 1), "Wren").name, Colored(council, "Wren Holt", "MAGE"))
 	Award(ml, 1, RAIDER)
@@ -2435,16 +2436,16 @@ councilTest("new drops pop up on their own, nothing picked; Submit sends the pic
 	eq(#shown.rows, 2)
 	ok(not shown.submit:IsEnabled(), "nothing picked yet")
 	Row(raider, 1).note:SetText("BiS")
-	Row(raider, 1).frame.need:Click()
+	Row(raider, 1).frame.upgrade:Click()
 	Row(raider, 2).frame.pass:Click()
-	ok(Row(raider, 1).need and Row(raider, 2).pass, "picked")
+	ok(Row(raider, 1).upgrade and Row(raider, 2).pass, "picked")
 	ok(shown.submit:IsEnabled())
 	raid:Advance(3)
 	eq(next(Session(ml).items[1].answers), nil, "nothing sent before Submit")
 	shown.submit:Click()
 	ok(not raider.ns.LootAnswer.IsShown(), "Submit closes it")
 	raid:Advance(3)
-	eq(Session(ml).items[1].answers[RAIDER].answer, "need")
+	eq(Session(ml).items[1].answers[RAIDER].answer, "upgrade")
 	eq(Session(ml).items[1].answers[RAIDER].note, "BiS")
 	eq(Session(ml).items[2].answers[RAIDER].answer, "pass")
 	-- The next corpse: only its drop, cleared.
@@ -2454,7 +2455,7 @@ councilTest("new drops pop up on their own, nothing picked; Submit sends the pic
 	eq(#shown.rows, 1, "only the new drop")
 	local belt = shown.rows[1]
 	eq(belt.index, 3)
-	ok(not belt.need and not belt.pass, "nothing picked")
+	ok(not belt.upgrade and not belt.pass, "nothing picked")
 	eq(belt.note:GetText(), "", "no note")
 	ok(not shown.submit:IsEnabled())
 end)
@@ -2465,7 +2466,7 @@ councilTest("closing without Submit sends nothing; those items don't pop up agai
 	local row = Row(raider, 1)
 	row.note:SetText("only a note")
 	ok(not raider.ns.LootAnswer.Shown().submit:IsEnabled(), "a note alone isn't an answer")
-	row.frame.need:Click()
+	row.frame.upgrade:Click()
 	raider.ns.LootAnswer.Shown().frame:Hide() -- its X, or Escape
 	raid:Advance(3)
 	eq(Session(ml).items[1].answers[RAIDER], nil, "nothing sent")
@@ -2481,7 +2482,7 @@ councilTest("closing without Submit sends nothing; those items don't pop up agai
 	shown.back:Click()
 	shown = raider.ns.LootAnswer.Shown()
 	eq(shown.rows[1].index, 1, "Back: the drop before")
-	ok(not shown.rows[1].need, "the pick not sent is gone")
+	ok(not shown.rows[1].upgrade, "the pick not sent is gone")
 	eq(shown.rows[1].note:GetText(), "")
 end)
 
@@ -2498,7 +2499,7 @@ councilTest("a note being typed stays with its item when another drop comes in",
 	ok(shown.forward.active, "Next lights up: a new drop")
 	eq(Row(raider, 2).note:GetText(), "", "the new drop's note is empty")
 	eq(Row(raider, 1).note:GetText(), "for the boots", "the boots keep theirs")
-	Row(raider, 1).frame.need:Click()
+	Row(raider, 1).frame.upgrade:Click()
 	raider.ns.LootAnswer.Shown().submit:Click()
 	raid:Advance(3)
 	eq(Session(ml).items[1].answers[RAIDER].note, "for the boots")
@@ -2508,12 +2509,12 @@ end)
 councilTest("/grey loot shows your answers; Submit sends only what changed", function()
 	local raid, ml, _, raider = Raid()
 	Loot(raid, ml, { BOOTS, CHOKER })
-	Answer(raider, 1, "need", "boots")
-	Answer(raider, 2, "need")
+	Answer(raider, 1, "upgrade", "boots")
+	Answer(raider, 2, "upgrade")
 	raid:Advance(3)
 	local sent = Count(raider, "R")
 	raider.env.SlashCmdList.TIMMYUI("loot")
-	ok(Row(raider, 1).need and Row(raider, 2).need)
+	ok(Row(raider, 1).upgrade and Row(raider, 2).upgrade)
 	eq(Row(raider, 1).note:GetText(), "boots")
 	Row(raider, 2).frame.pass:Click()
 	raider.ns.LootAnswer.Shown().submit:Click()
@@ -2529,7 +2530,7 @@ councilTest("/grey loot shows your answers; Submit sends only what changed", fun
 	box.scripts.OnEscapePressed(box)
 	eq(box:GetText(), "boots")
 	-- An item awarded meanwhile: its winner, nothing to send.
-	Row(raider, 2).frame.need:Click()
+	Row(raider, 2).frame.upgrade:Click()
 	Award(ml, 2, ML)
 	raid:Advance(1)
 	ok(not Row(raider, 2).open, "awarded")
@@ -2538,12 +2539,12 @@ councilTest("/grey loot shows your answers; Submit sends only what changed", fun
 	eq(Session(ml).items[2].answers[RAIDER].answer, "pass", "not changed after the award")
 end)
 
-councilTest("OS: off-spec answers come after Need, with their own rolls; the item line counts them", function()
+councilTest("OS: off-spec answers come after the needs, with their own rolls; the item line counts them", function()
 	local raid, ml, council, raider = Raid(3, { { name = "Thandor", class = "DRUID" } })
 	Tick(ml, COUNCIL)
 	Loot(raid, ml, { BOOTS })
 	eq(Row(raider, 1).frame.os.text:GetText(), "OS", "a third button")
-	Answer(ml, 1, "need")
+	Answer(ml, 1, "upgrade")
 	Answer(council, 1, "os", "offspec heals")
 	Answer(raider, 1, "os")
 	raid:Advance(3)
@@ -2552,13 +2553,13 @@ councilTest("OS: off-spec answers come after Need, with their own rolls; the ite
 	for _, row in ipairs(shown.raiders) do
 		order[#order + 1] = row.answer
 	end
-	same(order, { "Need", "OS", "OS", "No answer" })
+	same(order, { "Upgrade", "OS", "OS", "No answer" })
 	ok(tonumber(shown.raiders[2].roll) >= tonumber(shown.raiders[3].roll), "OS by roll")
 	eq(Raider(shown, "Brenna").note, "offspec heals")
-	ok(shown.items[1].detail:find("1 Need  ·  2 OS", 1, true), "the item's line: " .. shown.items[1].detail)
+	ok(shown.items[1].detail:find("1 Upgrade  ·  2 OS", 1, true), "the item's line: " .. shown.items[1].detail)
 	-- A changed answer keeps its roll.
 	local roll = Raider(shown, "Wren").roll
-	Answer(raider, 1, "need")
+	Answer(raider, 1, "upgrade")
 	raid:Advance(3)
 	eq(Raider(Board(ml, 1), "Wren").roll, roll, "Need: the same roll")
 	Answer(raider, 1, "pass")
@@ -2568,7 +2569,7 @@ councilTest("OS: off-spec answers come after Need, with their own rolls; the ite
 	raid:Advance(3)
 	eq(Raider(Board(council, 1), "Wren").roll, roll, "OS again: the same roll, on the council's too")
 	local row = Row(raider, 1)
-	ok(row.os and not row.need and not row.pass, "her window shows OS")
+	ok(row.os and not row.upgrade and not row.pass, "her window shows OS")
 	-- Kept over a /reload, and relayed by Sync.
 	local brenna = Reload(raid, 2)
 	eq(Session(brenna).items[1].answers[RAIDER].answer, "os")
@@ -2738,7 +2739,7 @@ councilTest("Back and Next: a drop a page, your answers to the earlier ones, to 
 	eq(shown.where, "1 / 1  ·  Lucifron")
 	ok(not shown.back:IsEnabled() and not shown.forward:IsEnabled(), "one drop: no arrows")
 	shown.rows[1].note:SetText("boots!")
-	shown.rows[1].frame.need:Click()
+	shown.rows[1].frame.upgrade:Click()
 	shown.rows[2].frame.pass:Click()
 	shown.submit:Click()
 	ok(not raider.ns.LootAnswer.IsShown(), "nothing new left: closed")
@@ -2751,7 +2752,7 @@ councilTest("Back and Next: a drop a page, your answers to the earlier ones, to 
 	shown.back:Click()
 	shown = raider.ns.LootAnswer.Shown()
 	eq(shown.where, "1 / 2  ·  Lucifron", "Back")
-	ok(shown.rows[1].need and shown.rows[2].pass, "your answers")
+	ok(shown.rows[1].upgrade and shown.rows[2].pass, "your answers")
 	eq(shown.rows[1].note:GetText(), "boots!")
 	ok(not shown.back:IsEnabled() and shown.forward:IsEnabled())
 	ok(not shown.forward.active, "nothing unseen ahead: the new drop was shown")
@@ -2761,12 +2762,12 @@ councilTest("Back and Next: a drop a page, your answers to the earlier ones, to 
 	shown.forward:Click()
 	shown = raider.ns.LootAnswer.Shown()
 	eq(shown.where, "2 / 2  ·  Magmadar", "Next")
-	shown.rows[1].frame.need:Click()
+	shown.rows[1].frame.upgrade:Click()
 	shown.submit:Click()
 	raid:Advance(3)
 	eq(Count(raider, "R"), sent + 2, "the change and the new answer, nothing else")
 	eq(Session(ml).items[2].answers[RAIDER].answer, "os")
-	eq(Session(ml).items[3].answers[RAIDER].answer, "need")
+	eq(Session(ml).items[3].answers[RAIDER].answer, "upgrade")
 	eq(Session(ml).items[1].answers[RAIDER].note, "boots!", "untouched")
 	-- An item awarded meanwhile shows its winner on its page.
 	Award(ml, 1, RAIDER)
@@ -2786,7 +2787,7 @@ councilTest("several new drops: the first one shows, Next lights up, Submit goes
 	local shown = raider.ns.LootAnswer.Shown()
 	eq(shown.where:match("^1 / 2"), "1 / 2", "the first new drop")
 	ok(shown.forward.active, "Next lit: another new drop")
-	shown.rows[1].frame.need:Click()
+	shown.rows[1].frame.upgrade:Click()
 	shown.submit:Click()
 	shown = raider.ns.LootAnswer.Shown()
 	ok(shown.shown, "Submit went on")
@@ -2802,7 +2803,7 @@ councilTest("several new drops: the first one shows, Next lights up, Submit goes
 		Session(ml).items[1].answers[RAIDER].answer,
 		Session(ml).items[2].answers[RAIDER].answer,
 		Session(ml).items[3].answers[RAIDER].answer,
-	}, { "need", "pass", "os" })
+	}, { "upgrade", "pass", "os" })
 	-- Two new drops again, the window closed on the first: the second pops up with the next one.
 	raider:EnterCombat()
 	Loot(raid, ml, { BELT }, "Creature-0-4372-409-12-12118-000023")
@@ -3263,4 +3264,79 @@ councilTest("a closed warning stays closed through what isn't an occasion for it
 	Closed("a change of session")
 	raid:SetLeader(ML)
 	Closed("the leader said again")
+end)
+
+councilTest("BiS and Upgrade: four answers in a raider's window; the board: BiS, Upgrade, OS, Pass, rolled", function()
+	local raid, ml, council, raider = Raid()
+	local L = raider.ns.L
+	Loot(raid, ml, { BOOTS })
+	local row = Row(raider, 1)
+	for _, answer in ipairs({ "bis", "upgrade", "os", "pass" }) do
+		ok(row.frame[answer]:IsShown(), answer)
+	end
+	same({ row.frame.bis.text:GetText(), row.frame.upgrade.text:GetText() }, { "BiS", "Upgrade" })
+	same({ row.frame.bis.tooltip, row.frame.upgrade.tooltip }, { L.LC_BIS_TIP, L.LC_UPGRADE_TIP })
+	eq(row.frame.pass.tooltip, nil)
+	-- Side by side over the note, none over another, the note as wide as the four.
+	local edge = 0
+	for _, answer in ipairs({ "pass", "os", "upgrade", "bis" }) do
+		local _, _, _, x = row.frame[answer]:GetPoint()
+		ok(-x >= edge + 4, answer .. " clear of the one right of it")
+		edge = -x + row.frame[answer]:GetWidth()
+	end
+	eq(row.frame.note:GetWidth(), edge - 4)
+	row.frame.upgrade:Click()
+	ok(row.frame.upgrade.active and not row.frame.bis.active, "lit at once")
+	Answer(raider, 1, "bis", "best in slot")
+	local picked = Row(raider, 1)
+	ok(picked.bis and not picked.upgrade and not picked.os and not picked.pass, "changed before Submit: BiS alone")
+	Answer(council, 1, "upgrade")
+	Answer(ml, 1, "os")
+	raid:Advance(5)
+	local shown = Board(ml, 1)
+	local order = {}
+	for _, each in ipairs(shown.raiders) do
+		order[#order + 1] = each.answer
+		ok(tonumber(each.roll), each.answer .. " rolled")
+	end
+	same(order, { "BiS", "Upgrade", "OS" })
+	ok(shown.items[1].detail:find("1 BiS  ·  1 Upgrade  ·  1 OS", 1, true), shown.items[1].detail)
+	eq(Raider(shown, "Wren").note, "best in slot")
+	Award(ml, 1, RAIDER)
+	raid:Advance(3)
+	local line = Board(ml, 1).items[1].detail
+	ok(line:find("Wren", 1, true) and not line:find("BiS", 1, true), "awarded: the winner where the counts were")
+	same(Logged(ml), { BOOTS .. " Wren bis" }, "the log has which need")
+end)
+
+councilTest("older versions: their Need shows as Need, after Upgrade; to them BiS and Upgrade are a Need", function()
+	local raid, ml, council, raider = Raid(3, { { name = "Odo", class = "ROGUE" } })
+	local odo = raid.others[1]
+	Tick(ml, COUNCIL)
+	Loot(raid, ml, { BOOTS })
+	Answer(raider, 1, "bis", "mine")
+	Answer(council, 1, "os")
+	raid:Advance(3)
+	-- What an older version reads: N, the gear and the note; which need comes after, in a field it doesn't know.
+	local fields = {}
+	for field in (Last(raider, "R") .. "\t"):gmatch("(.-)\t") do
+		fields[#fields + 1] = field
+	end
+	same({ fields[6], fields[9], fields[10] }, { "N", "mine", "B" })
+	-- An older version's Need: nothing after the note.
+	Forge(raid, { playerName = "Odo" }, 1, "R", odo.guid, Session(ml).id, 1, "N", "", "", "need it")
+	raid:Advance(3)
+	local shown = Board(ml, 1)
+	local order = {}
+	for _, each in ipairs(shown.raiders) do
+		order[#order + 1] = each.answer
+	end
+	same(order, { "BiS", "Need", "OS", "No answer" })
+	ok(tonumber(Raider(shown, "Odo").roll), "rolled, as a need")
+	ok(shown.items[1].detail:find("1 BiS  ·  1 Need  ·  1 OS", 1, true), shown.items[1].detail)
+	-- An older master looter relays Wren's answer (a Sync) as a Need: the council keeps her BiS.
+	eq(Session(council).items[1].answers[RAIDER].answer, "bis")
+	Forge(raid, ml, 1, "W", ML, Session(ml).id, 1, RAIDER, "N", "50", "", "", "mine")
+	eq(Session(council).items[1].answers[RAIDER].answer, "bis")
+	eq(Session(council).items[1].answers[RAIDER].roll, 50)
 end)

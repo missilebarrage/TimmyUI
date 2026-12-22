@@ -3,7 +3,7 @@
 ## Notes: Useful UI elements, quality of life and helper features, each off until you pick it (/grey): alerts (your messages and sounds for buffs, cooldowns, combat and out-of-range casts), kill feed, flight path labels and departures, /way waypoints, error muting, a daily reset countdown, guild roster search, filters and a changelog of who joined and left, quest auto accept, complete and share, an XP bar, a trinket bar (swaps, combat queue, rotation), reset announcements, a modern Dungeon Tracker, a buff counter with presets, loot rolls, a loot council for master loot, a best in slot list for every spec, bind confirmations, mail, profession profits.
 ## Author: Tim
 ## Version: @project-version@
-## IconTexture: Interface\Icons\INV_Misc_Note_01
+## IconTexture: Interface\AddOns\TimmyUI\Media\Grey.tga
 ## SavedVariables: TimmyUIDB
 ## OptionalDeps: EllesmereUI, EllesmereUIBlizzardSkin, SharedMedia, LibSharedMedia-3.0, Auctionator, ForeverDungeonJournal
 ## X-License: GPL-3.0
@@ -122,4 +122,5 @@ Settings\ProfilesPage.lua
 Settings\MinimapButton.lua
 Core\Options.lua
 Core\Commands.lua
+Core\Version.lua
 Core\Init.lua

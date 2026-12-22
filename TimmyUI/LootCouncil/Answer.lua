@@ -1,5 +1,5 @@
--- Loot council, a raider's window: one drop a page (the items one corpse dropped), each item with Need, OS
--- (off-spec) and Pass, a note and what you wear where it goes (its item level against the drop's). Back and
+-- Loot council, a raider's window: one drop a page (the items one corpse dropped), each item with BiS,
+-- Upgrade, OS (off-spec) and Pass, a note and what you wear where it goes (its item level against the drop's). Back and
 -- Next go through the session's drops: your answers to earlier ones, to change until an item is awarded (then
 -- its winner shows instead). Submit sends your picks and notes, every page's, then shows the next drop you
 -- haven't seen, or closes the window; its X or Escape closes it without sending them. It opens by itself at
@@ -14,10 +14,14 @@ local Session = ns.LootSession
 local Answer = {}
 ns.LootAnswer = Answer
 
-local WIDTH = 600
+local WIDTH = 640
 local ROW = 54
 local FOOTER = 38 -- under the list: the arrows, where you are, Submit
-local ANSWER_TEXT = { need = "LC_NEED", os = "LC_OS", pass = "LC_PASS" }
+-- The answers' buttons, left to right, and their widths.
+local CHOICES = { { "bis", 40 }, { "upgrade", 56 }, { "os", 40 }, { "pass", 40 } }
+local CHOICE_GAP = 4
+local ANSWER_TEXT = { bis = "LC_BIS", upgrade = "LC_UPGRADE", os = "LC_OS", pass = "LC_PASS" }
+local ANSWER_TIP = { bis = "LC_BIS_TIP", upgrade = "LC_UPGRADE_TIP", os = "LC_OS_TIP" }
 local ICON = 36
 local GEAR = 20
 local MAX_VIEW = 7 * ROW
@@ -190,7 +194,7 @@ local function UpdateSubmit()
 		any = any or draft.answer ~= nil
 	end
 	for _, row in ipairs(rows) do
-		if row.index and row:IsShown() and row.need:IsShown() and Shows(row.index) then
+		if row.index and row:IsShown() and row.pass:IsShown() and Shows(row.index) then
 			any = true
 		end
 	end
@@ -200,9 +204,9 @@ end
 local function Pick(row, answer)
 	if row.index then
 		Draft(row.index).answer = answer
-		row.need:SetActive(answer == "need")
-		row.os:SetActive(answer == "os")
-		row.pass:SetActive(answer == "pass")
+		for _, choice in ipairs(CHOICES) do
+			row[choice[1]]:SetActive(answer == choice[1])
+		end
 		UpdateSubmit()
 	end
 end
@@ -272,17 +276,20 @@ local function NewRow()
 		gear:SetPoint("LEFT", row, "LEFT", 296 + (index - 1) * 62, 0)
 		row.gear[index] = gear
 	end
-	-- Need, OS and Pass side by side over the note, as wide as it.
-	for number, answer in ipairs({ "pass", "os", "need" }) do
-		local button = Popover.Button(row, L[ANSWER_TEXT[answer]], 50, 22, fonts.small)
-		button:SetPoint("TOPRIGHT", row, "TOPRIGHT", -4 - (number - 1) * 54, -3)
+	-- BiS, Upgrade, OS and Pass side by side over the note, as wide as it.
+	local right = -4
+	for number = #CHOICES, 1, -1 do
+		local answer, width = CHOICES[number][1], CHOICES[number][2]
+		local button = Popover.Button(row, L[ANSWER_TEXT[answer]], width, 22, fonts.small)
+		button:SetPoint("TOPRIGHT", row, "TOPRIGHT", right, -3)
 		button:SetScript("OnClick", function()
 			Pick(row, answer)
 		end)
+		button.tooltip = ANSWER_TIP[answer] and L[ANSWER_TIP[answer]]
 		row[answer] = button
+		right = right - width - CHOICE_GAP
 	end
-	row.os.tooltip = L.LC_OS_TIP
-	row.note = Widgets.EditBox(row, 158, 20, L.LC_NOTE)
+	row.note = Widgets.EditBox(row, -right - 4 - CHOICE_GAP, 20, L.LC_NOTE)
 	row.note:SetPoint("BOTTOMRIGHT", row, "BOTTOMRIGHT", -4, 3)
 	row.note:SetMaxLetters(Session.MAX_NOTE)
 	-- Escape puts back the note shown before.
@@ -327,15 +334,13 @@ local function FillRow(row, index, item, y)
 		end
 	end
 	local open = not item.award
-	row.need:SetShown(open)
-	row.os:SetShown(open)
-	row.pass:SetShown(open)
+	local answer, note = Shows(index)
+	for _, choice in ipairs(CHOICES) do
+		row[choice[1]]:SetShown(open)
+		row[choice[1]]:SetActive(answer == choice[1])
+	end
 	row.note:SetShown(open)
 	row.winner:SetShown(not open)
-	local answer, note = Shows(index)
-	row.need:SetActive(answer == "need")
-	row.os:SetActive(answer == "os")
-	row.pass:SetActive(answer == "pass")
 	if not typing then
 		row.note:SetText(note)
 		row.shownNote = note
@@ -562,10 +567,11 @@ function Answer.Shown()
 				name = row.name:GetText(),
 				detail = row.detail:GetText(),
 				gear = gear,
-				need = row.need:IsShown() and row.need.active == true,
+				bis = row.bis:IsShown() and row.bis.active == true,
+				upgrade = row.upgrade:IsShown() and row.upgrade.active == true,
 				os = row.os:IsShown() and row.os.active == true,
 				pass = row.pass:IsShown() and row.pass.active == true,
-				open = row.need:IsShown(),
+				open = row.pass:IsShown(),
 				note = row.note,
 				winner = row.winner:IsShown() and row.winner:GetText() or nil,
 				frame = row,

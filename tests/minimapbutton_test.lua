@@ -1,4 +1,4 @@
--- General > Minimap button: Timmy on the minimap's edge, opening the settings window.
+-- General > Minimap button: the GREY logo on the minimap's edge, opening the settings window.
 
 local function Button(sv, options)
 	local w, ns = load(options, sv)
@@ -145,12 +145,12 @@ test("minimap button: off at login, switched on later: straight into EllesmereUI
 	eq(button:GetAlpha(), 1)
 end)
 
-test("minimap button: Timmy in the game's ring, as addon buttons are made", function()
+test("minimap button: the logo in the game's ring, as addon buttons are made", function()
 	local w, _, button = Button()
 	eq(button:GetName(), "TimmyUIMinimapButton", "EllesmereUI calls it by what's before MinimapButton: TimmyUI")
 	eq(button:GetParent(), w.env.Minimap)
 	same({ button:GetSize() }, { 31, 31 })
-	eq(button.icon:GetTexture(), "Interface\\AddOns\\TimmyUI\\Media\\Timmy.tga")
+	eq(button.icon:GetTexture(), "Interface\\AddOns\\TimmyUI\\Media\\Grey.tga")
 	same({ button.icon:GetSize() }, { 20, 20 })
 	same({ button.icon:GetPoint(1) }, { "CENTER", button, "TOPLEFT", 16.6, -16.2 }, "in the ring's opening")
 	local ring
@@ -167,8 +167,12 @@ test("minimap button: Timmy in the game's ring, as addon buttons are made", func
 	same({ modern.icon:GetPoint(1) }, { "CENTER", modern, "TOPLEFT", 15.5, -15.5 }, "the newer ring's is in the middle")
 end)
 
-test("minimap button: the picture is one the game can read", function()
-	local file = assert(io.open("TimmyUI/Media/Timmy.tga", "rb"))
+test("minimap button: the picture is one the game can read, the AddOns list's icon too", function()
+	local toc = assert(io.open("TimmyUI/TimmyUI.toc"))
+	local icon = toc:read("*a"):match("\n## IconTexture: ([^\r\n]+)")
+	toc:close()
+	eq(icon, "Interface\\AddOns\\TimmyUI\\Media\\Grey.tga", "the same logo in the AddOns list")
+	local file = assert(io.open("TimmyUI/Media/Grey.tga", "rb"))
 	local data = file:read("*a")
 	file:close()
 	eq(data:byte(3), 2, "an uncompressed TGA")

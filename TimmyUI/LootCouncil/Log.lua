@@ -4,9 +4,9 @@
 --
 -- TimmyUIDB.lootLog, the account's, a session each in the order of their first awards: { id, ml (the master
 -- looter's GUID), mlName, started, items = { [the item's index in its session] = { link, quality, from (the
--- boss), place, winner (GUID), name, class, answer ("need", "os", "pass") and roll (the winner's, where you
--- saw them: the council does), by (who awarded it), at } } }. Nothing in it is ever dropped for its age or
--- its shape: what can't be read is only left out of the list.
+-- boss), place, winner (GUID), name, class, answer ("bis", "upgrade", "os", "pass"; "need" before 0.1.21) and
+-- roll (the winner's, where you saw them: the council does), by (who awarded it), at } } }. Nothing in it is
+-- ever dropped for its age or its shape: what can't be read is only left out of the list.
 local _, ns = ...
 
 local Log = {}

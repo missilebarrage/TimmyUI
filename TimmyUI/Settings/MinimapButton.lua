@@ -1,5 +1,5 @@
--- General > Minimap button: a button (Timmy's face) on the minimap's edge. A click opens the settings window, another
--- closes it; dragging moves the button along the edge (kept in the profile). On until switched off
+-- General > Minimap button: a button with the GREY logo on the minimap's edge. A click opens the settings
+-- window, another closes it; dragging moves the button along the edge (kept in the profile). On until switched off
 -- (/grey > General).
 --
 -- It is built as any addon's minimap button: a named button on the Minimap with its picture in
@@ -13,7 +13,7 @@ local L = ns.L
 local MinimapButton = {}
 ns.MinimapButton = MinimapButton
 
-local TIMMY = "Interface\\AddOns\\" .. ADDON .. "\\Media\\Timmy.tga"
+local LOGO = "Interface\\AddOns\\" .. ADDON .. "\\Media\\Grey.tga" -- the AddOns list's icon too (TOC)
 local RING = "Interface\\Minimap\\MiniMap-TrackingBorder"
 local GLOW = "Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight"
 local SIZE = 31
@@ -75,7 +75,7 @@ local function Build()
 	-- The ring's art has its opening a little off its middle, as drawn for this client's family.
 	local modern = WOW_PROJECT_ID ~= nil and WOW_PROJECT_ID == WOW_PROJECT_MAINLINE
 	button.icon = button:CreateTexture(nil, "ARTWORK")
-	button.icon:SetTexture(TIMMY)
+	button.icon:SetTexture(LOGO)
 	button.icon:SetSize(ICON, ICON)
 	button.icon:SetPoint("CENTER", button, "TOPLEFT", modern and 15.5 or 16.6, modern and -15.5 or -16.2)
 	local ring = button:CreateTexture(nil, "OVERLAY")

@@ -1,5 +1,19 @@
 # Changelog
 
+## [0.1.21] - 2026-12-22
+
+- A chat line when there is a newer Grey Tools than yours: "Grey Tools 0.1.22 is out; you have 0.1.21. Update it
+  on CurseForge." It learns this from your guild and your group: each copy tells them its version (when you log
+  in, and as you join a group), and a newer one answers. **Newer version warning** (on) on the General page.
+  Only those with this version or later tell theirs, so the first warnings come with the next release.
+- Loot council: **Need** is now **BiS** or **Upgrade**. Raiders pick BiS (best in slot for their main spec),
+  Upgrade, OS or Pass; the council's window lists BiS first, then Upgrade, OS and Pass, and counts each on the
+  item's line (the winner shows there instead once it's awarded). The log says which. Both get a tie-break roll.
+  Raiders on 0.1.20 or older still answer Need: it shows as Need, after the Upgrades, and to them a BiS or an
+  Upgrade is a Need.
+- Grey Tools' icon is the GREY logo: on the minimap button and in the AddOns list.
+- This version adds files: restart the game after updating.
+
 ## [0.1.20] - 2026-12-21
 
 - **TimmyUI is now called Grey Tools.** `/grey` opens the settings and takes every command (`/grey lc`,

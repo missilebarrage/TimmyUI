@@ -76,6 +76,7 @@ ns.RegisterEvent("PLAYER_LOGIN", function()
 	Start("Window")
 	Start("Wizard")
 	Start("MinimapButton")
+	Start("Version")
 	if missing then
 		ns.Print(ns.L.RESTART_NEEDED)
 	end

@@ -145,6 +145,7 @@ local files = {
 	"bis_test.lua",
 	"standalone_test.lua",
 	"name_test.lua",
+	"version_test.lua",
 }
 for _, file in ipairs(files) do
 	dofile(dir .. "/" .. file)
