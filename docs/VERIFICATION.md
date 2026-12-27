@@ -934,8 +934,10 @@ New files: restart the game fully (not just /reload).
 - [ ] Your old changes to a guide's list (if you had any): a list of yours, "<spec> <list>, edited", with them.
 - [ ] Zone into a dungeon or a raid with some of your list's drops: those rows light up, with "N items from
       <instance>" over the list. In Hyjal Summit a raid set's shoulders, chest and boots light up; in The Barrow
-      Deeps its hands.
+      Deeps its hands and legs.
       Loot one: ticked, no longer lit. Outside: nothing lit.
+- [ ] Sources name the boss: Signet of Darkhallow "Sonya Darkhallow, The Barrow Deeps" (a caster's raid list,
+      Ring 1). A rogue has raid lists too.
 - [ ] Point at a raid set's piece: the tooltip names its boss and the token. Shift-click links an item,
       Ctrl-click tries it on.
 - [ ] A /reload: your lists, their items and alternatives are still there. Another character has their own.
@@ -1037,3 +1039,15 @@ New file (a picture): restart the game.
 
 - [ ] The minimap button shows the yellow GREY logo on black, inside its ring (or in EllesmereUI's group).
 - [ ] Esc > AddOns (the AddOns list): Grey Tools has the same logo as its icon.
+
+## 58. /grey version
+
+New file: restart the game. Needs a group with others on this version.
+
+- [ ] `/grey version` in a raid: a window "Grey Tools versions", "Asking your group...", Ask again greyed. In a
+      few seconds every member is in it: OLDER (oldest first, orange), UP TO DATE (green), TEST BUILDS, NO
+      ANSWER (those without Grey Tools); "n of m answered" on top. Nothing in chat.
+- [ ] Someone on 0.1.21 who joined after you: under OLDER with 0.1.21. Someone on 0.1.20 or older: NO ANSWER.
+- [ ] Ask again: asks once more. Someone leaves the raid with it open: their row goes.
+- [ ] `/grey version` again, Escape or the X: shut. Alone: your own version, "Not in a group".
+- [ ] No errors in BugSack.

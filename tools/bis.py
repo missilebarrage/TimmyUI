@@ -9,8 +9,8 @@ Where an item comes from covers every item you can wear that has a known place, 
 anyone can put any item ID on their list. It comes from AllTheThings' WoW: Forever database (pinned in
 inputs.json, MIT), with the names of places, factions and encounters from the client's own tables and the
 NPCs' names from the cMaNGOS classic database, or for Forever's own NPCs tools/bis/npcs.json. CORRECTIONS
-below adds what AllTheThings lacks; tools/bis/tier.json holds the raid sets' pieces under the token that
-buys them.
+below adds what AllTheThings lacks, WRONG takes out what it has wrong; tools/bis/tier.json holds the raid
+sets' pieces under the token that buys them.
 
 Usage: python3 -I tools/bis.py [--names] [--write]
   (prints what the lists hold and any problems, and whether Data.lua is up to date; --write rewrites it;
@@ -89,8 +89,9 @@ SETS = {
     },
     "paladin/holy": {"~": RAID},
     "paladin/protection": {
-        "Balanced": ("raid", "Raid BiS, balanced"),
-        "Offensive": ("raid-offensive", "Raid BiS, offensive"),
+        "Defensive/Balanced": ("raid", "Raid BiS, defensive"),
+        "Shieldsworn Offensive": ("raid-offensive", "Raid BiS, Shieldsworn"),
+        "Shockprot Offensive": ("raid-shockprot", "Raid BiS, Shockprot"),
         "Pre-Raid BIS": PRE,
         "Budget Pre-Raid": BUDGET,
     },
@@ -113,9 +114,9 @@ SETS = {
         "Full Melee Pre-BiS": ("pre", "Pre-raid BiS, full melee"),
         "Melee Weaving Pre-BiS": ("pre-weaving", "Pre-raid BiS, melee weaving"),
     },
-    "rogue/assassination": {"~": PRE},
-    "rogue/combat": {"~": PRE},
-    "rogue/subtlety": {"~": PRE},
+    "rogue/assassination": {"Raid Best in Slot": RAID, "Pre-Raid Best in Slot": PRE},
+    "rogue/combat": {"Raid Best in Slot": RAID, "Pre-Raid Best in Slot": PRE},
+    "rogue/subtlety": {"Raid Best in Slot": RAID, "Pre-Raid Best in Slot": PRE},
     "priest/discipline": {"Best in Slot": RAID, "Spendy Pre-raid BiS": PRE, "Budget Pre-raid BiS": BUDGET},
     "priest/holy": {"Raid BiS": RAID, "Pre-Raid BiS": PRE},
     "priest/shadow": {"Raid Best-in-Slot": RAID, "Pre-Raid Best-in-Slot": PRE, "Pre-Raid Budget Set": BUDGET},
@@ -155,7 +156,11 @@ SETS = {
         "Alternative BiS": ("raid-alternative", "Raid BiS, alternative"),
         "Recommended Pre-BiS": PRE,
     },
-    "druid/feral-tank": {"Raid BIS 5pc (Experimental)": RAID, "Pre-Raid BIS": PRE},
+    "druid/feral-tank": {
+        "Defensive BIS 5pc": ("raid", "Raid BiS, defensive"),
+        "Hybrid Offensive BIS 5pc": ("raid-offensive", "Raid BiS, offensive"),
+        "Pre-Raid BIS": PRE,
+    },
     "druid/restoration": {
         "Phase 1 BiS": RAID,
         "Pre-Raid Best Options": PRE,
@@ -391,7 +396,76 @@ TAGS = {
     "Optional / Shadow Pre-raid Realistic": "Pre-raid, shadow",
     "Great / Shadow Pre-raid BiS": "Pre-raid, shadow",
     "Great / Shadow Pre-raid Technical / Pre-raid Realistic": "Pre-raid, shadow",
+    # The guides of 2026-12-26.
+    "Alternative": "Option",
+    "Far option": "Option",
+    "Great+": "Great",
+    "Great++": "Great",
+    "Almost BiS": "Near BiS",
+    "Pre-BiS/Almost BiS": "Pre-raid BiS",
+    "Alternative / Pre-Raid BiS": "Pre-raid BiS",
+    "Good / Shadow Pre-raid BiS": "Pre-raid, shadow",
+    "Near BiS - Type": "Near BiS",
+    "Near BiS - Hyjal": "Near BiS, Hyjal",
+    "BiS OH": "BiS, off hand",
+    "BiS Shield": "BiS, shield",
+    "BiS / Dwarf": "BiS for Dwarves",
+    "BiS for non-Tailors": "BiS for non-tailors",
+    "BiS (when Feign Death swap)": "BiS, Feign Death swap",
+    "BiS (single-target only)": "BiS, single target",
+    "Great (Solo play)": "Great, solo",
+    "Okay / Hit": "Okay, hit",
+    "BIS / Swap": "BiS, swap",
+    "BiS Set": "BiS, set bonus",
+    "BIS Non-Set": "BiS, no set",
+    "BiS Balanced": "BiS, balanced",
+    "BIS / Balanced": "BiS, balanced",
+    "Great / Balanced, On-Use": "Great, balanced",
+    "BiS Defensive": "BiS, defensive",
+    "BIS / Defensive, Passive": "BiS, defensive",
+    "BiS Defensive Set": "BiS, defensive set",
+    "Good / Defensive": "Good, defensive",
+    "Good / Defensive, On-Use": "Good, defensive",
+    "Good / Defensive, Proc": "Good, defensive",
+    "BiS Offensive Set": "BiS, offensive set",
+    "Offensive BiS Non-Set": "BiS, offensive",
+    "Great / Offensive, Utility": "Great, offensive",
+    "Good / Offensive, Passive": "Good, offensive",
+    "BiS vs Humanoids": "BiS vs Humanoids",
+    "Good or / BiS Against Humanoids": "BiS vs Humanoids",
+    "Optional (Humanoid)": "Option vs Humanoids",
+    "BiS vs Elementals": "BiS vs Elementals",
+    "Good / BiS vs Elementals": "BiS vs Elementals",
+    "Optional (Elemental)": "Option vs Elementals",
+    "BiS vs Beasts": "BiS vs Beasts",
+    "Great / BiS vs Beasts": "BiS vs Beasts",
+    "Good / BiS vs Beasts": "BiS vs Beasts",
+    "Optional / BiS vs Beasts": "BiS vs Beasts",
+    "Optional (Beast)": "Option vs Beasts",
+    "Optional (Dinosaur)": "Option vs Dinosaurs",
+    "BiS vs Undead": "BiS vs Undead",
+    "BIS / Offensive, Undead": "BiS vs Undead",
+    "Optional (Undead)": "Option vs Undead",
+    "Optional (Undead/AoE)": "Option, AoE vs Undead",
+    "Optional (Troll/AoE(": "Option, AoE vs Trolls",
+    "Optional (Plant/AoE)": "Option, AoE vs Plants",
+    "Great and BiS vs Demons": "BiS vs Demons",
+    "Good / BiS vs Demons": "BiS vs Demons",
+    "Situational-BIS / Offensive, Demons": "BiS vs Demons",
+    "BiS vs Dragonkin": "BiS vs Dragonkin",
+    "BiS vs Elves": "BiS vs Elves",
+    "BiS vs Naga & Satyrs": "BiS vs Naga, Satyrs",
+    "Great (Naga/Satyr)": "Great vs Naga, Satyrs",
+    "good against Furbolgs": "Good vs Furbolgs",
+    "BiS (Orc)": "BiS vs Orcs",
+    "Optional (Orc/Ogre)": "Option vs Orcs, Ogres",
+    "BiS (Aquatic)": "BiS vs Aquatic",
+    "Good (Dwarves)": "Good vs Dwarves",
+    "Optional (Mechanical)": "Option vs Mechanicals",
+    "Situational / BiS in Forest and Grassland areas": "BiS in forests",
+    "Optional (Forest/Grass)": "Option in forests",
 }
+UNRANKED = {"", "xxx"}  # an author's blank or placeholder: the item shows without a rank
 
 # Item cells holding two IDs that aren't one item's two faction versions: the IDs to list, in order.
 CELLS = {
@@ -499,60 +573,86 @@ PROFESSIONS = {
     333: "Enchanting",
 }
 STANDINGS = [(42000, "Exalted"), (21000, "Revered"), (9000, "Honored"), (3000, "Friendly")]
+RANKS = {4: "Friendly", 5: "Honored", 6: "Revered", 7: "Exalted"}  # the client's numbers for them (ItemSparse)
+# Quartermasters whose items need a standing that AllTheThings leaves out: the NPC -> its faction.
+QUARTERMASTERS = {13216: 730, 13217: 730, 13218: 729, 13219: 729, 14753: 890, 14754: 889}
+# Alterac Valley's items don't have it in the client's tables either: from Wowhead's tooltips.
+ALTERAC = {
+    **{item: "Honored" for item in range(19083, 19099)},
+    **{item: "Revered" for item in range(19099, 19105)},
+    **{item: "Exalted" for item in (*range(19308, 19313), 19315, 19321, 19323, 19324, 19325, 21563)},
+}
 
-# Bosses the raids' players call by the fight's name, not the NPC's AllTheThings lists it under.
+# Objects items come out of, by their names on Wowhead: chests, and a few things out in the world.
+OBJECTS = {
+    113768: "Brightly Colored Egg",
+    142184: "Captain's Chest",
+    144064: "Gordunni Dirt Mound",
+    160836: "Relic Coffer",
+    161495: "Secret Safe",
+    169243: "Chest of The Seven",
+    179564: "Gordok Tribute",
+    179697: "Arena Treasure Chest",
+    180248: "School of Tastyfish",
+    618822: "Ancient Sword",
+}
+# Chests that hold a boss's loot once it is beaten: they show as the boss. The guides and the DungeonJournal
+# addon's raid loot agree with items seen looted right after each one's death.
+BOSS_CHESTS = {
+    651023: 259912,  # Cache of the Warden: Sonya Darkhallow
+    665113: 259911,  # Del'lynar's Effects: Del'lynar Songwood
+}
+# And a fight whose loot is in a chest: AllTheThings' encounter -> the object.
+FIGHT_CHESTS = {385: 169243}  # The Seven, Blackrock Depths
+
+# The maps of Forever's own instances are numbered from here. AllTheThings numbers their fights as the client does;
+# an old instance's go by the retail journal's IDs, which are other fights' in the client's table.
+FOREVER_MAPS = 2900
+
+# Bosses players call by the fight's name, not the NPC's AllTheThings lists it under.
 NPC_NAMES = {
     250079: "The Wild King",
     250080: "Council of Thorns",
     250081: "Time-Lost Battalion",
+    5719: "The four dragonkin",  # Morphaz, Hazzas, Weaver and Dreamscythe, Sunken Temple
 }
 # Where NPCs are that AllTheThings gives no place.
 NPC_PLACES = {227853: "Stranglethorn Vale", 8924: "Blackrock Mountain"}
-HYJAL, BARROW, STRATHOLME, TERRACE, ONYXIA = 2981, 3052, 329, 3001, 249
-BLASTED_LANDS = 1419  # a zone's UiMap
+HYJAL, BARROW, STRATHOLME, TERRACE, ZULFARRAK = 2981, 3052, 329, 3001, 209
+BLASTED_LANDS, MOUNT_HYJAL = 1419, 2482  # zones' UiMaps
 WATCHERS = 2819
-# Hyjal Summit's bosses as AllTheThings has them (an encounter's NPC), and others by name.
-ALARO, COUNCIL, WILD_KING, BATTALION, SYLVESTRIS, STILLWIND = 253861, 250080, 250079, 250081, 257638, 250074
-MAVE, DARLISSA, RAVUS, TEREMUS = 250085, 259906, 259905, 7846
-# What AllTheThings lacks or has no place for: item -> a source. From the guides and Wowhead's item tooltips
-# (2026-12-15); then (2026-12-18) Wowhead's item pages and tooltips ("Dropped by", "Contained in"), ForeverChanges'
-# raid pages, the DungeonJournal addon's raid loot and items seen dropping in a raid.
+SONYA, UMBRINOTH, TEREMUS, BALZAPHON = 259912, 259913, 7846, 14684
+# What AllTheThings lacks or has no place for: item -> a source. From the guides, Wowhead's item pages and tooltips
+# ("Dropped by", "Reward from"), the DungeonJournal addon's raid loot, wowtbc.gg's loot tables and items seen
+# dropping in raids (2026-12-15 to 12-26).
 CORRECTIONS = {
-    # The raid sets' tokens: the gloves drop from Ravus; where the leggings drop isn't known yet.
-    **{token: ("drop", BARROW, RAVUS) for token in (279034, 279035, 279036)},
-    **{token: ("text", "Source not known") for token in (279037, 279038, 279039)},
-    # Hyjal Summit. Elder Minderel is The Restoration of Ala'ro, Lady Starsong one of the Council of Thorns;
-    # Mave Whisperwind, "Priestess of Thorns", isn't (ForeverChanges has her cinch as trash).
-    **{item: ("drop", HYJAL, ALARO) for item in (278223, 278323)},
-    **{item: ("drop", HYJAL, COUNCIL) for item in (278458, 278459, 278460, 278506)},
-    **{item: ("drop", HYJAL, MAVE) for item in (278392, 278407, 278446)},
-    **{item: ("drop", HYJAL, WILD_KING) for item in (278478, 278486, 278487, 278495, 280205, 280208, 280209, 280210)},
-    278498: ("drop", HYJAL, BATTALION),
-    278393: ("drop", HYJAL, STILLWIND),  # seen dropping in a raid, as was 279490 from the Council
-    279490: ("drop", HYJAL, COUNCIL),
-    278499: ("drop", HYJAL, SYLVESTRIS),
-    **{item: ("chest", HYJAL) for item in (278408, 278444, 278448, 278507)},  # the Dreambound Cache
+    # The Barrow Deeps' last two bosses. Two or more of those agree on each item, but for Umbrinoth's 278655 (the
+    # DungeonJournal only) and 278974 (wowtbc.gg only).
+    **{item: ("drop", BARROW, SONYA) for item in (278944, 278978, 279503)},
+    **{item: ("drop", BARROW, UMBRINOTH) for item in (278608, 278613, 278655, 278678, 278685, 278913, 278915, 278917)},
+    **{item: ("drop", BARROW, UMBRINOTH) for item in (278922, 278923, 278924, 278925, 278946, 278948, 278956, 278972)},
+    **{item: ("drop", BARROW, UMBRINOTH) for item in (278974, 278985, 278989, 278990, 280573)},
+    278987: ("in", BARROW),  # one of the two: they differ on which
+    276786: ("quest", 97273, MOUNT_HYJAL),  # The Darkened Glaive, for Sonya's sword
     279518: ("trash", HYJAL),
-    # The Barrow Deeps; ForeverChanges knows some of its items' raid but not their boss.
-    **{item: ("drop", BARROW, DARLISSA) for item in (278556, 278965, 278966)},
-    **{item: ("chest", BARROW) for item in (278971, 278975)},  # Del'lynar's Effects
-    **{item: ("in", BARROW) for item in (278678, 278970, 278978, 278980, 278981, 279498, 279499, 279503)},
-    278977: ("text", "Cache of the Warden"),
-    282027: ("npc", BLASTED_LANDS, TEREMUS),
-    266151: ("drop", HYJAL, 250078),  # Nythus the Dreambound
-    266152: ("questline", HYJAL),  # the staff's legendary questline
+    266152: ("questline", HYJAL),  # the druids' staff's legendary questline
     266153: ("questline", HYJAL),
-    278476: ("drop", ONYXIA, 10184),
-    278488: ("drop", HYJAL, 250079),  # The Wild King
-    23125: ("drop", STRATHOLME, 14684),  # Balzaphon
+    282027: ("npc", BLASTED_LANDS, TEREMUS),
+    23125: ("drop", STRATHOLME, BALZAPHON),
     287040: ("trash", TERRACE),
+    9372: ("text", "Jang'thraze and Sang'thraze (Zul'Farrak)"),  # the two combined
+    # Anything in Zul'Farrak drops these, not only the rare one AllTheThings has them under (the classic database).
+    **{item: ("trash", ZULFARRAK) for item in (862, 2040, 5616, 6440, *range(9480, 9485), 9511, 9512)},
     276632: ("text", "Scroll of Wit on a Witchblade"),
-    16579: ("pvp", None),
+    **{item: ("pvp",) for item in (16481, 16482, 16579)},
     # The Watchers' signets, by name: Initiate's, Tracker's, Watcher's, Warden's (the Initiate's: AllTheThings).
     **{item: ("rep", WATCHERS, "Honored") for item in range(275972, 275976)},
     **{item: ("rep", WATCHERS, "Revered") for item in (275976, 275977, 275979, 275980)},
     **{item: ("rep", WATCHERS, "Exalted") for item in range(275981, 275985)},
 }
+
+# Sources AllTheThings has that aren't so: item -> their kind.
+WRONG = {272403: "drop"}  # Pix Xizzix's; Wowhead has it 0 times in 2,453 of the boss's kills
 
 # The guides' items that this build of the client doesn't know, so can't name.
 ITEM_NAMES = {
@@ -623,7 +723,9 @@ class Sources:
         self.tier = {int(token): entry for token, entry in json.loads(TIER.read_text(encoding="utf-8")).items()}
         self.guide_items = guide_items | set(self.tier)
         self.items = {int(row["ID"]): int(row["InventoryType"]) for row in db2.load("Item", FLAVOR)}
-        self.quality = {int(row["ID"]): int(row["OverallQualityID"]) for row in db2.load("ItemSparse", FLAVOR)}
+        sparse = db2.load("ItemSparse", FLAVOR)
+        self.quality = {int(row["ID"]): int(row["OverallQualityID"]) for row in sparse}
+        self.standing = {int(row["ID"]): RANKS.get(int(row["MinReputation"])) for row in sparse} | ALTERAC
         self.encounters = {
             int(row["ID"]): (row["Name_lang"], int(row["MapID"])) for row in db2.load("DungeonEncounter", FLAVOR)
         }
@@ -703,21 +805,25 @@ class Sources:
                 if vendor:
                     return self.vendor(node, ids[0], place)
                 return ("drop" if in_instance else "npc", place or 0, ids[0])
+            if kind == "CreateEncounter" and in_instance and ids[0] in FIGHT_CHESTS:
+                return ("chest", place, FIGHT_CHESTS[ids[0]])
             if kind == "CreateEncounter" and in_instance:
                 name, map_id = self.encounters.get(ids[0], (None, None))
                 npc = ancestor["f"].get("npcID") or (ancestor["f"].get("crs") or [None])[0]
                 if npc is None:
                     return ("bosses", place)
-                if name and map_id == self.places.list[place - 1][1]:
+                if name and map_id == self.places.list[place - 1][1] and map_id >= FOREVER_MAPS:
                     self.npc_names.setdefault(npc, name)
                 return ("drop", place, npc)
             if kind == "CreateObject":
-                return ("chest" if in_instance else "zone", place) if place else None
+                if in_instance and ids[0] in BOSS_CHESTS:
+                    return ("drop", place, BOSS_CHESTS[ids[0]])
+                return ("chest" if in_instance else "zone", place, ids[0]) if place else None
             if kind == "CreateCustomHeader" and ids:
                 if ids[0] == TRASH and place:
                     return ("trash" if in_instance else "zone", place)
-                if ids[0] == ANY_BOSS and in_instance:
-                    return ("bosses", place)
+                if in_instance and (ids[0] == ANY_BOSS or len(ancestor["f"].get("crs") or []) > 1):
+                    return ("bosses", place)  # some of its bosses, such as Sunken Temple's on the balcony
                 if ids[0] in PVP_FACTION or ids[0] == PVP_GEAR:
                     return ("pvp",)
                 if ids[0] == WORLD_DROPS:
@@ -735,19 +841,24 @@ class Sources:
             for least, standing in STANDINGS:
                 if wanted[1] >= least:
                     return ("vendor", npc, place or 0, wanted[0], standing)
+        standing = self.standing.get(item_of(node))
+        if standing and npc in QUARTERMASTERS:
+            return ("vendor", npc, place or 0, QUARTERMASTERS[npc], standing)
         return ("vendor", npc, place or 0)
 
     def correct(self):
-        """CORRECTIONS, and the raid sets' pieces: each comes from its token."""
+        """CORRECTIONS and WRONG, and the raid sets' pieces: each comes from its token."""
+        for item, kind in WRONG.items():
+            self.by_item[item] = {source: True for source in self.by_item[item] if source[0] != kind}
         for item, source in CORRECTIONS.items():
-            if source[0] in ("in", "trash", "questline", "chest"):
+            if source[0] in ("in", "trash", "questline"):
                 source = (source[0], self.places.instance(source[1]))
             elif source[0] == "drop":
                 source = ("drop", self.places.instance(source[1]), source[2])
             elif source[0] == "npc":
                 source = ("npc", self.places.zone(source[1]), source[2])
-            elif source[0] == "pvp":
-                source = ("pvp",)
+            elif source[0] == "quest":
+                source = ("quest", source[1], self.places.zone(source[2]))
             self.by_item[item] = {(*source, None): True}
         for token, entry in self.tier.items():
             for item in entry["pieces"]:
@@ -755,7 +866,17 @@ class Sources:
 
     def ordered(self, item):
         """An item's sources, the best first: each (kind, ..., faction or None)."""
-        return sorted(self.by_item.get(item, {}), key=lambda source: KINDS.index(source[0]))
+        return sorted(self.by_item.get(item, {}), key=rank)
+
+    def objects(self):
+        """The chests and the like the sources name, by ID."""
+        found = (source for sources in self.by_item.values() for source in sources)
+        return {source[2] for source in found if source[0] in ("chest", "zone") and len(source) > 3}
+
+
+def rank(source):
+    """Where a source goes among an item's, the best first: by its kind, and a fight's chest before any other."""
+    return KINDS.index(source[0]), source[0] == "chest" and source[2] not in FIGHT_CHESTS.values()
 
 
 def item_of(node):
@@ -821,8 +942,8 @@ class Guides:
                 self.labels = rest.split("|")
 
     def options(self, guide):
-        """[slot] = [(item, tag), ...] in the guide's order (an item once, at its first rank), the twins among
-        the items, and the notes: [item] = the random suffix to look for."""
+        """[slot] = [(item, tag or None), ...] in the guide's order (an item once, at its first rank), the twins
+        among the items, and the notes: [item] = the random suffix to look for."""
         slots, twins, notes = collections.defaultdict(list), [], {}
         for heading, _, rows in self.read[guide]["ranks"]:
             slot = next((each for pattern, each in HEADINGS if re.search(pattern, heading, re.I)), None)
@@ -833,9 +954,10 @@ class Guides:
                 items, pair = cell_items(cell)
                 items = [FOREVER_IDS.get(item, item) for item in items]
                 twins += pair
-                tag = TAGS.get(self.labels[int(rank)].strip())
-                if not tag:
-                    self.problems.append(f"{guide}: no tag for the rank {self.labels[int(rank)]!r}")
+                label = self.labels[int(rank)].strip()
+                tag = TAGS.get(label)
+                if not tag and label not in UNRANKED:
+                    self.problems.append(f"{guide}: no tag for the rank {label!r}")
                     continue
                 for item in items:
                     if all(item != each for each, _ in slots[slot]):
@@ -923,6 +1045,8 @@ def render(guides, sources, places, names, twins):
     tags, out = [], []
 
     def tag_number(tag):
+        if tag is None:
+            return 0
         if tag not in tags:
             tags.append(tag)
         return tags.index(tag) + 1
@@ -962,7 +1086,7 @@ def render(guides, sources, places, names, twins):
         kind, fields, side = source[0], source[1:-1], source[-1]
         return CODES[kind] + (side or "") + "".join(f" {field}" for field in fields)
 
-    ordered = sorted(lines.items(), key=lambda entry: (KINDS.index(entry[0][0]), head(entry[0])))
+    ordered = sorted(lines.items(), key=lambda entry: (rank(entry[0]), head(entry[0])))
     packed = [f"{head(source)},{','.join(str(item) for item in sorted(items))}," for source, items in ordered]
 
     factions = {int(row["ID"]): row["Name_lang"] for row in db2.load("Faction", FLAVOR)}
@@ -986,7 +1110,7 @@ def render(guides, sources, places, names, twins):
         "ns.BisData = Data",
         "",
         '-- Each spec\'s guide: sets (items: "inventory slot=item ID ...") and options, its ranking of a slot\'s',
-        "-- items, the best first (item ID:rank, a number into TAGS; rings are under 11, trinkets under 13).",
+        "-- items, the best first (item ID:rank, a number into TAGS, 0: none; rings are under 11, trinkets under 13).",
         "-- notes: the random suffix an item should have.",
         "Data.SPECS = {",
         *specs,
@@ -1016,6 +1140,11 @@ def render(guides, sources, places, names, twins):
         "",
         "Data.FACTIONS = {",
         *[f"\t[{faction}] = {lua_string(factions[faction])}," for faction in sorted(used)],
+        "}",
+        "",
+        "-- Chests and other objects items come out of.",
+        "Data.OBJECTS = {",
+        *[f"\t[{each}] = {lua_string(OBJECTS[each])}," for each in sorted(sources.objects() & set(OBJECTS))],
         "}",
         "",
         "-- NPCs, a line each: ID=name.",
@@ -1050,6 +1179,7 @@ def build():
     wanted |= {source[1] for found in sources.by_item.values() for source in found if source[0] == "vendor"}
     names, missing = npc_names(sources, wanted)
     problems += [f"npc {npc}: no name" for npc in missing]
+    problems += [f"object {each}: no name (add it to OBJECTS)" for each in sorted(sources.objects() - set(OBJECTS))]
     unnamed = {item for item in guide_items if item not in sources.items}
     problems += [f"item {item}: the client doesn't know it" for item in sorted(unnamed - set(ITEM_NAMES))]
     unknown = sorted(item for item in guide_items if not sources.by_item.get(item))

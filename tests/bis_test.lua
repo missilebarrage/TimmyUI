@@ -1,10 +1,11 @@
 -- The BiS Tracker (Bis/): the guides' lists, your changes to them, where items come from, what lights up in
 -- the instance you are in.
 local HEAD, NECK, SHOULDERS, BACK, HANDS, LEGS, FEET = 1, 2, 3, 15, 10, 7, 8
-local RING1, RING2, MAIN, OFF = 11, 12, 16, 17
+local RING1, RING2, TRINKET1, MAIN, OFF = 11, 12, 13, 16, 17
 local CROWN, HAT, TURBAN, SORCERER, DRAPE = 280455, 10250, 22267, 226935, 278270
 local STAFF, GRIMOIRE, SIGNET, WYRM = 278229, 17067, 278981, 278395
-local MANTLE = 278946 -- a raid item no one knows the source of yet
+local SIGIL = 20525 -- a trinket no one knows the source of
+local SPAULDERS = 278987 -- a Barrow Deeps item no one is sure whose it is
 local RAID, PRE = "mage-arcane:raid", "mage-arcane:pre"
 local HYJAL = { name = "Hyjal Summit", type = "raid", map = 2981 }
 local BARROW = { name = "The Barrow Deeps", type = "raid", map = 3052 }
@@ -139,14 +140,19 @@ test("bis: every slot in order, with its item and where it comes from", function
 	eq(sources[BACK], "Ancient of Decay, Hyjal Summit")
 	eq(sources[6], "Tailoring")
 	eq(sources[NECK], "The Wild King, Hyjal Summit")
-	eq(sources[RING1], "The Barrow Deeps", "the raid is known, not the boss")
+	eq(sources[RING1], "Sonya Darkhallow, The Barrow Deeps", "whose loot is in a chest")
 	eq(Row(w, OFF).name, "-", "a staff: nothing in the off hand")
 	eq(sources[OFF], "")
-	-- An item whose source no one knows yet, on a list of yours.
+	-- On a list of yours, an item whose raid is known but not its boss, and one no one knows the source of.
 	w.ns.BisList.New()
-	w.ns.BisList.Set(SHOULDERS, MANTLE)
+	w.ns.BisList.Set(SHOULDERS, SPAULDERS)
+	w.ns.BisList.Set(TRINKET1, SIGIL)
 	w:Advance(0.2)
-	eq(Row(w, SHOULDERS).source, "Source not known")
+	eq(Row(w, SHOULDERS).source, "The Barrow Deeps")
+	eq(Row(w, TRINKET1).source, "Source not known")
+	w:Zone(BARROW)
+	w:Advance(0.2)
+	ok(Row(w, SHOULDERS).here, "somewhere in there")
 end)
 
 test("bis: in an instance what you can still get there lights up, and the line over the list counts it", function()
@@ -170,7 +176,7 @@ test("bis: in an instance what you can still get there lights up, and the line o
 	w:Zone(BARROW)
 	w:Advance(0.2)
 	ok(Row(w, HANDS).here and not Row(w, BACK).here)
-	ok(Row(w, RING1).here, "the raid is known, if not the boss")
+	ok(Row(w, RING1).here)
 	w:Zone(ONYXIA)
 	w:Advance(0.2)
 	ok(Row(w, HEAD).here and not Row(w, BACK).here)
@@ -648,18 +654,25 @@ test("bis: a guide's list can't be changed: no BiS, Alt or box, and a list of it
 	for _, row in ipairs(slot.rows) do
 		ok(not row.buttons, "item " .. row.item)
 	end
-	-- The guide's own item, when the guide's ranking lacks it: with the list's kind.
-	ns.BisList.Use("mage-fire:raid")
-	local first = Shown(w).slot.rows[1]
-	same({ first.item, first.detail }, { CROWN, "|cffffffffRaid BiS|r  ·  Onyxia, Onyxia's Lair" })
 	eq(#ns.BisList.Options(4), 0, "a shirt: no ranking")
-	ns.BisList.Use(RAID)
 	-- Typed in the box while it was yours: gone on a guide's list.
 	ns.BisList.New()
 	w:Type(Shown(w).slot.box, tostring(HAT))
 	eq(Shown(w).slot.rows[1].item, HAT)
 	ns.BisList.Use(RAID)
 	eq(Shown(w).slot.rows[1].item, CROWN)
+end)
+
+test("bis: a guide's item its ranking lacks shows with the list's kind, one it doesn't rate without any", function()
+	local w, ns = load({ class = "DRUID" })
+	ns.BisWindow.Show()
+	ns.BisList.Use("druid-feral-dps:raid")
+	Row(w, HEAD).frame:Click()
+	local first = Shown(w).slot.rows[1]
+	same({ first.item, first.detail }, { 278488, "|cffffffffRaid BiS|r  ·  The Wild King, Hyjal Summit" })
+	ns.BisList.Use("druid-restoration:raid")
+	eq(Edit(w, FEET, 278455).detail, "|cffffffffGreat|r  ·  Council of Thorns, Hyjal Summit")
+	eq(Edit(w, FEET, 278556).detail, "Darlissa, The Barrow Deeps")
 end)
 
 test("bis: New list copies the list shown and asks for its name where the list's button was", function()
@@ -963,20 +976,11 @@ end)
 ------------------------------------------------------------------------------
 -- The data
 
--- What the guides list and no one knows the source of yet (2026-12-18): not AllTheThings, Wowhead's items,
--- ForeverChanges nor the DungeonJournal addon.
+-- What the guides list and no one knows the source of (2026-12-26): not AllTheThings, Wowhead nor the
+-- DungeonJournal addon.
 local UNKNOWN = {
-	[16481] = true,
-	[16482] = true,
-	[20525] = true,
-	[278452] = true,
-	[278913] = true,
-	[MANTLE] = true,
-	[278976] = true,
-	[278979] = true,
-	[278988] = true,
-	[280211] = true,
-	[280212] = true,
+	[SIGIL] = true,
+	[284716] = true, -- Band of the Better Half
 }
 
 test("bis: the data: every class has its specs' lists, every item a source but those no one knows", function()
@@ -1017,7 +1021,7 @@ test("bis: the data: every class has its specs' lists, every item a source but t
 			ok(ns.L.BIS_SLOTS[slot], spec.key)
 			local seen = {}
 			for item, tag in packed:gmatch("(%d+):(%d+)") do
-				ok(Data.TAGS[tonumber(tag)], spec.key .. ": a rank")
+				ok(tag == "0" or Data.TAGS[tonumber(tag)], spec.key .. ": a rank, or none")
 				ok(not seen[item], spec.key .. ": item " .. item .. " once")
 				seen[item] = true
 				Check(tonumber(item), spec.key)
@@ -1025,7 +1029,7 @@ test("bis: the data: every class has its specs' lists, every item a source but t
 			ok(next(seen), spec.key .. ": slot " .. slot)
 		end
 	end
-	eq(sets, 79)
+	eq(sets, 84)
 	for class, count in pairs({ DRUID = 4, MAGE = 3, PRIEST = 3, ROGUE = 3, WARRIOR = 3 }) do
 		eq(classes[class], count, class)
 	end
@@ -1057,7 +1061,10 @@ test("bis: the data: every line of sources reads, with a place, an NPC's name or
 	eq(First(16963), nil, "not in Forever yet")
 	eq(First(14624), "Several bosses, Scholomance")
 	eq(First(287040), "Trash, The Shaper's Terrace")
-	eq(First(18495), "Chest, Dire Maul North")
+	eq(First(18495), "Gordok Tribute, Dire Maul North")
+	eq(First(11923), "Chest of The Seven, Blackrock Depths")
+	eq(First(18709), "Arena Treasure Chest, Stranglethorn Vale")
+	eq(First(10783), "Several bosses, Sunken Temple")
 	eq(First(266153), "Legendary questline, Hyjal Summit")
 	eq(First(275982), "The Watchers, Exalted")
 	eq(First(272603), ns.L.BIS_PVP)
@@ -1067,4 +1074,33 @@ test("bis: the data: every line of sources reads, with a place, an NPC's name or
 	eq(First(278477), "The Wild King, Hyjal Summit")
 	eq(First(278457), "Council of Thorns, Hyjal Summit")
 	eq(First(11603), "The Behemoth, Blackrock Mountain")
+	eq(First(278975), "Del'lynar Songwood, The Barrow Deeps")
+	eq(First(278946), "Umbrinoth, The Barrow Deeps")
+	eq(First(280453), "Sonya Darkhallow, The Barrow Deeps", "the leggings' token")
+	eq(First(17754), "Lord Vyletongue, Maraudon")
+	eq(First(19321), "Stormpike Guard, Exalted")
+	eq(First(9372), "Jang'thraze and Sang'thraze (Zul'Farrak)")
+	eq(First(272403), "Pix Xizzix, Stranglethorn Vale", "a boss never seen dropping it isn't given")
+end)
+
+test("bis: the data: a guide's raid items name their boss, not just the raid", function()
+	local _, ns = load()
+	local Data, Sources = ns.BisData, ns.BisSources
+	local function Check(item, where)
+		for _, source in ipairs(Sources.Of(tonumber(item))) do
+			ok(source.kind ~= "instance", where .. ": item " .. item .. " says only " .. Sources.Text(source))
+		end
+	end
+	for _, spec in ipairs(Data.SPECS) do
+		for _, set in ipairs(spec.sets) do
+			for item in set.items:gmatch("=(%d+)") do
+				Check(item, spec.key .. ":" .. set.key)
+			end
+		end
+		for _, packed in pairs(spec.options) do
+			for item in packed:gmatch("(%d+):") do
+				Check(item, spec.key)
+			end
+		end
+	end
 end)

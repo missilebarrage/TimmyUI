@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.1.22] - 2026-12-27
+
+- `/grey version`: a window with the Grey Tools version of everyone in your raid or party, those with an older
+  version at the top, to see who should update. Ask again asks once more. Versions before this one don't answer
+  the question; they show with the version they told the group as they joined it, when that was heard.
+- BiS Tracker: the lists are Wowhead's guides as of December 26. New ones: raid lists for all three rogue specs,
+  a second offensive one (Shockprot) for Protection paladins and an offensive one for Feral tanks. The raid lists
+  that changed most: Holy and Retribution paladins, all hunters, Fire and Frost mages, Fury and Protection
+  warriors.
+- BiS Tracker: where items come from is exact now. Every raid drop on the lists names its boss (or trash), also
+  when the loot is in a chest: Signet of Darkhallow is Sonya Darkhallow's, not just The Barrow Deeps'. Chests go by
+  their names (Gordok Tribute, Dire Maul North), and Alterac Valley's and Warsong Gulch's rewards say the standing
+  they need.
+- Fixed in those sources: Maraudon's bosses had each other's names, and Bark of the Scale is Nythus the
+  Dreambound's, not Onyxia's.
+- This version adds a file: restart the game after updating.
+
 ## [0.1.21] - 2026-12-22
 
 - A chat line when there is a newer Grey Tools than yours: "Grey Tools 0.1.22 is out; you have 0.1.21. Update it

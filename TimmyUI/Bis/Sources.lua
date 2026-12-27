@@ -3,7 +3,7 @@
 --   d place npc        a boss or other creature of an instance
 --   b place            several of an instance's bosses
 --   t place            an instance's trash
---   o place            a chest in an instance
+--   o place object     a chest in an instance
 --   i place            an instance; which of its bosses isn't known
 --   q quest place      a quest's reward (place 0: none)
 --   l place            a legendary questline
@@ -13,7 +13,7 @@
 --   c profession       crafted
 --   p                  the PvP vendors
 --   n place npc        a creature out in the world
---   z place            something else in a zone
+--   z place [object]   something else in a zone, or a chest or the like there
 --   e place            a holiday
 --   w                  a world drop
 --   x text             anything else, in words
@@ -30,7 +30,7 @@ local KINDS = {
 	d = { "drop", "place", "npc" },
 	b = { "bosses", "place" },
 	t = { "trash", "place" },
-	o = { "chest", "place" },
+	o = { "chest", "place", "object" },
 	i = { "instance", "place" },
 	q = { "quest", "quest", "place" },
 	l = { "questline", "place" },
@@ -40,7 +40,7 @@ local KINDS = {
 	c = { "crafted", "profession" },
 	p = { "pvp" },
 	n = { "creature", "place", "npc" },
-	z = { "zone", "place" },
+	z = { "zone", "place", "object" },
 	e = { "event", "place" },
 	w = { "world" },
 	x = { "text" },
@@ -152,7 +152,7 @@ local TEXTS = {
 		return Join(L.BIS_TRASH, source.name)
 	end,
 	chest = function(source)
-		return Join(L.BIS_CHEST, source.name)
+		return Join(Data.OBJECTS[source.object], source.name)
 	end,
 	quest = function(source)
 		local title = QuestTitle(source.quest)
@@ -187,6 +187,7 @@ local TEXTS = {
 	end,
 }
 TEXTS.creature = TEXTS.drop
+TEXTS.zone = TEXTS.chest
 
 --- A source in words: "Kathris, Hyjal Summit".
 function Sources.Text(source)

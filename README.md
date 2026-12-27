@@ -79,6 +79,12 @@ game's hidden addon channel; one that is newer answers someone older. The line n
 once for each newer version in a play session. Test and development builds never count as newer. Your version
 is told to others even with the warning off.
 
+`/grey version` opens a window with the Grey Tools version of everyone in your raid or party, to see who should
+update: those with an older version first (the oldest at the top), then those up to date, test builds, and who
+didn't answer. It asks the group as it opens; the rows fill in over a few seconds, and **Ask again** asks once
+more. Versions before 0.1.22 don't know the question: they show with the version they told the group as they
+joined it or logged in, when your Grey Tools heard it, else under No answer with those who don't have it.
+
 ## Alerts
 
 A movable feed of alerts near your character:
@@ -587,7 +593,7 @@ comes from and a tick once you have it (green: you wear it; grey: in your bags o
 them you have in the title bar. Each character has their own.
 
 The first time, pick a list: your class's, by spec, from Wowhead's WoW: Forever best in slot guides (read
-2026-12-18). A spec has the lists its guide has: raid, pre-raid or both, many with a budget one or variants
+2026-12-26). A spec has the lists its guide has: raid, pre-raid or both, many with a budget one or variants
 (a tank's offensive and defensive gear, a hunter's melee weaving). The guides' lists are as the guides have
 them: they can't be changed. The button over the list switches to another one, a guide's or one of yours.
 Items with a version for each side are your side's.
@@ -610,8 +616,9 @@ slot, each with its source. On a guide's list that's all; on one of yours you ch
   slot's item.
 
 Shift-click links an item in chat, Ctrl-click tries it on. Where items come from is built in for every item
-you can wear of uncommon quality and up, from AllTheThings' WoW: Forever data, so an item of your own shows
-its source as well. "Source not known": no guide or database has it yet (some of the new raids' drops).
+you can wear of uncommon quality and up, mostly from AllTheThings' WoW: Forever data, so an item of your own
+shows its source as well: its boss (also when the loot is in a chest), the chest by name, or the standing a
+quartermaster asks for. "Source not known": no guide or database has it.
 
 ## Mail
 
@@ -727,7 +734,8 @@ with Shift + drag.
 `/grey add ready <spell IDs> [message]` adds a spell-ready message, `/grey add item <item IDs> [message]` an
 item-ready one. `/way` sets a waypoint (Waypoints). `/grey guild` opens or closes the guild changelog.
 `/grey lc`: the Loot Council window; `/grey lc log`: who won what; `/grey lc test`: a sample session;
-`/grey loot`: your own loot council items. `/grey bis`: your best in slot list (the BiS Tracker).
+`/grey loot`: your own loot council items. `/grey bis`: your best in slot list (the BiS Tracker). `/grey version`: the Grey Tools version of everyone in
+your group.
 `/grey trinkets` opens the Trinkets page; `/grey trinkets pause|resume [top|bottom]` pauses or resumes
 the trinket rotation (until a reload), `/grey trinkets load <queue> top|bottom` loads a saved queue,
 `/grey trinkets test` shows a ready alert.

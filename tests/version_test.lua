@@ -191,3 +191,186 @@ test("versions: logging in alone and joining a group at once: the group hears it
 	bus:Advance(30, 0.05)
 	eq(Sent(quick, "RAID"), 1)
 end)
+
+-- The version window on `w`: "Section: name version" for each row, as people read it.
+local function Window(w)
+	local out = {}
+	for _, section in ipairs(w.ns.VersionWindow.Shown().sections) do
+		for _, row in ipairs(section.rows) do
+			local name = (row.name or ""):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")
+			out[#out + 1] = section.title .. ": " .. name .. (row.version ~= "" and " " .. row.version or "")
+		end
+	end
+	return out
+end
+
+-- Copies named `names` with versions `versions` in a raid with `others` (no Grey Tools), past their logins.
+local function Raid(names, versions, others)
+	local worlds = {}
+	for index, version in ipairs(versions) do
+		worlds[index] = Copy(version, { name = names[index] })
+	end
+	local bus = World.LinkClients(worlds, "raid", others)
+	for _, w in ipairs(worlds) do
+		w:Load(ROOT)
+	end
+	bus:Advance(30, 0.05)
+	return bus, worlds
+end
+
+test("version window: /grey version asks the raid; older first, then up to date, test builds, no answer", function()
+	local bus, worlds = Raid(
+		{ "Corin", "Brenna", "Wren", "Tim" },
+		{ "v0.1.22", "v0.1.22", "v0.1.21", "0.1.23-dev" },
+		{ { name = "Odo", class = "ROGUE" }, { name = "Zara", class = "PRIEST" } }
+	)
+	-- Zara's Grey Tools is from before the question: it only said its version as she joined.
+	bus.pending[#bus.pending + 1] =
+		{ from = { playerName = "Zara" }, prefix = "GreyTools", text = "1\t0.1.20", channel = "RAID" }
+	bus:Advance(1, 0.05)
+	local corin = worlds[1]
+	corin:Slash("version")
+	local shown = corin.ns.VersionWindow.Shown()
+	ok(shown.shown, "a window, not chat")
+	eq(shown.subtitle, "Asking your group...")
+	ok(not shown.again:IsEnabled(), "Ask again waits for the answers")
+	same(Window(corin), {
+		"OLDER: Zara 0.1.20",
+		"OLDER: Wren 0.1.21",
+		"UP TO DATE: Brenna 0.1.22",
+		"UP TO DATE: Corin 0.1.22",
+		"TEST BUILDS: Tim 0.1.23-dev",
+		"NO ANSWER: Odo ...",
+	}, "at once, what each said as they logged in; Odo, none yet")
+	bus:Advance(5, 0.05)
+	shown = corin.ns.VersionWindow.Shown()
+	eq(shown.subtitle, "5 of 6 answered")
+	same(Window(corin), {
+		"OLDER: Zara 0.1.20",
+		"OLDER: Wren 0.1.21",
+		"UP TO DATE: Brenna 0.1.22",
+		"UP TO DATE: Corin 0.1.22",
+		"TEST BUILDS: Tim 0.1.23-dev",
+		"NO ANSWER: Odo",
+	})
+	same(shown.sections[1].rows[1].color, { 1, 0.55, 0.25, 1 }, "older in orange")
+	same(shown.sections[2].rows[1].color, { 0.4, 0.86, 0.4, 1 }, "up to date in green")
+	ok(shown.again:IsEnabled())
+	same(corin.printed, {}, "nothing in chat")
+	corin:Slash("version")
+	ok(not corin.ns.VersionWindow.IsShown(), "again: shut")
+end)
+
+test("version window: Ask again asks once more; each copy answers each question once, a moment later", function()
+	local bus, worlds = Raid({ "Corin", "Brenna", "Wren" }, { "v0.1.22", "v0.1.22", "v0.1.22" })
+	local corin = worlds[1]
+	local function Answers(w)
+		local sent = 0
+		for _, message in ipairs(w.addonSent) do
+			sent = sent + (message.text:match("^2\t%d") and 1 or 0)
+		end
+		return sent
+	end
+	corin:Slash("version")
+	bus:Advance(0.4, 0.05)
+	eq(Answers(worlds[2]) + Answers(worlds[3]), 0, "not at once")
+	corin.ns.Version.Ask()
+	bus:Advance(4, 0.05)
+	same({ Answers(worlds[2]), Answers(worlds[3]) }, { 1, 1 }, "once each, though asked twice")
+	eq(Answers(corin), 0, "you don't answer yourself")
+	corin.ns.VersionWindow.Shown().again:Click()
+	eq(corin.ns.VersionWindow.Shown().subtitle, "Asking your group...")
+	bus:Advance(5, 0.05)
+	same({ Answers(worlds[2]), Answers(worlds[3]) }, { 2, 2 })
+	eq(corin.ns.VersionWindow.Shown().subtitle, "3 of 3 answered")
+end)
+
+test("version window: out of a group, yours; in a boss fight, it can't ask", function()
+	local solo = Copy("v0.1.22")
+	solo:Load(ROOT)
+	solo:Slash("version")
+	eq(solo.ns.VersionWindow.Shown().subtitle, "Not in a group")
+	same(Window(solo), { "UP TO DATE: " .. solo.playerName .. " 0.1.22" })
+	local _, worlds = Raid({ "Corin", "Brenna" }, { "v0.1.22", "v0.1.22" })
+	worlds[1].addonLockdown = true
+	worlds[1]:Slash("version")
+	eq(worlds[1].ns.VersionWindow.Shown().subtitle, "Can't ask now (a boss fight?)")
+	ok(worlds[1].ns.VersionWindow.Shown().again:IsEnabled(), "to try again after it")
+end)
+
+test("version window: an answer in someone else's name is left out", function()
+	local bus, worlds = Raid({ "Corin", "Brenna" }, { "v0.1.22", "v0.1.21" }, { { name = "Odo", class = "ROGUE" } })
+	local corin, brenna = worlds[1], worlds[2]
+	corin:Slash("version")
+	bus.pending[#bus.pending + 1] = {
+		from = { playerName = "Odo" },
+		prefix = "GreyTools",
+		text = "2\t0.1.30\t" .. brenna.playerGUID,
+		channel = "RAID",
+	}
+	bus:Advance(5, 0.05)
+	same(Window(corin), { "OLDER: Brenna 0.1.21", "UP TO DATE: Corin 0.1.22", "NO ANSWER: Odo" })
+	same(Told(corin), {}, "nor is anyone told of 0.1.30")
+end)
+
+test(
+	"version window: from the answers alone; questions to the guild, or again within seconds, aren't answered",
+	function()
+		local bus, worlds = Raid({ "Brenna", "Wren" }, { "v0.1.22", "v0.1.21" }, { { name = "Odo", class = "ROGUE" } })
+		-- Corin comes along later: he heard nobody's login, so only answers can tell him.
+		local corin = Copy("v0.1.22", { name = "Corin" })
+		bus:Join(corin)
+		corin:Load(ROOT)
+		bus:Advance(30, 0.05)
+		-- Brenna asks too, at the same moment: each answers the other.
+		corin:Slash("version")
+		worlds[1]:Slash("version")
+		-- Corin's question again a second later (another addon's, or a fake): not answered twice.
+		bus:Advance(1, 0.05)
+		bus.pending[#bus.pending + 1] = { from = corin, prefix = "GreyTools", text = "2\t?", channel = "RAID" }
+		bus:Advance(2.5, 0.05)
+		eq(corin.ns.VersionWindow.Shown().subtitle, "Asking your group...")
+		local filled =
+			{ "OLDER: Wren 0.1.21", "UP TO DATE: Brenna 0.1.22", "UP TO DATE: Corin 0.1.22", "NO ANSWER: Odo ..." }
+		same(Window(corin), filled, "filled in as they come")
+		bus:Advance(2.5, 0.05)
+		same(
+			Window(corin),
+			{ "OLDER: Wren 0.1.21", "UP TO DATE: Brenna 0.1.22", "UP TO DATE: Corin 0.1.22", "NO ANSWER: Odo" }
+		)
+		same(
+			Window(worlds[1]),
+			{ "OLDER: Wren 0.1.21", "UP TO DATE: Brenna 0.1.22", "UP TO DATE: Corin 0.1.22", "NO ANSWER: Odo" }
+		)
+		local function Answers(w)
+			local sent = 0
+			for _, message in ipairs(w.addonSent) do
+				sent = sent + (message.text:match("^2\t%d") and 1 or 0)
+			end
+			return sent
+		end
+		same({ Answers(corin), Answers(worlds[1]), Answers(worlds[2]) }, { 1, 1, 2 }, "Wren answers each asker once")
+		-- Odo leaves with the window open: his row goes.
+		table.remove(bus.others, 1)
+		bus:Relink()
+		same(Window(corin), { "OLDER: Wren 0.1.21", "UP TO DATE: Brenna 0.1.22", "UP TO DATE: Corin 0.1.22" })
+		local titles = 0
+		for _ in pairs(corin.ns.VersionWindow.Shown().sections) do
+			titles = titles + 1
+		end
+		eq(titles, 2, "No answer's heading gone with him")
+		-- Two headings and three rows (20 each), the title strip (30 + 8), the edge (14) and Ask again's (36).
+		eq(corin.ns.VersionWindow.Shown().frame:GetHeight(), 30 + 8 + 100 + 14 + 36)
+		-- A question to the guild isn't one: nobody answers it.
+		local guild = Copy("v0.1.22", { guild = GUILD })
+		local other = Copy("v0.1.21", { guild = GUILD })
+		local guildmates = World.LinkClients({ guild, other }, "none")
+		guild:Load(ROOT)
+		other:Load(ROOT)
+		guildmates:Advance(30, 0.05)
+		guildmates.pending[#guildmates.pending + 1] =
+			{ from = guild, prefix = "GreyTools", text = "2\t?", channel = "GUILD" }
+		guildmates:Advance(5, 0.05)
+		eq(Answers(other), 0)
+	end
+)

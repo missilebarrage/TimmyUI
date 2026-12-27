@@ -123,4 +123,5 @@ Settings\MinimapButton.lua
 Core\Options.lua
 Core\Commands.lua
 Core\Version.lua
+Core\VersionWindow.lua
 Core\Init.lua

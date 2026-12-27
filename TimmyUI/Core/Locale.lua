@@ -286,6 +286,17 @@ L.VERSION_HEADER = "Updates"
 L.OPTION_VERSION_WARNING = "Newer version warning"
 L.OPTION_VERSION_WARNING_TOOLTIP = "A chat line when someone in your guild or group has a newer Grey Tools."
 L.VERSION_NEWER = "Grey Tools %s is out; you have %s. Update it on CurseForge."
+L.VERSION_TITLE = "Grey Tools versions"
+L.VERSION_ASKING = "Asking your group..."
+L.VERSION_ANSWERED = "%d of %d answered"
+L.VERSION_SOLO = "Not in a group"
+L.VERSION_NOT_NOW = "Can't ask now (a boss fight?)"
+L.VERSION_WAITING = "..."
+L.VERSION_OLDER_HEAD = "Older"
+L.VERSION_NEWEST_HEAD = "Up to date"
+L.VERSION_TEST_HEAD = "Test builds"
+L.VERSION_SILENT_HEAD = "No answer"
+L.VERSION_ASK_AGAIN = "Ask again"
 L.MINIMAP_BUTTON_CLICK = "Click to open the settings."
 L.MINIMAP_BUTTON_DRAG = "Drag to move."
 
@@ -759,7 +770,6 @@ L.BIS_IN_BAGS = "In your bags or bank."
 L.BIS_UNKNOWN = "Source not known"
 L.BIS_SEVERAL_BOSSES = "Several bosses"
 L.BIS_TRASH = "Trash"
-L.BIS_CHEST = "Chest"
 L.BIS_QUEST = "Quest: %s"
 L.BIS_A_QUEST = "Quest"
 L.BIS_QUESTLINE = "Legendary questline"
@@ -918,6 +928,7 @@ L.HELP = {
 	"/grey lc log - who won what in every loot council session",
 	"/grey lc test - a sample loot council session, only you see it",
 	"/grey bis - your best in slot list, and where its items come from",
+	"/grey version - which Grey Tools everyone in your group has",
 	"/grey buffs - list your current buffs with their spell IDs",
 	"/grey add gained|expired|ready <spell IDs> [message] - add a buff or spell-ready message",
 	"/grey add item <item IDs> [message] - add an item-ready message",
