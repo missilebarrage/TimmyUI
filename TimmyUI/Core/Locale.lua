@@ -171,6 +171,7 @@ L.WIZARD_FEATURES = {
 	announceReset = { "Reset announcements", "Instance resets told to your group." },
 	djTracker = { "Dungeon Tracker style", "DungeonJournal's tracker in a modern, see-through look." },
 	buffs = { "Buff counter", "The buffs you have of those you could, in dungeons." },
+	bossLoot = { "Boss loot reminder", "Bosses you haven't looted, named until you have." },
 	lootRolls = { "Loot roll panel", "Who rolled what on group loot, and who won." },
 	lootPrice = { "Prices on roll popups", "What an item is worth, on the Need/Greed popup." },
 	rememberBinds = { "Remember bind confirmations", "An item asks once before binding to you." },
@@ -553,6 +554,24 @@ L.BUFF_IMPORT_REASONS = {
 }
 
 -- Loot
+L.BOSS_LOOT = "Boss Loot"
+L.OPTION_BOSS_LOOT = "Boss loot reminder"
+L.OPTION_BOSS_LOOT_TOOLTIP =
+	"In dungeons and raids, bosses with loot left for you are named on screen until you take it."
+L.OPTION_BOSS_LOOT_SOUND = "Sound"
+L.OPTION_BOSS_LOOT_SOUND_TOOLTIP = "Plays when you move on without the loot, and when you leave the instance."
+L.BOSS_LOOT_RESET_TOOLTIP = "Puts the reminder back high above the middle of the screen."
+L.BOSS_LOOT_POSITION_RESET = "Boss loot reminder position reset."
+L.BOSS_LOOT_TEST_TOOLTIP = "Shows two sample bosses, with the sound."
+L.BOSS_LOOT_LINE = "|cffffd200Loot:|r %s"
+L.BOSS_LOOT_ITEMS = "%s (%d left)" -- the boss, and how many items you left on it
+L.BOSS_LOOT_BEHIND_LINE = "|cffff6060Left behind:|r %s"
+L.BOSS_LOOT_BEHIND = "You left loot behind in %s: %s."
+L.BOSS_LOOT_MORE = "+%d more"
+L.BOSS_LOOT_HIDE = "Click to hide"
+L.BOSS_LOOT_A_BOSS = "a boss" -- a fight the game gives no name
+L.SAMPLE_BOSSES = { "Baron Rivendare", "Kathris the Haunted" }
+
 L.LOOT_ROLLS = "Loot Rolls"
 L.OPTION_LOOT_ROLLS = "Show loot rolls"
 L.OPTION_LOOT_ROLLS_TOOLTIP =
@@ -676,7 +695,6 @@ L.LC_CORRECTION = "Correction: %s"
 L.LC_TEST_SAYS = "Raid warning: %s"
 L.LC_ASKING = "Asking %s..."
 L.LC_NO_REPLY = "No answer from %s's Grey Tools yet, so the item isn't awarded. It may need an update."
-L.LC_TRADE_PLACED = "Put in the trade: %s. Click Trade to give them."
 L.LC_COUNCIL = "Council"
 L.LC_COUNCIL_TIP = "Pick who sees the answers and awards items."
 L.LC_COUNCIL_TITLE = "Loot council"

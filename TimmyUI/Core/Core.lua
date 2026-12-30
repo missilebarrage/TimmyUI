@@ -131,7 +131,12 @@ ns.DEFAULTS = {
 	-- DungeonJournal's Dungeon Tracker in TimmyUI's style; its background's opacity, in percent.
 	djTracker = false,
 	djTrackerBg = 0,
-	-- Loot: the roll panel, in a frame of its own right of the middle.
+	-- Loot: the bosses with loot left for you, named high above the middle of the screen (Loot/BossLoot.lua).
+	bossLoot = false,
+	bossLootSound = "game:567416", -- a sound of Alerts > Messages' list (Sounds.lua), or none
+	bossLootX = 0,
+	bossLootY = 300,
+	-- The roll panel, in a frame of its own right of the middle.
 	lootRolls = false,
 	lootPrice = false,
 	rememberBinds = false,
@@ -242,6 +247,7 @@ local BOOLEANS = {
 	waypoints = true,
 	wayShiftClick = true,
 	wayCorpse = true,
+	bossLoot = true,
 	lootRolls = true,
 	lootPrice = true,
 	lootDetails = true,
@@ -281,6 +287,8 @@ local COORDS = {
 	y = true,
 	killX = true,
 	killY = true,
+	bossLootX = true,
+	bossLootY = true,
 	lootX = true,
 	lootY = true,
 	sitX = true,
@@ -348,7 +356,7 @@ local function Normalize(key, value)
 		return Finite(value) and math.floor(value + 0.5) or nil
 	elseif key == "font" then
 		return ns.Fonts.IsValidKey(value) and value or nil
-	elseif key == "trinketSound" then
+	elseif key == "trinketSound" or key == "bossLootSound" then
 		-- A sound of Sounds.lua's ("eui:<key>", "lsm:<name>"), or none.
 		if value == "none" or (type(value) == "string" and #value <= 120 and value:find("^%a+:.")) then
 			return value
@@ -611,6 +619,10 @@ function ns.InitDB()
 	-- The loot council you set, and the session you follow (LootCouncil/Session.lua cleans them).
 	if ns.LootSession then
 		ns.LootSession.Load(db)
+	end
+	-- What each character left on the bosses of the instance they were in last (Loot/BossLoot.lua cleans it).
+	if ns.BossLoot then
+		ns.BossLoot.Load(db)
 	end
 	-- Each character's best in slot list (Bis/List.lua cleans them).
 	if ns.BisList then

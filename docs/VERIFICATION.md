@@ -890,9 +890,9 @@ and on the master looter tick Loot > **Run the loot council**.
 - [ ] The master looter clicks a raider > Award: every window shows the winner; the winner gets a
       chat line and can't change their answer. Clear award: open again.
 - [ ] Right-click an item > Remove: gone from the raiders' windows; Put back brings it back.
-- [ ] Master looter: loot the item, open a trade with the winner: it is put in the trade window (a chat
-      line says so); click Trade. The item's line says "(traded)". The council window shows each held
-      item's trade time left.
+- [ ] Master looter: loot the item, open a trade with the winner: the trade window stays empty until you put
+      the item in it. Trade it: the item's line says "(traded)". The council window shows each held item's
+      trade time left.
 - [ ] Loot an epic with Run the loot council off, turn it on, **Add from bags**: it joins the session.
 - [ ] A /reload on the master looter while a raider answers: after it, the answer is there. A /reload on
       a raider: their answers are still picked.
@@ -1050,4 +1050,24 @@ New file: restart the game. Needs a group with others on this version.
 - [ ] Someone on 0.1.21 who joined after you: under OLDER with 0.1.21. Someone on 0.1.20 or older: NO ANSWER.
 - [ ] Ask again: asks once more. Someone leaves the raid with it open: their row goes.
 - [ ] `/grey version` again, Escape or the X: shut. Alone: your own version, "Not in a group".
+- [ ] No errors in BugSack.
+
+## 59. Boss loot reminder
+
+New file: restart the game.
+
+- [ ] Loot page: a Boss Loot header first, "Boss loot reminder" off. Switch it on; Test: two names high above the
+      middle of the screen, with a sound. Move and Reset work, and Sound > None is silent.
+- [ ] A dungeon boss dies: "Loot: <boss>" at once, in combat too. Loot it all: the name goes.
+- [ ] Leave an item on it: "<boss> (1 left)". Take it: gone.
+- [ ] A boss someone else loots, with nothing for you: no name, or it goes as they loot.
+- [ ] Run on without looting: the sound after 30 seconds, or as the next fight ends.
+- [ ] Leave the dungeon with a boss unlooted: "Left behind: <boss>" in red for a minute, and a chat line. Go back
+      in: "Loot: <boss>" again. After a reset: nothing.
+- [ ] Die and run back in: no "left behind", and the name is there again.
+- [ ] A /reload with a boss unlooted: still named. Click a name: gone, also after a /reload.
+- [ ] A boss whose loot is in a chest (The Seven, King Gordok; Nythus, Del'lynar Songwood, Sonya Darkhallow): the
+      chest is named until you open it, or until someone gets an item out of it.
+- [ ] In a master loot raid: as master looter, a boss stays named until you have taken everything. As a raider:
+      does a boss you can take nothing from get named, and does opening its corpse once clear it?
 - [ ] No errors in BugSack.

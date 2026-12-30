@@ -471,6 +471,14 @@ ones you are missing yourself, so the two work side by side.
 
 ## Loot
 
+**Boss loot reminder** (off): in dungeons and raids, a boss with something left on it for you is named on screen
+("Loot: Baron Rivendare") from its death until you have taken it, rares and summoned bosses too. The game says
+what a corpse has for you, so a boss with nothing for you isn't named, and one you left something on (full bags)
+stays, with how many items. Loot in a chest (the Cache of the Warden, the Gordok Tribute...) is named until you
+open it or someone else gets something out of it. Move on without the loot and a **Sound** plays: 30 seconds
+after the kill, and after later fights, at most once a minute. Leave the instance and it tells you what you left
+behind, on screen and in chat; back inside within an hour, it is named again. Click a name to hide it.
+
 **Show loot rolls** (off): a small see-through panel with a row per group loot roll: the item and
 how many picked each choice, such as `1x [Need] 3x [Greed] 1x [Pass]` with the game's roll icons.
 Once the roll is over, who won it shows next to the counts: a green check and their name in their
@@ -577,7 +585,7 @@ OS answer as no answer.
 - **Add from bags**: tradeable items at or above the threshold in your bags that the session lacks.
 - **End session** (two clicks) ends it for the whole raid.
 - **Sync** (a council member): asks the master looter for every answer on items not awarded yet.
-- Trading: open a trade with a winner and their items go into the trade window (up to 6); click Trade.
+- Trading: you put the items in the trade window yourself; one handed to its winner is marked "(traded)".
 
 Answers travel over the game's hidden addon channel; another addon could read them. Messages wait
 through a boss fight (the game holds addon messages then). After a /reload the session is still there, and

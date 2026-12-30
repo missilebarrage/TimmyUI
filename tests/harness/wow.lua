@@ -1836,6 +1836,11 @@ local KNOWN_EVENTS = {
 	LOOT_BIND_CONFIRM = true,
 	LOOT_CLOSED = true,
 	LOOT_OPENED = true,
+	LOOT_READY = true,
+	LOOT_SLOT_CLEARED = true,
+	UNIT_LOOT = true,
+	CHAT_MSG_LOOT = true,
+	START_LOOT_ROLL = true,
 	CHAT_MSG_ADDON = true,
 	TRADE_SHOW = true,
 	TRADE_CLOSED = true,
@@ -4440,7 +4445,7 @@ function World:BuildPopups()
 		if not name then
 			return nil
 		end
-		return 134400, name, 1, nil, (w.lootQuality or {})[slot] or 2
+		return 134400, name, 1, nil, (w.lootQuality or {})[slot] or 2, (w.lootLocked or {})[slot] == true
 	end
 	env.StaticPopupDialogs = {
 		LOOT_BIND = {
@@ -6616,8 +6621,8 @@ end
 -- allowance, 10 at once then one a second (AddonMessageThrottle past it); w.addonLockdown: refused
 -- with AddOnMessageLockdown (a boss fight); w.addonResult: that answer to every message instead.
 -- A message over 255 letters is an addon error.
--- Trade (w:OpenTrade, w:FinishTrade): w.trade = { partner (GUID), items = { [slot] = { id, bag,
--- slot } } }; ClickTradeButton puts the cursor's bag item there. MAX_TRADABLE_ITEMS is 6.
+-- Trade (w:OpenTrade, w:PutInTrade as the player does, w:FinishTrade): w.trade = { partner (GUID), items =
+-- { { id, bag, slot } ... } }. An addon putting something in the trade window is an addon error.
 -- Bag tooltips (C_TooltipInfo.GetBagItem): an item put in the bags with a trade time
 -- (w:AddBagItem) tells what is left of it.
 function World:BuildLootCouncil()
@@ -6724,6 +6729,22 @@ function World:BuildLootCouncil()
 	env.GetLootSlotType = function(slot)
 		return w.lootSlots[slot] and 1 or 0
 	end
+	-- What corpses have for you: w.corpses = { [GUID] = true or false } (World:Corpse), w.corpseNames their names;
+	-- one that isn't there is out of the game's sight: CanLootUnit gives nothing. options.noCorpses: a client
+	-- without either.
+	self.corpses, self.corpseNames = {}, {}
+	if not self.options.noCorpses then
+		env.CanLootUnit = function(guid)
+			local has = w.corpses[guid]
+			if has == nil then
+				return
+			end
+			return has, has
+		end
+		env.UnitNameFromGUID = function(guid)
+			return w.corpseNames[guid] or "", ""
+		end
+	end
 	env.GetLootSourceInfo = function(slot)
 		local source = not w.noLootSources and w.lootSources[slot]
 		if source then
@@ -6771,7 +6792,6 @@ function World:BuildLootCouncil()
 		return ADDON_RESULT.Success
 	end
 	-- Trade.
-	env.MAX_TRADABLE_ITEMS = 6
 	local unitGUID = env.UnitGUID
 	env.UnitGUID = function(unit)
 		if unit == "NPC" then
@@ -6779,18 +6799,8 @@ function World:BuildLootCouncil()
 		end
 		return unitGUID(unit)
 	end
-	env.ClickTradeButton = function(slot)
-		assert(w.trade, "no trade window open")
-		assert(type(slot) == "number" and slot >= 1 and slot <= 6, "a trade slot 1 to 6")
-		local held = w.cursorItem
-		if held and held.bag and not w.trade.items[slot] then
-			w.trade.items[slot] = { id = held.id, bag = held.bag, slot = held.slot }
-			w.cursorItem = nil
-		end
-	end
-	env.GetTradePlayerItemLink = function(slot)
-		local item = w.trade and w.trade.items[slot]
-		return item and w:ItemLinkOf(item.id) or nil
+	env.ClickTradeButton = function()
+		table.insert(w.errors, "an addon used the trade window")
 	end
 	-- Bag tooltips.
 	env.C_TooltipInfo = {
@@ -6822,15 +6832,39 @@ function World:SetMasterLoot(guid, threshold)
 	self:Fire("PARTY_LOOT_METHOD_CHANGED")
 end
 
--- The loot window opens on `items` = { id or { id, source = the corpse's GUID, quality } ... }.
+-- Corpse `guid` has something for you now (`has`), or nothing any more.
+function World:Corpse(guid, has)
+	self.corpses[guid] = has
+	self:Fire("UNIT_LOOT", guid, has)
+end
+
+-- A boss fight ends, won unless `lost`; `creatures`: its boss units, { { creature ID, name } ... }.
+function World:EndFight(id, name, creatures, lost)
+	local units = {}
+	for index, creature in ipairs(creatures or {}) do
+		units[index] =
+			{ creatureID = creature[1], creatureName = creature[2], remainingHealthPercent = lost and 50 or 0 }
+	end
+	self:Fire("ENCOUNTER_END", id, name, 1, 5, lost and 0 or 1, units)
+end
+
+-- You take what is in slot `slot` of the open loot window.
+function World:TakeLoot(slot)
+	self.lootSlots[slot] = nil
+	self:Fire("LOOT_SLOT_CLEARED", slot)
+end
+
+-- The loot window opens on `items` = { id or { id, source = the corpse's GUID, quality, locked (yours to roll for,
+-- or the master looter's to give) } ... }.
 function World:OpenLoot(items)
-	self.lootSlots, self.lootQuality, self.lootSources = {}, {}, {}
+	self.lootSlots, self.lootQuality, self.lootSources, self.lootLocked = {}, {}, {}, {}
 	for slot, item in ipairs(items) do
 		local id = type(item) == "table" and item[1] or item
 		local entry = ITEMS[id] or {}
 		self.lootSlots[slot] = self:ItemLinkOf(id)
 		self.lootQuality[slot] = type(item) == "table" and item.quality or entry.quality or 2
 		self.lootSources[slot] = type(item) == "table" and item.source or nil
+		self.lootLocked[slot] = type(item) == "table" and item.locked or nil
 	end
 	self.lootOpen = true
 	self:Fire("LOOT_OPENED", false, false)
@@ -6853,6 +6887,24 @@ end
 function World:OpenTrade(partner)
 	self.trade = { partner = partner, items = {} }
 	self:Fire("TRADE_SHOW")
+end
+
+-- You put item `id` from your bags in the open trade window.
+function World:PutInTrade(id)
+	local items = assert(self.trade, "no trade window open").items
+	for bag, slots in pairs(self.containers) do
+		for slot, item in pairs(slots) do
+			local there = false
+			for _, put in ipairs(items) do
+				there = there or put.bag == bag and put.slot == slot
+			end
+			if item.id == id and not there then
+				items[#items + 1] = { id = id, bag = bag, slot = slot }
+				return
+			end
+		end
+	end
+	error("no item " .. id .. " in your bags")
 end
 
 -- The trade window closes: `accepted`, the items in it leave your bags.

@@ -5,10 +5,9 @@
 --     within 10 minutes are taken for the same corpse).
 --   Add from bags: tradeable items at or above the threshold in your bags that the session lacks.
 --   Trade time: what an item's tooltip says is left of its trade time, for the one who holds it.
---   Trading: opening a trade with a winner puts the items awarded to them that you hold into the trade
---     window (up to 6); you click Trade. Once one has left your bags it is marked as traded.
+--   Trading: you hand the items over yourself. One that has left your bags as a trade with its winner ends is
+--     marked as traded.
 local _, ns = ...
-local L = ns.L
 local Comm = ns.LootComm
 local Session = ns.LootSession
 local Plain = Comm.Plain
@@ -18,7 +17,6 @@ ns.LootCouncilLoot = Loot
 
 local SAME_CORPSE = 10 * 60 -- seconds: the same items again within this are the same corpse
 local BOSS = 15 * 60 -- seconds: loot this soon after a boss died is that boss's
-local TRADE_SLOTS = MAX_TRADABLE_ITEMS or 6
 local BAGS = { 0, 1, 2, 3, 4 }
 local ITEM_SLOT = Enum and Enum.LootSlotType and Enum.LootSlotType.Item or 1
 local TRADE_LINE = Enum and Enum.TooltipDataLineType and Enum.TooltipDataLineType.TradeTimeRemaining or 36
@@ -26,7 +24,8 @@ local UNITS = { d = 86400, h = 3600, m = 60, s = 1 }
 
 local lastWindow -- the last corpse's items without a source: { signature, at }
 local lastBoss -- { name, at }
-local handed = {} -- items put into the open trade: { index, link, count (in your bags before) }
+-- What was awarded to whoever you're trading with: { session (its ID), { index, id, link, count (in your bags) } ... }.
+local owed
 
 local function Threshold()
 	return Plain(GetLootThreshold and GetLootThreshold(), "number") or 4
@@ -221,58 +220,34 @@ end
 ------------------------------------------------------------------------------
 -- Trades
 
--- The bag and slot of a copy of `link` not taken yet (`taken`: "bag:slot" keys).
-local function Find(link, taken)
-	for _, item in ipairs(BagItems()) do
-		local key = item.bag .. ":" .. item.slot
-		if Same(item.link, link) and not taken[key] then
-			taken[key] = true
-			return item.bag, item.slot
-		end
-	end
-	return nil
-end
-
--- A trade with a winner: their items into the trade window.
-local function Fill()
+-- A trade opened: what you have in your bags that was awarded to whoever it is with.
+local function TradeOpened()
 	local session = Session.Current()
 	local partner = Plain(UnitGUID("NPC"), "string")
-	handed = {}
-	if not (session and partner) or session.test or InCombatLockdown() then
+	owed = nil
+	if not (session and partner) or session.test then
 		return
 	end
-	local taken, slot, placed = {}, 1, {}
+	owed = { session = session.id }
 	for index, item in ipairs(session.items) do
-		if item.award == partner and not item.removed and not item.traded then
-			local bag, bagSlot = Find(item.link, taken)
-			while bag and slot <= TRADE_SLOTS and GetTradePlayerItemLink(slot) do
-				slot = slot + 1
-			end
-			if bag and slot <= TRADE_SLOTS then
-				local count = Loot.Count(item.link)
-				ClearCursor()
-				C_Container.PickupContainerItem(bag, bagSlot)
-				ClickTradeButton(slot)
-				ClearCursor()
-				handed[#handed + 1] = { index = index, link = item.link, count = count }
-				placed[#placed + 1] = item.link
-				slot = slot + 1
-			end
+		local id = Session.ItemID(item.link)
+		if id and item.award == partner and not item.removed and not item.traded then
+			owed[#owed + 1] = { index = index, id = id, link = item.link, count = Loot.Count(item.link) }
 		end
-	end
-	if #placed > 0 then
-		ns.Print(L.LC_TRADE_PLACED:format(table.concat(placed, ", ")))
 	end
 end
 
--- The trade is over: the items that left your bags were traded.
-local function Closed()
+-- It is over: as many of `items` as have left your bags were handed over.
+local function TradeClosed(items)
 	local session = Session.Current()
-	local done = handed
-	handed = {}
-	for _, entry in ipairs(done) do
-		local item = session and session.items[entry.index]
-		if item and Loot.Count(entry.link) < entry.count then
+	if not session or session.id ~= items.session then
+		return
+	end
+	local gone = {} -- [item ID] = how many left your bags, less those marked
+	for _, entry in ipairs(items) do
+		gone[entry.id] = gone[entry.id] or entry.count - Loot.Count(entry.link)
+		if gone[entry.id] > 0 then
+			gone[entry.id] = gone[entry.id] - 1
 			Session.Traded(entry.index)
 		end
 	end
@@ -287,9 +262,15 @@ function Loot.Init()
 		end
 	end)
 	ns.RegisterEvent("TRADE_SHOW", function()
-		C_Timer.After(0.3, Fill)
+		C_Timer.After(0.3, TradeOpened)
 	end)
 	ns.RegisterEvent("TRADE_CLOSED", function()
-		C_Timer.After(1, Closed)
+		local items = owed
+		owed = nil
+		if items then
+			C_Timer.After(1, function()
+				TradeClosed(items)
+			end)
+		end
 	end)
 end

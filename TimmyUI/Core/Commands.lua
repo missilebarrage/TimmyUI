@@ -111,6 +111,9 @@ end
 function Commands.Test()
 	ns.Feed.Test()
 	ns.KillFeed.Test()
+	if ns.BossLoot and ns.db.bossLoot then
+		ns.BossLoot.Test()
+	end
 	if ns.LootRolls then
 		ns.LootRolls.Test()
 	end

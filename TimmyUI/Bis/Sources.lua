@@ -195,6 +195,22 @@ function Sources.Text(source)
 	return text and text(source) or source.name or ""
 end
 
+-- Trash with a drop of its own: Fel Steed, Razorfen Spearhide, Arugal's Voidwalker.
+local TRASH = { [3864] = true, [4438] = true, [4627] = true }
+
+--- The bosses and rares that drop something in the instance whose map is `map`: { [NPC ID] = name }.
+function Sources.Bosses(map)
+	local out = {}
+	for _, line in ipairs(Data.SOURCES) do
+		local place, npc = line:match("^d%u? (%d+) (%d+),")
+		place, npc = Data.PLACES[tonumber(place)], tonumber(npc)
+		if place and place[2] == map and not TRASH[npc] then
+			out[npc] = NPCName(npc)
+		end
+	end
+	return out
+end
+
 --- The source of item `item` in the instance whose map is `map`, or nil.
 function Sources.In(item, map)
 	for _, source in ipairs(Sources.Of(item)) do

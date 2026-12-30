@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.1.23] - 2026-12-30
+
+- **Boss loot reminder** (off; Loot page): in dungeons and raids, each boss with loot left for you is named on
+  screen until you take it. A sound plays when you move on without it, and leaving the instance says what you left
+  behind. It knows the bosses whose loot is in a chest, and hides a name when you click it.
+- Loot council: removed the automatic trading. Opening a trade with a winner no longer puts their items in the
+  trade window; you put them in yourself. An item you hand to its winner is still marked "(traded)".
+- This version adds a file: restart the game after updating.
+
 ## [0.1.22] - 2026-12-27
 
 - `/grey version`: a window with the Grey Tools version of everyone in your raid or party, those with an older

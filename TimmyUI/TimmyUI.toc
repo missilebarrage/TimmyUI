@@ -54,6 +54,7 @@ Waypoints\Arrow.lua
 Waypoints\MapMarker.lua
 Waypoints\MapClick.lua
 Waypoints\Corpse.lua
+Loot\BossLoot.lua
 Loot\LootRolls.lua
 Loot\LootHistory.lua
 Loot\BindConfirm.lua

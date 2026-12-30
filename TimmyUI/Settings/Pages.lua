@@ -95,6 +95,22 @@ local function Test(tooltip, test)
 	return Button(L.OPTION_TEST, L.BUTTON_TEST, tooltip, test)
 end
 
+-- A sound: none, then those Alerts > Messages offers; a pick is heard.
+local function Sound(key, label, tooltip)
+	local item = Dropdown(key, label, tooltip, function()
+		local choices = { { "none", L.SOUND_NONE } }
+		for _, choice in ipairs(ns.Sounds.Choices()) do
+			choices[#choices + 1] = { choice.key, choice.name }
+		end
+		return choices
+	end)
+	item.set = function(value)
+		ns.Set(key, value)
+		ns.Sounds.Play(value)
+	end
+	return item
+end
+
 -- Opens tab `tab` of page `page`.
 local function OpenTab(page, tab)
 	return function()
@@ -250,8 +266,24 @@ local function WithBoard(fn)
 	end
 end
 
-local function Loot()
+-- The boss loot reminder's rows; none until a restart when an update added its file while the game ran.
+local function BossLoot()
+	if not ns.BossLoot then
+		return {}
+	end
 	return {
+		Header(L.BOSS_LOOT),
+		Toggle("bossLoot", L.OPTION_BOSS_LOOT, L.OPTION_BOSS_LOOT_TOOLTIP),
+		Sound("bossLootSound", L.OPTION_BOSS_LOOT_SOUND, L.OPTION_BOSS_LOOT_SOUND_TOOLTIP),
+		Move(),
+		Reset(L.BOSS_LOOT_RESET_TOOLTIP, ns.BossLoot.ResetPosition, L.BOSS_LOOT_POSITION_RESET),
+		Test(L.BOSS_LOOT_TEST_TOOLTIP, ns.BossLoot.Test),
+	}
+end
+
+local function Loot()
+	local rows = BossLoot()
+	for _, row in ipairs({
 		Header(L.LOOT_ROLLS),
 		Toggle("lootRolls", L.OPTION_LOOT_ROLLS, L.OPTION_LOOT_ROLLS_TOOLTIP),
 		Toggle("lootDetails", L.OPTION_LOOT_DETAILS, L.OPTION_LOOT_DETAILS_TOOLTIP),
@@ -306,7 +338,10 @@ local function Loot()
 		),
 		Header(L.BIS_TITLE),
 		Button(L.OPTION_BIS_OPEN, L.BUTTON_BIS_OPEN, L.OPTION_BIS_OPEN_TOOLTIP, OpenBis),
-	}
+	}) do
+		rows[#rows + 1] = row
+	end
+	return rows
 end
 
 local function Mail()
@@ -417,18 +452,7 @@ local function Trinkets()
 	enable.disabled = function()
 		return ns.Trinkets.Standalone() and L.TRINKET_STANDALONE_SHORT or nil
 	end
-	-- None, then the sounds Alerts > Messages offers; a pick is heard.
-	local sound = Dropdown("trinketSound", L.OPTION_TRINKET_SOUND, L.OPTION_TRINKET_SOUND_TOOLTIP, function()
-		local choices = { { "none", L.SOUND_NONE } }
-		for _, choice in ipairs(ns.Sounds.Choices()) do
-			choices[#choices + 1] = { choice.key, choice.name }
-		end
-		return choices
-	end)
-	sound.set = function(value)
-		ns.Set("trinketSound", value)
-		ns.Sounds.Play(value)
-	end
+	local sound = Sound("trinketSound", L.OPTION_TRINKET_SOUND, L.OPTION_TRINKET_SOUND_TOOLTIP)
 	return {
 		Header(L.HEADER_TRINKET_BAR),
 		enable,

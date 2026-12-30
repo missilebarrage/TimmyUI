@@ -111,6 +111,7 @@ local files = {
 	"dungeons_test.lua",
 	"loot_test.lua",
 	"loothistory_test.lua",
+	"bossloot_test.lua",
 	"mover_test.lua",
 	"sounds_test.lua",
 	"departures_test.lua",

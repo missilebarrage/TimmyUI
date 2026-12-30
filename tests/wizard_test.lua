@@ -131,7 +131,7 @@ test("wizard: welcome, two pages of feature cards, then a summary; Back and Next
 		"Travel 0 / 3",
 		"Questing 0 / 4",
 		"Interface 1 / 5",
-		"Dungeons & Raids 0 / 6",
+		"Dungeons & Raids 0 / 7",
 		"Social 0 / 2",
 		"Economy 0 / 6",
 	}, "no Dungeon Tracker row without DungeonJournal; the minimap button starts on")
@@ -155,17 +155,20 @@ test("wizard: Check All and Uncheck All a card; a click on a feature's name tick
 	local w, ns = Fresh({ dungeonJournal = true })
 	w:Advance(1)
 	local card = Card(ns, "Dungeons & Raids")
-	eq(card.count:GetText(), "0 / 7", "with DungeonJournal, its tracker too")
+	eq(card.count:GetText(), "0 / 8", "with DungeonJournal, its tracker too")
+	for _, each in ipairs(State(ns).cards) do
+		ok(-each.frame.points[1][5] + each.frame.h <= 768 - 150 - 96, each.spec.name .. " fits on its page")
+	end
 	card.all:Click()
-	eq(card.count:GetText(), "7 / 7")
+	eq(card.count:GetText(), "8 / 8")
 	ok(Box(ns, "buffs"):GetChecked())
 	ok(Box(ns, "lootCouncilRun"):GetChecked())
 	card.none:Click()
-	eq(card.count:GetText(), "0 / 7")
+	eq(card.count:GetText(), "0 / 8")
 	local row = Box(ns, "lootRolls"):GetParent()
 	row.scripts.OnMouseUp(row, "LeftButton")
 	ok(Box(ns, "lootRolls"):GetChecked())
-	eq(card.count:GetText(), "1 / 7")
+	eq(card.count:GetText(), "1 / 8")
 	w:Hover(row)
 	local title, body = ns.Widgets.TipShown()
 	eq(title, "Loot roll panel")

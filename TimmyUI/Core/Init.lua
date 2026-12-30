@@ -43,6 +43,7 @@ ns.RegisterEvent("PLAYER_LOGIN", function()
 		Start("KillFeed")
 		Start("SitButton")
 	end
+	Start("BossLoot")
 	Start("LootRolls")
 	Start("LootHistory")
 	Start("BindConfirm")

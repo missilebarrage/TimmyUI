@@ -120,6 +120,10 @@ local function Cards()
 	guildSearch.available = function()
 		return ns.GuildRoster ~= nil
 	end
+	local bossLoot = Setting("bossLoot", L.OPTION_BOSS_LOOT_TOOLTIP)
+	bossLoot.available = function()
+		return ns.BossLoot ~= nil
+	end
 	local guildLog = Setting("guildLog", L.OPTION_GUILD_LOG_TOOLTIP)
 	guildLog.available = function()
 		return ns.GuildLog ~= nil
@@ -181,13 +185,14 @@ local function Cards()
 				Setting("announceReset", L.OPTION_ANNOUNCE_RESET_TOOLTIP),
 				tracker,
 				buffs,
+				bossLoot,
 				Setting("lootRolls", L.OPTION_LOOT_ROLLS_TOOLTIP),
 				Setting("lootPrice", L.OPTION_LOOT_PRICE_TOOLTIP),
 				Setting("rememberBinds", L.OPTION_REMEMBER_BINDS_TOOLTIP),
 				Setting("lootCouncilRun", L.WIZARD_LC_RUN_TOOLTIP),
 			},
 		},
-		{ step = 3, column = 1, name = L.GROUP_SOCIAL, features = { guildSearch, guildLog } },
+		{ step = 3, column = 2, name = L.GROUP_SOCIAL, features = { guildSearch, guildLog } },
 		{
 			step = 3,
 			column = 2,
